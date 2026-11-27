@@ -117,7 +117,7 @@ async function choose(preset: BlockPreset) {
     </p>
 
     <section v-for="group in groups" :key="group.name" class=":uno: mb-6">
-      <h4 class=":uno: mb-2 mt-0 text-gray-550">
+      <h4 class=":uno: text-gray-550 mb-2 mt-0">
         {{ group.name }}
       </h4>
       <div class=":uno: gap-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
@@ -125,7 +125,7 @@ async function choose(preset: BlockPreset) {
           v-for="preset in group.items"
           :key="preset.id"
           type="button"
-          class=":uno: text-left p-0 border border-hairline rounded-2 bg-white cursor-pointer overflow-hidden transition-shadow disabled:(cursor-not-allowed opacity-50) hover:enabled:shadow-md focus-visible:(outline-2 outline-blue-500 outline)"
+          class=":uno: p-0 text-left border border-hairline rounded-2 bg-white cursor-pointer transition-shadow overflow-hidden focus-visible:(outline-2 outline-blue-500 outline) disabled:(opacity-50 cursor-not-allowed) hover:enabled:shadow-md"
           :disabled="!insertable(preset) || inserting !== null"
           :title="insertable(preset) ? `Add “${preset.title}”` : 'This field can’t take these blocks (block types or maximum reached)'"
           @click="choose(preset)"

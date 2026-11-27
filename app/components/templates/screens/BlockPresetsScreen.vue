@@ -46,7 +46,7 @@ const selected = computed(() => options.value.filter(field => form.value.fieldId
 const viewModes = { blocks: 'Inline', cards: 'Cards', index: 'Element index' } as const
 
 // Where the button shows: inline always, cards when allowed, never in the element index mode
-function offersPresets(field: MatrixField) {
+function offersPresets(field: Pick<MatrixField, 'viewMode'>) {
   return field.viewMode === 'blocks' || (field.viewMode === 'cards' && form.value.cards)
 }
 const volumeOptions = computed(() => [

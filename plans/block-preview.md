@@ -142,13 +142,25 @@ ids, nothing secret.
 
 - `Field::EVENT_DEFINE_INPUT_HTML` on the chosen Matrix fields adds an island next to Craft's
   "New block" button: **Add preset**, opening a modal (groups, search, screenshot cards, title).
-- Choosing one reuses Craft's paste: the island saves Craft's clipboard (`copiedElements` in
-  localStorage), puts the preset's nested entries there, calls the field's
-  `Craft.MatrixInput.pasteEntries(insertBefore)` (which runs `Craft.cp.pasteElements()` →
-  duplication into the draft, then `matrix/render-blocks`), and restores the clipboard. Nested blocks,
-  drafts, assets and focus are Craft's own code path. **First thing to verify**: `pasteElements`
-  accepts entries owned by another element and field (the preset's), and `maxEntries` / entry types
-  allowed are still checked by Craft (`canPaste`).
+- Choosing one reuses Craft's paste (**verified on Craft 5.12**, in the browser, top-level and a
+  grid with nested columns and blocks, content included):
+  1. save Craft's clipboard (`Craft.getLocalStorage('copiedElements')`);
+  2. put the preset's nested entries there, in Craft's own format (from a Toolkit action, which
+     also checks the user can view them):
+     `{ type: 'craft\\elements\\Entry', id, draftId: null, revisionId: null, fieldId, ownerId: <preset id>, siteId, data: { entryTypeId } }`
+     (`canPaste` rejects an item without `data.entryTypeId`, or whose type the field doesn't allow);
+  3. `input.updatePasteBtn(items)`: `pasteEntries()` expects Craft's Paste button, created only
+     when the clipboard has something (it fails on `$pasteBtn.addClass` otherwise), and
+     `input.canPaste(items)` checks `maxEntries` and the entry types;
+  4. `await input.pasteEntries(insertBefore | null)` (the field's `Craft.MatrixInput`:
+     `jQuery('.matrix-field').data('matrix')`): Craft runs `elements/bulk-duplicate` (5.7+, with
+     `checkAuthorization`) into the draft, then `matrix/render-blocks`, inserts, initializes and
+     focuses the blocks;
+  5. restore the clipboard and `input.updatePasteBtn(saved ?? [])` (hides the button again).
+
+  The preset's blocks must be in **the same Matrix field** as the page (the preset entry type has
+  that field), and whoever inserts a preset needs view access to the presets section.
+
 - Fallback if paste can't be reused: a Toolkit action that duplicates the nested entries with
   `Elements::duplicateElement()` into the owner, then `matrix/render-blocks` and the same insertion.
 

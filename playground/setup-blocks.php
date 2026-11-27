@@ -142,7 +142,7 @@ $heading = $field(PlainText::class, 'heading', 'Heading');
 $caption = $field(PlainText::class, 'caption', 'Caption');
 $body = $field(CKEditor::class, 'body', 'Body', ['fullGraphqlData' => false]);
 $text = $field(CKEditor::class, 'text', 'Text', ['fullGraphqlData' => false]);
-$cover = $field(Assets::class, 'cover', 'Cover', ['sources' => $media->sources, 'maxRelations' => 1, 'allowedKinds' => ['image', 'video'], 'restrictFiles' => true]);
+$cover = $field(Assets::class, 'cover', 'Cover', ['sources' => $media->sources, 'defaultUploadLocationSource' => $media->defaultUploadLocationSource, 'maxRelations' => 1, 'allowedKinds' => ['image', 'video'], 'restrictFiles' => true]);
 $customLink = $field(Link::class, 'customLink', 'Link', ['types' => ['entry', 'url', 'email', 'tel'], 'showLabelField' => true]);
 
 $showTitle = $field(Lightswitch::class, 'showTitle', 'Show title', ['default' => true]);
@@ -221,17 +221,14 @@ $section->previewTargets = [[
     'urlFormat' => 'http://localhost:3000/{{ object.site.handle == "it" ? "it/" }}{{ object.slug == "homepage" ? "" : object.slug }}',
     'refresh' => false,
 ]];
-// Pages on every site, as on the primary one: a site added later isn't in the section's settings
+// Pages on every site (a site added later isn't in the section's settings), at `/{slug}` as on the
+// frontend, the homepage at the root
 $siteSettings = $section->getSiteSettings();
-$primarySettings = $siteSettings[$primary->id];
 foreach ($sitesService->getAllSites() as $site) {
-    $siteSettings[$site->id] ??= new craft\models\Section_SiteSettings([
-        'siteId' => $site->id,
-        'enabledByDefault' => true,
-        'hasUrls' => $primarySettings->hasUrls,
-        'uriFormat' => $primarySettings->uriFormat,
-        'template' => $primarySettings->template,
-    ]);
+    $siteSettings[$site->id] ??= new craft\models\Section_SiteSettings(['siteId' => $site->id, 'enabledByDefault' => true]);
+    $siteSettings[$site->id]->hasUrls = true;
+    $siteSettings[$site->id]->uriFormat = '{{ object.slug == "homepage" ? "__home__" : object.slug }}';
+    $siteSettings[$site->id]->template = null;
 }
 $section->setSiteSettings($siteSettings);
 $entriesService->saveSection($section) or $fail('page', $section);

@@ -55,6 +55,7 @@ declare global {
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
+  const initBlockPreview: typeof import('../utils/blockPreview').initBlockPreview
   const initLivePreview: typeof import('../utils/livePreview').initLivePreview
   const inject: typeof import('vue').inject
   const injectLocal: typeof import('@vueuse/core').injectLocal
@@ -412,6 +413,7 @@ declare module 'vue' {
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
+    readonly initBlockPreview: UnwrapRef<typeof import('../utils/blockPreview')['initBlockPreview']>
     readonly initLivePreview: UnwrapRef<typeof import('../utils/livePreview')['initLivePreview']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>

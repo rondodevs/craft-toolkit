@@ -1,3 +1,4 @@
+import { initBlockPreview } from './utils/blockPreview'
 import { initLivePreview } from './utils/livePreview'
 // Before UnoCSS: its utilities override these Craft 6 defaults
 import './styles/craft6-compat.css'
@@ -44,3 +45,4 @@ new MutationObserver((mutations) => {
 
 mountAll(document)
 initLivePreview()
+initBlockPreview()

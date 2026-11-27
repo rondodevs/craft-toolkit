@@ -28,10 +28,23 @@ interface CraftGlobal {
   cp?: {
     displaySuccess: (message: string) => void
     displayError: (message: string) => void
+    displayNotice?: (message: string) => void
     runQueue?: () => void
   }
-  Preview?: unknown
+  /** Live Preview: one instance per element editor that opened it */
+  Preview?: {
+    instances?: CraftPreview[]
+  }
 }
+
+interface CraftPreview {
+  isActive: boolean
+  $iframe?: { 0?: HTMLIFrameElement }
+  $editorContainer?: { 0?: HTMLElement }
+}
+
+/** Craft's jQuery: `data('entry')` of a `.matrixblock` is its Craft.MatrixInput entry */
+declare function jQuery(el: Element): { data: (key: string) => { expand?: () => void } | undefined }
 
 interface GarnishGlobal {
   on: (target: unknown, event: string, handler: (event: any) => void) => void

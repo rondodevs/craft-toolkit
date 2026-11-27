@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- Clickable blocks in Live Preview: clicking a block in the frontend's Live Preview opens it in the editor on the left, with the blocks around it expanded, its tab selected, scrolled into view, highlighted and its first field focused. Works for nested blocks (a grid's columns and the blocks in them) and for blocks a draft has already changed. The frontend marks its blocks with `v-craft-block` (`@studio-fes/layer-craft` 3.1); the Matrix fields should be in inline mode. Messages are only accepted from the Live Preview iframe.
+
 ## 1.9.1
 
 - README: the frontend's server-side URL set by hand is `NUXT_CRAFT_INTERNAL_URL` (`@studio-fes/layer-craft` 2.1; `NUXT_CRAFT_TOOLKIT_BACKEND_URL` still works, deprecated).

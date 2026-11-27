@@ -12,7 +12,7 @@ settings:
     - video
   branchLimit: null
   defaultPlacement: end
-  defaultUploadLocationSource: null
+  defaultUploadLocationSource: 'volume:433d96b8-a0fa-47e1-bf50-8f22ddf3e041' # Media
   defaultUploadLocationSubpath: null
   maintainHierarchy: false
   maxRelations: 1

@@ -5,11 +5,11 @@ repo's `AGENTS.md`, and update the **Status** section in the same commit as the 
 half lives in `nuxt-layers/plans/block-preview.md`: the **Protocol** section is the contract
 between the two and must be the same in both files. Remove both files when the last PR is merged.
 
-| Repo | Part |
-| --- | --- |
-| `craft-toolkit` (this repo) | CP side: the presets button and modal, the endpoint that inserts a preset, the listener that focuses a block when the preview asks |
-| `nuxt-layers` → `packages/layer-craft` | Frontend side: marks blocks in the DOM, hover outline and click in Live Preview, `postMessage` to Craft |
-| `cms-starter` | Example config the projects start from (blocks field, presets section) |
+| Repo                                   | Part                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `craft-toolkit` (this repo)            | CP side: the presets button and modal, the endpoint that inserts a preset, the listener that focuses a block when the preview asks |
+| `nuxt-layers` → `packages/layer-craft` | Frontend side: marks blocks in the DOM, hover outline and click in Live Preview, `postMessage` to Craft                            |
+| `cms-starter`                          | Example config the projects start from (blocks field, presets section)                                                             |
 
 ## Goals
 
@@ -46,7 +46,10 @@ everything and the CP looks the block up in a fixed order.
   shared with the canonical entry (same id). A block changed in the draft is duplicated with a new
   id and `canonicalId` = the original. The CP DOM keeps the id the page was loaded with.
 - **Lookup order in the CP: `data-id = id`, then `data-id = canonicalId`, then `data-uid = uid`.**
-  Still to confirm end to end in the browser with a provisional draft (step 2).
+  Confirmed in the browser with a provisional draft.
+- A Live Preview closed and opened again can leave a hidden copy of the form, with the same block
+  ids: the CP searches the active preview's `$editorContainer` and skips blocks hidden by anything
+  other than a collapsed block or a tab (`isReachable`).
 
 ## Protocol (`window.postMessage`)
 
@@ -57,21 +60,24 @@ Preview → CP:
 
 ```ts
 // Sent once the page is ready in Live Preview: the CP knows this frontend supports it
-{ source: 'craft-toolkit', type: 'preview:ready', version: 1 }
+const ready = { source: 'craft-toolkit', type: 'preview:ready', version: 1 }
 
 // A click on a block. `ancestors`: outermost first (blockGrid → columnBlocks), without the block itself
-{
+const select = {
   source: 'craft-toolkit',
   type: 'block:select',
-  block: { id: '8', canonicalId: 8, uid: '76a3…', type: 'columnBlockText' },
-  ancestors: [{ id: '4', … }, { id: '7', … }],
+  block: { id: '8', canonicalId: 8, uid: '76a37a28-…', type: 'columnBlockText' },
+  ancestors: [
+    { id: '4', canonicalId: 4, uid: '0a84a904-…', type: 'blockGrid' },
+    { id: '7', canonicalId: 7, uid: 'f95d7b36-…', type: 'columnBlocks' },
+  ],
 }
 ```
 
 CP → preview (goal 3, not built yet):
 
 ```ts
-{ source: 'craft-toolkit', type: 'block:highlight', id: '8' }
+const highlight = { source: 'craft-toolkit', type: 'block:highlight', id: '8' }
 ```
 
 Security: the CP only accepts a message whose `event.source` is the `contentWindow` of the current
@@ -106,8 +112,12 @@ ids, nothing secret.
 - [x] **1. Groundwork.** Craft playground on the dev-starter content model
       (`playground/setup-blocks.php`), the Nuxt playground running on it (every page, both sites),
       block identity verified in GraphQL, protocol and API above.
-- [ ] **2. Clickable preview.** layer-craft: fragment, directive, client plugin (with tests for the
-      pure helpers). Toolkit: `blockPreview.ts`. Confirm the draft id lookup in the browser.
+- [x] **2. Clickable preview.** layer-craft: `CraftBlock`, `v-craft-block`,
+      `live-preview-blocks.client.ts`, tests. Toolkit: `app/utils/blockPreview.ts`. Tried in the
+      browser (playgrounds): top-level and nested blocks, a nested block inside a collapsed grid
+      (expanded on the way), a block changed in the draft (DOM id 152, draft id 187: found through
+      `canonicalId`), focus in CKEditor, scroll below the editor's sticky tabs. Waiting for the
+      maintainers' checks (`pnpm test` here, `pnpm --filter @studio-fes/layer-craft test|typecheck|lint`).
 - [ ] **3. Presets.** Hidden section and field setting, insert action, modal with screenshots;
       then "Save as preset" from a block's action menu.
 - [ ] **4. Editor → preview** (goal 3).
@@ -131,6 +141,7 @@ ids, nothing secret.
   Run it with `ddev exec --dir /var/www/html/playground php setup-blocks.php`, then
   `php craft project-config/rebuild` so the YAML is written (the script runs outside a request).
   Images aren't seeded: media blocks are empty until assets are uploaded to the `media` volume.
+
 - **Frontend:** the Nuxt playground in `nuxt-layers` (`playground/`), the reference site on the
   layers, built on the **dev-starter** content model. This Craft playground reproduces that model
   (decided: option a), so the Nuxt playground runs on it unchanged:

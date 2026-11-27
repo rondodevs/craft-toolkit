@@ -66,7 +66,7 @@ Preview → CP:
 
 ```ts
 // Sent once the page is ready in Live Preview: the CP knows this frontend supports it
-const ready = { source: 'craft-toolkit', type: 'preview:ready', version: 1 }
+const ready = { source: 'craft-toolkit', type: 'preview:ready', version: 2 } // 2: takes preview:token
 
 // A click on a block. `ancestors`: outermost first (blockGrid → columnBlocks), without the block itself
 const select = {
@@ -85,6 +85,13 @@ blocks selectable):
 
 ```ts
 const config = { source: 'craft-toolkit', type: 'preview:config', selectable: true }
+```
+
+CP → preview, on the entry's first change in Live Preview, when the page announced protocol 2: the
+draft's token, instead of Craft reloading the iframe (then Craft's own `entry:live-preview:updated`):
+
+```ts
+const token = { source: 'craft-toolkit', type: 'preview:token', token: '…' }
 ```
 
 CP → preview (goal 3, not built yet):
@@ -244,12 +251,14 @@ Steps of the snapdom option, kept for when it's picked:
       `window.toolkitBlockPreview`; off → `preview:config` `selectable: false` and the frontend shows
       no outlines. Tried in the browser (the playground's `archiveBlocks` is in cards mode; the Nuxt
       playground doesn't render it, the card click was tried by posting the message from the CP).
-- [ ] **Live Preview reloads the iframe on the first change.** Craft's `Preview.updateIframe()`
-      forces a reload when `elementEditor.settings.draftId` changes (the first change creates the
-      provisional draft, and the old token previews the canonical entry). Fix in progress: the
-      Toolkit sends the new token (`elementEditor.getTokenizedPreviewUrl()`) as `preview:token`,
-      aligns `preview.draftId` so Craft keeps the iframe, and layer-craft's `preview` plugin uses
-      that token and refreshes the data. Touches a Craft internal: one place, tested on each Craft update.
+- [x] **No iframe reload on the first change.** Craft's `Preview.updateIframe()` forced one when
+      `elementEditor.settings.draftId` changed (the first change creates the provisional draft).
+      `app/utils/livePreview.ts` now sends the draft's token (`preview:token`) to a page that
+      announced protocol 2, aligns `preview.draftId`, and lets Craft post `entry:live-preview:updated`;
+      older pages keep Craft's reload. Craft internals used: `updateIframe()`, `draftId`,
+      `_activeTarget()`, `elementEditor.getTokenizedPreviewUrl()`: check them on each Craft update.
+      All the CP's messages with the page go through `app/utils/previewChannel.ts`. Tried in the
+      browser: same iframe after the first and second change, data from the draft, block click after it.
 - [ ] **3b. Automatic screenshots.** Not decided: live thumbnails or snapdom (see "Screenshots:
       options for later"). Until then, uploaded by hand.
 - [ ] **3c. "Save as preset"** from a block's action menu.

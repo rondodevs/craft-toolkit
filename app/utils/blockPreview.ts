@@ -1,3 +1,5 @@
+import { onPreviewMessage, postToPage } from './previewChannel'
+
 /**
  * Clickable blocks in Live Preview: the frontend (layer-craft's `v-craft-block`) posts `block:select`
  * when a block is clicked, and the block opens in the editor on the left. Inline Matrix: its parents
@@ -5,9 +7,8 @@
  * Matrix: the card opens in its slideout, and a block nested in it is found there the same way.
  * Settings from Toolkit → Block Preview (`window.toolkitBlockPreview`, BlockPreviewService).
  *
- * The messages are the contract with layer-craft (plans/block-preview.md, "Protocol"). Everything
- * that reads Craft's Live Preview and Matrix markup is in this file, to switch it in one place for
- * Craft 6.
+ * Messages come through previewChannel.ts. Everything that reads Craft's Live Preview and Matrix
+ * markup is in this file, to switch it in one place for Craft 6.
  */
 
 interface BlockData {
@@ -68,18 +69,8 @@ function isReachable(el: HTMLElement, root: HTMLElement): boolean {
   return true
 }
 
-function isToolkitMessage(data: unknown, type: string): boolean {
-  const message = data as { source?: unknown, type?: unknown } | null
-  return typeof message === 'object' && message !== null && message.source === 'craft-toolkit' && message.type === type
-}
-
 function isBlockSelect(data: unknown): data is BlockSelectMessage {
-  return isToolkitMessage(data, 'block:select') && typeof (data as BlockSelectMessage).block?.id === 'string'
-}
-
-/** The Live Preview whose iframe sent the message: any other window (an extension, an ad frame) is ignored */
-function previewOf(source: MessageEventSource | null): CraftPreview | undefined {
-  return Craft.Preview?.instances?.find(preview => preview.isActive && preview.$iframe?.[0]?.contentWindow === source)
+  return typeof (data as BlockSelectMessage).block?.id === 'string'
 }
 
 /**
@@ -236,20 +227,14 @@ export function initBlockPreview() {
     return
   }
 
-  window.addEventListener('message', (event) => {
-    const preview = previewOf(event.source)
-    if (!preview) {
-      return
-    }
+  // The page outlines and selects blocks only when the Toolkit takes the clicks
+  onPreviewMessage('preview:ready', (_message, _preview, page) => {
+    postToPage(page, 'preview:config', { selectable: settings().enabled })
+  })
 
-    // The frontend outlines and selects blocks only when the Toolkit takes the clicks
-    if (isToolkitMessage(event.data, 'preview:ready')) {
-      (event.source as Window).postMessage({ source: 'craft-toolkit', type: 'preview:config', selectable: settings().enabled }, '*')
-      return
-    }
-
-    if (isBlockSelect(event.data) && settings().enabled) {
-      select(preview, event.data)
+  onPreviewMessage('block:select', (message, preview) => {
+    if (isBlockSelect(message) && settings().enabled) {
+      select(preview, message)
     }
   })
 }

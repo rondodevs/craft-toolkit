@@ -51,6 +51,7 @@ declare global {
   const formatScalar: typeof import('../utils/kvCache').formatScalar
   const formatSuffix: typeof import('../utils/mailto').formatSuffix
   const formatTime: typeof import('../utils/time').formatTime
+  const frontendVersion: typeof import('../utils/previewChannel').frontendVersion
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
@@ -88,6 +89,7 @@ declare global {
   const onKeyStroke: typeof import('@vueuse/core').onKeyStroke
   const onLongPress: typeof import('@vueuse/core').onLongPress
   const onMounted: typeof import('vue').onMounted
+  const onPreviewMessage: typeof import('../utils/previewChannel').onPreviewMessage
   const onRenderTracked: typeof import('vue').onRenderTracked
   const onRenderTriggered: typeof import('vue').onRenderTriggered
   const onScopeDispose: typeof import('vue').onScopeDispose
@@ -100,6 +102,7 @@ declare global {
   const parseTime: typeof import('../utils/time').parseTime
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
   const plural: typeof import('../utils/text').plural
+  const postToPage: typeof import('../utils/previewChannel').postToPage
   const provide: typeof import('vue').provide
   const provideLocal: typeof import('@vueuse/core').provideLocal
   const provideSeoField: typeof import('../composables/useSeoField').provideSeoField
@@ -415,6 +418,7 @@ declare module 'vue' {
     readonly formatScalar: UnwrapRef<typeof import('../utils/kvCache')['formatScalar']>
     readonly formatSuffix: UnwrapRef<typeof import('../utils/mailto')['formatSuffix']>
     readonly formatTime: UnwrapRef<typeof import('../utils/time')['formatTime']>
+    readonly frontendVersion: UnwrapRef<typeof import('../utils/previewChannel')['frontendVersion']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
@@ -451,6 +455,7 @@ declare module 'vue' {
     readonly onKeyStroke: UnwrapRef<typeof import('@vueuse/core')['onKeyStroke']>
     readonly onLongPress: UnwrapRef<typeof import('@vueuse/core')['onLongPress']>
     readonly onMounted: UnwrapRef<typeof import('vue')['onMounted']>
+    readonly onPreviewMessage: UnwrapRef<typeof import('../utils/previewChannel')['onPreviewMessage']>
     readonly onRenderTracked: UnwrapRef<typeof import('vue')['onRenderTracked']>
     readonly onRenderTriggered: UnwrapRef<typeof import('vue')['onRenderTriggered']>
     readonly onScopeDispose: UnwrapRef<typeof import('vue')['onScopeDispose']>
@@ -463,6 +468,7 @@ declare module 'vue' {
     readonly parseTime: UnwrapRef<typeof import('../utils/time')['parseTime']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly plural: UnwrapRef<typeof import('../utils/text')['plural']>
+    readonly postToPage: UnwrapRef<typeof import('../utils/previewChannel')['postToPage']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>
     readonly provideSeoField: UnwrapRef<typeof import('../composables/useSeoField')['provideSeoField']>

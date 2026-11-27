@@ -3,6 +3,8 @@ handle: orgschema
 instructions: null
 name: orgSchema
 searchable: false
+tip: null
 translationKeyFormat: null
 translationMethod: none
 type: rondodevs\toolkit\fields\OrgSchemaField
+warning: null

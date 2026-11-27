@@ -1,0 +1,17 @@
+columnSuffix: null
+handle: seo
+instructions: null
+name: SEO
+searchable: false
+settings:
+  defaultImage: null
+  descriptionMaxLength: 160
+  descriptionTemplate: ''
+  titlePrefix: ''
+  titleSuffix: ' - {{ siteName }}'
+  titleTemplate: ''
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: rondodevs\toolkit\fields\SeoField
+warning: null

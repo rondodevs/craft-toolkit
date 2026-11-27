@@ -1,2 +1,22 @@
 isPublic: true
 name: 'Public Schema'
+scope:
+  - 'settings.sites:read'
+  - 'sites.83073fa7-640c-4bd6-89fa-7ae8360a8acc:read' # English
+  - 'sites.3a1fbf06-2c69-4154-91b5-3147bc0d72d9:read' # Italiano
+  - 'elements.drafts:read'
+  - 'elements.revisions:read'
+  - 'elements.inactive:read'
+  - 'settings.sections:read'
+  - 'settings.entrytypes:read'
+  - 'sections.8f6477d1-6ce8-48db-bfe0-ff65d12909c1:read' # Page
+  - 'nestedentryfields.2df36903-c392-4701-aaf1-33bc7ef8369d:read' # Body
+  - 'nestedentryfields.56157e20-835c-43ad-a4a3-c28026c44f16:read' # Text
+  - 'nestedentryfields.9ed4eddb-ae13-4c33-a424-925c7edee18b:read' # Blocks
+  - 'nestedentryfields.1513c7cd-5350-4977-a47c-64177d80879a:read' # Column Blocks
+  - 'nestedentryfields.47824387-ac13-48f4-84df-ef43f9978ba7:read' # Columns
+  - 'nestedentryfields.613b3d3d-2a34-4c71-b997-d80a3d005bfa:read' # Launcher items
+  - 'nestedentryfields.def3fd0c-2f48-4570-9557-de961e797002:read' # Links
+  - 'settings.volumes:read'
+  - 'volumes.433d96b8-a0fa-47e1-bf50-8f22ddf3e041:read' # Media
+  - 'usergroups.solo:read'

@@ -1,4 +1,4 @@
-dateModified: 1793637357
+dateModified: 1795774612
 email:
   fromEmail: polaccodaniele@gmail.com
   fromName: 'Toolkit Playground'
@@ -15,14 +15,51 @@ meta:
   __names__:
     0f139be9-c0b4-43e8-a43f-c19e7a16d1b1: 'Page default' # Page default
     1f98bb18-01ea-4fac-ad36-0b6276d1fd9b: 'Public Schema' # Public Schema
+    2df36903-c392-4701-aaf1-33bc7ef8369d: Body # Body
+    3a1fbf06-2c69-4154-91b5-3147bc0d72d9: Italiano # Italiano
+    4bfc5023-5249-4914-9048-d30fdf48a676: 'Show hero' # Show hero
+    4d89c369-64cf-4f7b-92bd-c3ea6e52068b: 'Block Text' # Block Text
+    6e265aca-4c76-498f-a336-47899e977502: 'Column Block Media' # Column Block Media
+    7a994ec8-d53d-4f3e-a426-74240ecd60fd: 'Column Blocks' # Column Blocks
     8a2995da-ac28-4943-922a-a5f795cd1699: 'Average Color' # Average Color
     8f6477d1-6ce8-48db-bfe0-ff65d12909c1: Page # Page
+    9ed4eddb-ae13-4c33-a424-925c7edee18b: Blocks # Blocks
+    013db838-f932-45de-bdf9-c94885d12edf: 'Column Block Text' # Column Block Text
+    15f8551b-4b54-4598-9a38-932ca42a1e2e: 'Link item' # Link item
+    70aff5ea-0980-44ef-8582-76403867e351: Link # Link
+    85d1d9c8-36b2-4be2-a671-063c53f51de6: 'Ratio width' # Ratio width
+    96e83f56-cbc6-45c3-aba4-1f9a9ed57df2: 'Block Media' # Block Media
+    412ef0c1-405a-42c7-8c33-e2fc5ffdb1a1: SEO # SEO
     433d96b8-a0fa-47e1-bf50-8f22ddf3e041: Media # Media
+    613b3d3d-2a34-4c71-b997-d80a3d005bfa: 'Launcher items' # Launcher items
+    960d085b-48bb-40f9-9133-6acbfc63a28f: 'Show title' # Show title
+    1513c7cd-5350-4977-a47c-64177d80879a: 'Column Blocks' # Column Blocks
     2438c4e7-c23f-4b36-8624-c1da47154f3c: orgSchema # orgSchema
-    83073fa7-640c-4bd6-89fa-7ae8360a8acc: 'Toolkit Playground' # Toolkit Playground
+    4530a92c-0b7a-4112-a37e-ea7a875dac34: 'Block Launcher' # Block Launcher
+    7531f72e-00cb-4ee2-bd59-0c00d23ef6db: Reversed # Reversed
+    9109d5a1-6691-42aa-8b5f-ec18e8d35087: 'Ratio height' # Ratio height
+    56157e20-835c-43ad-a4a3-c28026c44f16: Text # Text
+    83073fa7-640c-4bd6-89fa-7ae8360a8acc: English # English
+    38410646-f61a-4549-83ae-64bbdb9e1746: 'Block Grid' # Block Grid
+    47824387-ac13-48f4-84df-ef43f9978ba7: Columns # Columns
+    b91b559e-e02e-4daf-b14b-6b925ff30734: Hero # Hero
+    b25158e4-3b5d-4a74-b449-472c1ce61c1a: 'Show caption' # Show caption
+    b47788a6-3c40-46fb-8987-6f4ebd7de10c: Cover # Cover
+    cc7568ff-1c34-4e0d-8541-f6b2df87a9e8: Controls # Controls
+    ccade7b7-4719-4795-8e7a-91e026c39d25: 'Media ratio' # Media ratio
     dc130b5a-47b2-4315-8645-1c82b2778ae0: 'Toolkit Playground' # Toolkit Playground
+    dc929e9f-9d16-431c-b8a2-a6addb41f7bf: Heading # Heading
+    dd1c512d-9d19-4750-b30c-479cca611b14: 'Block Text Media' # Block Text Media
+    def3fd0c-2f48-4570-9557-de961e797002: Links # Links
+    eca5c285-bbef-4752-867d-2bc4aaeb461e: Caption # Caption
+    f01895a1-1c2f-44ed-882b-e7d01f27ccc9: Autoplay # Autoplay
+    fd2d76ee-a756-4456-bc8e-a7a3cafcb570: 'Launcher item' # Launcher item
     fdaada73-60b2-47e6-8f3a-1bd5851ef9b8: Media # Media
 plugins:
+  ckeditor:
+    edition: standard
+    enabled: true
+    schemaVersion: 5.6.0.0
   toolkit:
     edition: standard
     enabled: true
@@ -31,7 +68,7 @@ system:
   edition: solo
   live: true
   name: 'Toolkit Playground'
-  schemaVersion: 5.11.0.2
+  schemaVersion: 5.12.0.2
   timeZone: America/Los_Angeles
 users:
   allowPublicRegistration: false

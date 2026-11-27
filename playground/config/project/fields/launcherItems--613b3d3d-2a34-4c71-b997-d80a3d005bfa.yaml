@@ -1,0 +1,28 @@
+columnSuffix: null
+handle: launcherItems
+instructions: null
+name: 'Launcher items'
+searchable: false
+settings:
+  createButtonLabel: 'New item'
+  defaultIndexViewMode: cards
+  enableVersioning: false
+  entryTypes:
+    -
+      __assoc__:
+        -
+          - uid
+          - fd2d76ee-a756-4456-bc8e-a7a3cafcb570 # Launcher item
+  includeTableView: false
+  maxEntries: null
+  minEntries: null
+  pageSize: null
+  propagationKeyFormat: null
+  propagationMethod: all
+  showCardsInGrid: false
+  viewMode: blocks
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\Matrix
+warning: null

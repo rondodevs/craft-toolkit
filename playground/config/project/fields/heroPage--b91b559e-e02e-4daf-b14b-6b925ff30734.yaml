@@ -1,0 +1,135 @@
+columnSuffix: null
+handle: heroPage
+instructions: null
+name: Hero
+searchable: false
+settings:
+  fieldLayouts:
+    __assoc__:
+      -
+        - 0fa9e750-e245-47d9-b7af-54c1ca034cb6
+        -
+          __assoc__:
+            0:
+              - tabs
+              -
+                -
+                  __assoc__:
+                    0:
+                      - name
+                      - Content
+                    1:
+                      - uid
+                      - 14c83461-cedd-485a-a900-aaa7608eddc4
+                    4:
+                      - elements
+                      -
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            9:
+                              - dateAdded
+                              - '2026-11-27T10:15:49+00:00'
+                            10:
+                              - uid
+                              - 60ce56b9-a0a1-4c96-92e9-e2df7590a955
+                            13:
+                              - fieldUid
+                              - 4bfc5023-5249-4914-9048-d30fdf48a676 # Show hero
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            9:
+                              - dateAdded
+                              - '2026-11-27T10:15:49+00:00'
+                            10:
+                              - uid
+                              - 1cdf8146-5a17-454b-a757-5cb4a4b9c37c
+                            13:
+                              - fieldUid
+                              - dc929e9f-9d16-431c-b8a2-a6addb41f7bf # Heading
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            9:
+                              - dateAdded
+                              - '2026-11-27T10:15:49+00:00'
+                            10:
+                              - uid
+                              - 61835331-335b-4a3d-a91a-bb4aff739df4
+                            13:
+                              - fieldUid
+                              - 2df36903-c392-4701-aaf1-33bc7ef8369d # Body
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            9:
+                              - dateAdded
+                              - '2026-11-27T10:15:49+00:00'
+                            10:
+                              - uid
+                              - 1bad625f-ca92-4f50-9c81-14b9e720f440
+                            13:
+                              - fieldUid
+                              - b47788a6-3c40-46fb-8987-6f4ebd7de10c # Cover
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            9:
+                              - dateAdded
+                              - '2026-11-27T10:15:49+00:00'
+                            10:
+                              - uid
+                              - 08a0eac3-110e-4e18-a3cf-8fc5d76c9034
+                            13:
+                              - fieldUid
+                              - def3fd0c-2f48-4570-9557-de961e797002 # Links
+            4:
+              - cardThumbAlignment
+              - end
+  viewMode: grouped
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\ContentBlock
+warning: null

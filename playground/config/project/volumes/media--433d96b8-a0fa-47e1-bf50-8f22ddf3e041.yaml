@@ -59,6 +59,7 @@ fieldLayouts:
 fs: media
 handle: media
 name: Media
+propagationMethod: custom
 sortOrder: 1
 subpath: ''
 titleTranslationKeyFormat: null

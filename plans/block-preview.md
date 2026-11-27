@@ -32,6 +32,14 @@ between the two and must be the same in both files. Remove both files when the l
   duplicates its nested entries into the entry being edited.
 - **Matrix in inline mode (`viewMode: blocks`).** The block opens inline on the left, not in a
   slideout. Cards mode is not a target; at most a fallback later.
+- **Presets on top-level Matrix fields only** (chosen in the Toolkit's settings, e.g. `blocks`). A
+  preset can hold a whole grid with its columns, so nested fields don't need their own.
+- **Preset screenshots are taken in the editor's browser**, not on a server: no Chromium in
+  craft-php, no external service. The frontend page of a preset captures itself with
+  [snapdom](https://github.com/zumerlab/snapdom) (`@zumer/snapdom`) and hands the image to the CP.
+- **Craft asks the frontend, the frontend never pushes.** Screenshots are stale when the frontend's
+  build changed: the Toolkit reads Nuxt's own `/_nuxt/builds/latest.json` (`id` + `timestamp`, no
+  layer code), or when the preset was saved after its screenshot.
 
 ## Block identity (verified on Craft 5.12)
 
@@ -80,6 +88,21 @@ CP → preview (goal 3, not built yet):
 const highlight = { source: 'craft-toolkit', type: 'block:highlight', id: '8' }
 ```
 
+Preset page → CP (step 3b), from the hidden iframe of `/__preset/<id>?…&x-craft-preset-capture=1`:
+
+```ts
+const captured = {
+  source: 'craft-toolkit',
+  type: 'preset:captured',
+  id: '42', // the preset entry
+  image: 'data:image/webp;base64,…', // snapdom, the page's root element
+  width: 1440,
+  height: 980,
+}
+// or, when the page couldn't render or capture the preset
+const failed = { source: 'craft-toolkit', type: 'preset:failed', id: '42', error: 'message' }
+```
+
 Security: the CP only accepts a message whose `event.source` is the `contentWindow` of the current
 Live Preview iframe (`Craft.Preview` instance), so no origin needs configuring. The data are block
 ids, nothing secret.
@@ -103,9 +126,57 @@ ids, nothing secret.
   finds the block (lookup order above), expands every `.matrixblock` around it, switches to the
   layout tab holding it, scrolls it into view in the Live Preview editor pane, highlights it
   briefly and focuses its first field.
-- Presets (step 3): a hidden section managed by the Toolkit, a Matrix field setting for which fields
-  show the button, an action that duplicates a preset's nested entries into the draft being edited
-  at a given position, and a Vue island for the modal.
+
+## Presets (step 3)
+
+### Content model (created by the Toolkit, idempotent)
+
+- Settings (a `SettingsTable`, Toolkit → Blocks screen): presets on/off, the Matrix fields that offer
+  them (default: `blocks` when it exists), the volume for screenshots (default: `media`).
+- Section `toolkitBlockPresets` (channel, no frontend URIs), entry type `toolkitBlockPreset`: title,
+  group (plain text, groups the modal), screenshot (Assets, one image, read-only for editors), and
+  the chosen Matrix field(s) with their own handles. Created / updated from the Blocks screen.
+- Managed with Craft's own UI and permissions: whoever can edit the section manages presets.
+- The public / frontend GraphQL schema gets read access to the section (so the preset page can read
+  it); presets are disabled for the frontend's lists simply because no project queries the section.
+
+### Inserting a preset
+
+- `Field::EVENT_DEFINE_INPUT_HTML` on the chosen Matrix fields adds an island next to Craft's
+  "New block" button: **Add preset**, opening a modal (groups, search, screenshot cards, title).
+- Choosing one reuses Craft's paste: the island saves Craft's clipboard (`copiedElements` in
+  localStorage), puts the preset's nested entries there, calls the field's
+  `Craft.MatrixInput.pasteEntries(insertBefore)` (which runs `Craft.cp.pasteElements()` →
+  duplication into the draft, then `matrix/render-blocks`), and restores the clipboard. Nested blocks,
+  drafts, assets and focus are Craft's own code path. **First thing to verify**: `pasteElements`
+  accepts entries owned by another element and field (the preset's), and `maxEntries` / entry types
+  allowed are still checked by Craft (`canPaste`).
+- Fallback if paste can't be reused: a Toolkit action that duplicates the nested entries with
+  `Elements::duplicateElement()` into the owner, then `matrix/render-blocks` and the same insertion.
+
+### Screenshots
+
+1. CP (Toolkit JS, any CP page, at most every few minutes): action `toolkit/block-presets/stale`.
+   Server side it fetches `<frontend>/_nuxt/builds/latest.json` (frontend URL from Toolkit →
+   Frontend, internal URL when known), and returns the presets whose screenshot is missing, older
+   than the preset's `dateUpdated`, or taken on another build, each with its capture URL:
+   `<frontend>/__preset/<id>?token=<preview token>&x-craft-preset-capture=1`.
+2. For each one, in turn, the CP loads the URL in a hidden iframe (fixed 1440px wide, off screen).
+   The frontend's preset page renders the preset's blocks with the project's own components, waits
+   for fonts and images, captures its root with snapdom (WebP) and posts
+   `{ source: 'craft-toolkit', type: 'preset:captured', id, image, width, height }` to the parent.
+3. The CP checks `event.source` is its iframe and posts the image to
+   `toolkit/block-presets/save-screenshot`, which replaces the preset's screenshot asset and stores
+   the build key and the time. Errors are logged and retried next time; nothing blocks the editor.
+
+The modal shows the preset's title when there's no screenshot yet.
+
+### Split (PRs)
+
+- **3a**: settings, section and entry type, Blocks screen, the Add preset button and modal,
+  insertion. Screenshots uploaded by hand until 3b.
+- **3b**: the frontend's preset page (layer-craft `useCraftPreset()`, project page `/__preset/[id]`
+  in the playground and the starter), the capture protocol, stale detection, automatic screenshots.
 
 ## Status
 
@@ -118,8 +189,11 @@ ids, nothing secret.
       (expanded on the way), a block changed in the draft (DOM id 152, draft id 187: found through
       `canonicalId`), focus in CKEditor, scroll below the editor's sticky tabs. Waiting for the
       maintainers' checks (`pnpm test` here, `pnpm --filter @studio-fes/layer-craft test|typecheck|lint`).
-- [ ] **3. Presets.** Hidden section and field setting, insert action, modal with screenshots;
-      then "Save as preset" from a block's action menu.
+- [ ] **3a. Presets.** Settings, section, Blocks screen, Add preset button and modal, insertion
+      through Craft's paste (see "Presets").
+- [ ] **3b. Automatic screenshots.** Preset page on the frontend, snapdom capture, stale detection
+      from `/_nuxt/builds/latest.json`.
+- [ ] **3c. "Save as preset"** from a block's action menu.
 - [ ] **4. Editor → preview** (goal 3).
 
 ## Development environment

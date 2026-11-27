@@ -230,8 +230,7 @@ Steps of the snapdom option, kept for when it's picked:
       `live-preview-blocks.client.ts`, tests. Toolkit: `app/utils/blockPreview.ts`. Tried in the
       browser (playgrounds): top-level and nested blocks, a nested block inside a collapsed grid
       (expanded on the way), a block changed in the draft (DOM id 152, draft id 187: found through
-      `canonicalId`), focus in CKEditor, scroll below the editor's sticky tabs. Waiting for the
-      maintainers' checks (`pnpm test` here, `pnpm --filter @studio-fes/layer-craft test|typecheck|lint`).
+      `canonicalId`), focus in CKEditor, scroll below the editor's sticky tabs.
 - [x] **3a. Presets.** `BlockPresetsService` (settings, idempotent `setUp()` of the section, entry
       type and fields `toolkitPresetGroup` / `toolkitPresetScreenshot`, presets of a field as
       clipboard items), Toolkit → Block Presets screen, `BlockPresetsController` (`presets` is an
@@ -259,6 +258,11 @@ Steps of the snapdom option, kept for when it's picked:
       `_activeTarget()`, `elementEditor.getTokenizedPreviewUrl()`: check them on each Craft update.
       All the CP's messages with the page go through `app/utils/previewChannel.ts`. Tried in the
       browser: same iframe after the first and second change, data from the draft, block click after it.
+- [x] **Checks (2026-11-27).** `pnpm test` here, and in nuxt-layers lint, typecheck and tests of the
+      whole workspace (run by the agent on the maintainer's request), green. Branches
+      `feat/block-preview` pushed in both repos.
+- [ ] **Next.** Insert a preset at a position (Craft's "Add block above" menu); the example config in
+      `cms-starter` (presets section, a cards field); 3b and 3c below.
 - [ ] **3b. Automatic screenshots.** Not decided: live thumbnails or snapdom (see "Screenshots:
       options for later"). Until then, uploaded by hand.
 - [ ] **3c. "Save as preset"** from a block's action menu.

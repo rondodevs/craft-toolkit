@@ -126,8 +126,9 @@ final class FFmpeg
 
     /**
      * @param callable(): bool $shouldStop Asked every second: true kills ffmpeg
+     * @param (callable(float): void)|null $onProgress Called every second with the seconds of video encoded so far
      */
-    public static function encodeVariant(string $inputPath, string $format, Variant $variant, string $segmentPath, string $playlistPath, callable $shouldStop): void
+    public static function encodeVariant(string $inputPath, string $format, Variant $variant, string $segmentPath, string $playlistPath, callable $shouldStop, ?callable $onProgress = null): void
     {
         $segmentDuration = EncodingProfile::SEGMENT_DURATION;
 
@@ -141,7 +142,7 @@ final class FFmpeg
             . ' -c:a aac -b:a ' . $variant->audioBitrate . 'k -ac 2 -ar 48000'
             . ' -hls_time ' . $segmentDuration . ' -hls_playlist_type vod -hls_flags independent_segments'
             . ' -hls_segment_filename ' . escapeshellarg($segmentPath)
-            . ' ' . escapeshellarg($playlistPath), $shouldStop, 'ffmpeg failed');
+            . ' ' . escapeshellarg($playlistPath), $shouldStop, 'ffmpeg failed', $onProgress);
     }
 
     /**
@@ -149,8 +150,9 @@ final class FFmpeg
      * before it's downloaded: for players and places without HLS.
      *
      * @param callable(): bool $shouldStop Asked every second: true kills ffmpeg
+     * @param (callable(float): void)|null $onProgress Called every second with the seconds of video encoded so far
      */
-    public static function encodeProgressive(string $inputPath, string $format, Variant $variant, string $outputPath, callable $shouldStop): void
+    public static function encodeProgressive(string $inputPath, string $format, Variant $variant, string $outputPath, callable $shouldStop, ?callable $onProgress = null): void
     {
         self::run('ffmpeg -hide_banner -y' . self::restrictedInput($format) . ' -i ' . escapeshellarg($inputPath)
             . ' -vf ' . escapeshellarg("scale=-2:{$variant->maxHeight}:force_original_aspect_ratio=decrease:force_divisible_by=2")
@@ -158,19 +160,27 @@ final class FFmpeg
             . ' -maxrate ' . $variant->maxRate() . 'k -bufsize ' . $variant->bufSize() . 'k'
             . ' -c:a aac -b:a ' . $variant->audioBitrate . 'k -ac 2 -ar 48000'
             . ' -movflags +faststart -f mp4'
-            . ' ' . escapeshellarg($outputPath), $shouldStop, 'ffmpeg failed on the MP4');
+            . ' ' . escapeshellarg($outputPath), $shouldStop, 'ffmpeg failed on the MP4', $onProgress);
     }
 
     /**
      * Runs an encoding that can take hours, asking $shouldStop every second
      * (Command would block until ffmpeg exits, released from the queue or not).
      *
+     * @param (callable(float): void)|null $onProgress Called every second with the seconds of video encoded so far
      * @throws EncodingStopped When $shouldStop returned true and ffmpeg was killed
      */
-    private static function run(string $command, callable $shouldStop, string $errorPrefix): void
+    private static function run(string $command, callable $shouldStop, string $errorPrefix, ?callable $onProgress = null): void
     {
         // stderr to a file: ffmpeg's progress output would fill a pipe nobody reads and block it
         $log = tempnam(sys_get_temp_dir(), 'ffmpeg_');
+        // ffmpeg's machine-readable progress (key=value blocks), read back every second
+        $progressFile = $onProgress !== null ? tempnam(sys_get_temp_dir(), 'ffprogress_') : null;
+
+        if ($progressFile !== null && str_starts_with($command, 'ffmpeg ')) {
+            $command = 'ffmpeg -nostats -progress ' . escapeshellarg($progressFile) . substr($command, strlen('ffmpeg'));
+        }
+
         // exec: the process is ffmpeg itself, not a shell that would survive the kill
         $process = proc_open('exec ' . $command, [
             0 => ['file', '/dev/null', 'r'],
@@ -180,6 +190,11 @@ final class FFmpeg
 
         if (!is_resource($process)) {
             @unlink($log);
+
+            if ($progressFile !== null) {
+                @unlink($progressFile);
+            }
+
             throw new Exception("$errorPrefix: could not start it");
         }
 
@@ -189,6 +204,10 @@ final class FFmpeg
                     proc_terminate($process, 9);
                     proc_close($process);
                     throw new EncodingStopped('Stopped from the queue');
+                }
+
+                if ($progressFile !== null && ($seconds = self::encodedSeconds($progressFile)) !== null) {
+                    $onProgress($seconds);
                 }
 
                 sleep(1);
@@ -202,7 +221,34 @@ final class FFmpeg
             }
         } finally {
             @unlink($log);
+
+            if ($progressFile !== null) {
+                @unlink($progressFile);
+            }
         }
+    }
+
+    /**
+     * Seconds of video encoded so far, from the last block ffmpeg wrote to its
+     * -progress file (it only grows: the end is enough).
+     */
+    private static function encodedSeconds(string $progressFile): ?float
+    {
+        $handle = @fopen($progressFile, 'rb');
+
+        if ($handle === false) {
+            return null;
+        }
+
+        try {
+            fseek($handle, -1024, SEEK_END) === 0 || rewind($handle);
+            $tail = (string)stream_get_contents($handle);
+        } finally {
+            fclose($handle);
+        }
+
+        // out_time_us is microseconds ("N/A" before the first frame)
+        return preg_match_all('/^out_time_us=(\d+)$/m', $tail, $matches) ? (int)end($matches[1]) / 1_000_000 : null;
     }
 
     private static function probeResolution(string $inputOptions, string $path): ?array

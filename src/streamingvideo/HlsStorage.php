@@ -4,8 +4,8 @@ namespace rondodevs\toolkit\streamingvideo;
 
 use Craft;
 use craft\base\FsInterface;
-use craft\elements\Asset;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 use Throwable;
 
 /**

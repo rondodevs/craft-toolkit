@@ -18,7 +18,8 @@ final class RedirectsScreen implements Screen
             'redirects' => array_map(static fn(array $redirect) => $redirect + [
                 'pattern' => RedirectMatcher::isRegex($redirect['sourceUri']),
             ], $service->all()),
-            'sites' => array_map(static fn($site) => ['id' => $site->id, 'name' => $site->name, 'handle' => $site->handle], $sites),
+            // A list: Craft 6 keys getAllSites() by ID, which would encode as an object
+            'sites' => array_values(array_map(static fn($site) => ['id' => $site->id, 'name' => $site->name, 'handle' => $site->handle], $sites)),
             'auto' => $service->isAutoEnabled(),
             'canChangeSettings' => Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
             'exportUrl' => UrlHelper::actionUrl('toolkit/redirects/export'),

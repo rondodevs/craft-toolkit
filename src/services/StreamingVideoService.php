@@ -3,10 +3,10 @@
 namespace rondodevs\toolkit\services;
 
 use Craft;
-use craft\elements\Asset;
 use craft\helpers\App;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\jobs\PrepareHlsJob;
 use rondodevs\toolkit\jobs\PreparePosterJob;
 use rondodevs\toolkit\streamingvideo\ConversionStatus;
@@ -15,6 +15,7 @@ use rondodevs\toolkit\streamingvideo\EncodingProfile;
 use rondodevs\toolkit\streamingvideo\FFmpeg;
 use rondodevs\toolkit\streamingvideo\HlsStorage;
 use rondodevs\toolkit\streamingvideo\Poster;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\support\SettingsTable;
 use rondodevs\toolkit\Toolkit;
 use Throwable;
@@ -140,7 +141,7 @@ class StreamingVideoService extends Component
         $queued = 0;
 
         // Every video: the MP4 doesn't depend on the HLS switch
-        foreach (Asset::find()->kind(Asset::KIND_VIDEO)->status(null)->each() as $asset) {
+        foreach (Compat::eachElement(Asset::find()->kind(Asset::KIND_VIDEO)->status(null)) as $asset) {
             $queued += (int)$this->queueIfNeeded($asset);
         }
 

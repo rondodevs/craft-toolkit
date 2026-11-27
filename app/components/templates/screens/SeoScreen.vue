@@ -4,6 +4,7 @@ interface SeoScreenProps {
   etherInComposer: boolean
   etherFields: { name: string, handle: string, missing: boolean }[]
   etherRedirectCount: number
+  layoutRulesEditable: boolean
   toolkitFields: { name: string, handle: string, cpEditUrl: string }[]
   usages: {
     entryType: { name: string, handle: string, cpEditUrl: string }
@@ -148,7 +149,12 @@ const etherFieldsLabel = computed(() => props.etherFields.length === 1 ? 'the Et
   <hr>
   <h3>Rules by entry type</h3>
   <p class="light">
-    What fills an entry's title, description and image when the editor leaves them empty. Each entry type can have its own rules: open its field layout and click the SEO field (the settings slideout), they read that layout's fields. Without, the SEO field's settings apply. Prefix, suffix, default image and robots are always the field's.
+    What fills an entry's title, description and image when the editor leaves them empty. Each entry type can have its own rules<template v-if="layoutRulesEditable">
+      : open its field layout and click the SEO field (the settings slideout), they read that layout's fields
+    </template>. Without, the SEO field's settings apply. Prefix, suffix, default image and robots are always the field's.
+  </p>
+  <p v-if="!layoutRulesEditable" class="warning">
+    On Craft 6 the rules by entry type can't be edited yet: the ones already set still apply.
   </p>
   <table v-if="usages.length" class="data fullwidth">
     <thead>

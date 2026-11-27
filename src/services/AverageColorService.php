@@ -3,11 +3,11 @@
 namespace rondodevs\toolkit\services;
 
 use Craft;
-use craft\elements\Asset;
 use craft\fieldlayoutelements\CustomField;
-use craft\fields\Color;
 use craft\models\FieldLayoutTab;
 use craft\models\Volume;
+use rondodevs\toolkit\compat\Asset;
+use rondodevs\toolkit\compat\fields\Color;
 use rondodevs\toolkit\support\Normalize;
 use rondodevs\toolkit\support\SettingsTable;
 use Throwable;

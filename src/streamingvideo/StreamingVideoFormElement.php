@@ -4,8 +4,8 @@ namespace rondodevs\toolkit\streamingvideo;
 
 use Craft;
 use craft\base\ElementInterface;
-use craft\elements\Asset;
 use craft\fieldlayoutelements\BaseNativeField;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\Toolkit;
 use rondodevs\toolkit\web\Island;
 

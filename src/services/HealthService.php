@@ -11,6 +11,7 @@ use craft\queue\Queue;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use rondodevs\toolkit\Toolkit;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\ToolkitSections;
 use yii\base\Component;
 
@@ -68,7 +69,7 @@ class HealthService extends Component
         $rows[] = $this->row('Environment', 'ok', $environment ? "CRAFT_ENVIRONMENT is \"$environment\"." : 'CRAFT_ENVIRONMENT is not set.');
 
         $rows[] = App::devMode()
-            ? $this->row('Dev mode', 'warn', 'On: fine locally, set CRAFT_DEV_MODE=false on staging and production. With dev mode on, frontend and Cloudflare purges are off unless switched on by hand.')
+            ? $this->row('Dev mode', 'warn', 'On: fine locally, set ' . (Compat::isCraft6() ? 'APP_DEBUG' : 'CRAFT_DEV_MODE') . '=false on staging and production. With dev mode on, frontend and Cloudflare purges are off unless switched on by hand.')
             : $this->row('Dev mode', 'ok', 'Off.');
 
         $rows[] = $general->allowAdminChanges && !App::devMode()
@@ -102,17 +103,43 @@ class HealthService extends Component
             ? $this->row('Failed jobs', 'fail', "$failed failed job(s): purges or encodes among them did not run. Retry them once the cause is fixed.", $link)
             : $this->row('Failed jobs', 'ok', 'None.');
 
-        $oldest = (new Query())
-            ->from(Table::QUEUE)
-            ->where(['fail' => false, 'dateReserved' => null])
-            ->min('[[timePushed]] + [[delay]]');
-
-        $late = $oldest ? time() - (int)$oldest : 0;
+        $oldest = $this->oldestWaitingJobTime();
+        $late = $oldest !== null ? time() - $oldest : 0;
         $rows[] = $late > self::QUEUE_STUCK_AFTER
             ? $this->row('Worker', 'fail', 'A job has been waiting ' . round($late / 60) . ' minutes: the queue worker (the "worker" service) is probably not running, so purges are not sent.', $link)
             : $this->row('Worker', 'ok', $queue->getTotalWaiting() . ' job(s) waiting, none stuck.');
 
         return $rows;
+    }
+
+    /**
+     * When the oldest job still waiting became due (a Unix time), or null.
+     * Craft 5 keeps jobs in its own `queue` table, Craft 6 in Laravel's
+     * `jobs` table (database queue connection).
+     */
+    private function oldestWaitingJobTime(): ?int
+    {
+        if (!Compat::isCraft6()) {
+            $oldest = (new Query())
+                ->from(Table::QUEUE)
+                ->where(['fail' => false, 'dateReserved' => null])
+                ->min('[[timePushed]] + [[delay]]');
+
+            return $oldest ? (int)$oldest : null;
+        }
+
+        $connection = (string)config('queue.default');
+
+        if (config("queue.connections.$connection.driver") !== 'database') {
+            return null;
+        }
+
+        $oldest = \Illuminate\Support\Facades\DB::connection(config("queue.connections.$connection.connection"))
+            ->table((string)config("queue.connections.$connection.table", 'jobs'))
+            ->whereNull('reserved_at')
+            ->min('available_at');
+
+        return $oldest ? (int)$oldest : null;
     }
 
     private function frontendChecks(array $frontend): array

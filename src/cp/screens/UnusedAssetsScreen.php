@@ -3,7 +3,7 @@
 namespace rondodevs\toolkit\cp\screens;
 
 use Craft;
-use craft\elements\Asset;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\services\UnusedAssetsService;
 use rondodevs\toolkit\Toolkit;
 

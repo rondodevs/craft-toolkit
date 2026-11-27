@@ -1,4 +1,6 @@
 import { initLivePreview } from './utils/livePreview'
+// Before UnoCSS: its utilities override these Craft 6 defaults
+import './styles/craft6-compat.css'
 import 'virtual:uno.css'
 
 // Loaded on every CP page: Vue and each island come in only where the page has one

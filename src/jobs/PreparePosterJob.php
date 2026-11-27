@@ -2,9 +2,9 @@
 
 namespace rondodevs\toolkit\jobs;
 
-use craft\elements\Asset;
 use craft\queue\BaseJob;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\FFmpeg;
 use rondodevs\toolkit\Toolkit;
 

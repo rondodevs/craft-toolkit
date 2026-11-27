@@ -2,7 +2,7 @@
 
 namespace rondodevs\toolkit\streamingvideo;
 
-use craft\elements\Asset;
+use rondodevs\toolkit\compat\Asset;
 
 /**
  * Every encoding setting in one place: the fixed ladder below, plus the

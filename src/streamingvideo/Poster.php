@@ -3,9 +3,9 @@
 namespace rondodevs\toolkit\streamingvideo;
 
 use Craft;
-use craft\elements\Asset;
 use craft\helpers\Assets as AssetsHelper;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 
 /**
  * The video's poster, an image asset in `video-posters/` of its volume: in

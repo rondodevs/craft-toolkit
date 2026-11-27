@@ -3,11 +3,11 @@
 namespace rondodevs\toolkit\jobs;
 
 use Craft;
-use craft\elements\Asset;
 use craft\helpers\FileHelper;
 use craft\queue\BaseJob;
 use craft\queue\Queue;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\ConversionStatus;
 use rondodevs\toolkit\streamingvideo\ConversionStatuses;
 use rondodevs\toolkit\streamingvideo\EncodingProfile;
@@ -136,6 +136,32 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
         }
     }
 
+    /**
+     * The progress within one step (an ffmpeg run over the whole video), as
+     * a share of the job: the queue shows it moving instead of 0% until the
+     * step is done. Written only when the percentage changes.
+     *
+     * @return (callable(float): void)|null
+     */
+    private function stepProgress($queue, int $step, int $steps, ?float $duration, string $label): ?callable
+    {
+        if (!$duration) {
+            return null;
+        }
+
+        $lastPercent = -1;
+
+        return function(float $seconds) use ($queue, $step, $steps, $duration, $label, &$lastPercent): void {
+            $progress = ($step + min(1, $seconds / $duration)) / $steps;
+            $percent = (int)floor($progress * 100);
+
+            if ($percent !== $lastPercent) {
+                $lastPercent = $percent;
+                $this->setProgress($queue, $progress, $label);
+            }
+        };
+    }
+
     private function encode($queue, Asset $asset, HlsStorage $storage, EncodingProfile $profile, string $inputPath, string $workDir, string $fingerprint, bool $hls): void
     {
         $format = FFmpeg::detectFormat($inputPath);
@@ -147,15 +173,17 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
         $encodeHls = $hls && !$this->skipHls;
         // The MP4, then each quality and the master playlist
         $steps = 1 + ($encodeHls ? count($variants) + 1 : 0);
+        $duration = FFmpeg::duration($inputPath, $format);
 
         // Its own tag: switching HLS on or off doesn't encode it again
         $progressiveFile = HlsStorage::progressiveFilename(substr($profile->progressiveFingerprint($asset), 0, 8));
 
         if ($this->force || (ConversionStatuses::get($this->assetId)['progressiveFile'] ?? null) !== $progressiveFile) {
             $progressive = $profile->progressiveVariant($variants);
-            $this->setProgress($queue, 0, "Encoding the {$progressive->name} MP4");
+            $label = "Encoding the {$progressive->name} MP4";
+            $this->setProgress($queue, 0, $label);
             $progressivePath = $workDir . DIRECTORY_SEPARATOR . $progressiveFile;
-            FFmpeg::encodeProgressive($inputPath, $format, $progressive, $progressivePath, $shouldStop);
+            FFmpeg::encodeProgressive($inputPath, $format, $progressive, $progressivePath, $shouldStop, $this->stepProgress($queue, 0, $steps, $duration, $label));
             $storage->upload([$progressivePath]);
             ConversionStatuses::setProgressiveFile($this->assetId, $progressiveFile);
         }
@@ -182,10 +210,11 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
         $resolutions = [];
 
         foreach ($variants as $i => $variant) {
-            $this->setProgress($queue, ($i + 1) / $steps, "Encoding {$variant->name}");
+            $label = "Encoding {$variant->name}";
+            $this->setProgress($queue, ($i + 1) / $steps, $label);
 
             $playlistPath = $workDir . DIRECTORY_SEPARATOR . $variant->playlistName();
-            FFmpeg::encodeVariant($inputPath, $format, $variant, $workDir . DIRECTORY_SEPARATOR . $variant->segmentPattern($segmentTag), $playlistPath, $shouldStop);
+            FFmpeg::encodeVariant($inputPath, $format, $variant, $workDir . DIRECTORY_SEPARATOR . $variant->segmentPattern($segmentTag), $playlistPath, $shouldStop, $this->stepProgress($queue, $i + 1, $steps, $duration, $label));
             $resolutions[$variant->name] = FFmpeg::outputResolution($playlistPath);
 
             // Segments first: a playlist must never point to segments not uploaded yet

@@ -8,6 +8,9 @@ defineProps<ModalProps>()
 
 const open = defineModel<boolean>({ default: false })
 
+// Teleported out of the island: on Craft 6 it needs the island's compat class itself
+const craft6 = !!document.querySelector('[data-tk-app].tk-c6')
+
 // Before Garnish's own Escape (on the document): in a slideout, only the modal closes
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (!open.value || event.key !== 'Escape')
@@ -23,6 +26,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     <div
       v-if="open"
       class=":uno: bg-black/50 flex items-center inset-0 justify-center fixed z-1000"
+      :class="{ 'tk-c6': craft6 }"
       @click.self="open = false"
     >
       <div

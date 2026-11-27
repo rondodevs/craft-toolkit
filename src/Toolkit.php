@@ -18,6 +18,7 @@ use rondodevs\toolkit\handlers\RedirectsHandlers;
 use rondodevs\toolkit\handlers\SeoHandlers;
 use rondodevs\toolkit\handlers\StreamingVideoHandlers;
 use rondodevs\toolkit\seo\EtherLegacy;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\services\AverageColorService;
 use rondodevs\toolkit\services\CloudflareCacheRuleService;
 use rondodevs\toolkit\services\FrontendConfigService;
@@ -32,6 +33,7 @@ use rondodevs\toolkit\services\SiteConfigService;
 use rondodevs\toolkit\services\StaticLabelsService;
 use rondodevs\toolkit\services\StreamingVideoService;
 use rondodevs\toolkit\services\UnusedAssetsService;
+use rondodevs\toolkit\services\VideoDimensionsService;
 use rondodevs\toolkit\web\ToolkitAsset;
 use yii\base\Event;
 
@@ -39,6 +41,7 @@ use yii\base\Event;
  * Toolkit plugin
  *
  * @method static Toolkit getInstance()
+ * @property-read VideoDimensionsService $videoDimensions
  */
 class Toolkit extends Plugin
 {
@@ -53,6 +56,9 @@ class Toolkit extends Plugin
 
     public function init(): void
     {
+        // Before anything else: type hints on these aliases need them loaded
+        Compat::loadAliases();
+
         parent::init();
 
         Craft::setAlias('@rondodevs/toolkit', __DIR__);
@@ -72,6 +78,7 @@ class Toolkit extends Plugin
             'staticLabels' => StaticLabelsService::class,
             'streamingVideo' => StreamingVideoService::class,
             'unusedAssets' => UnusedAssetsService::class,
+            'videoDimensions' => VideoDimensionsService::class,
         ]);
 
         // Defer most setup tasks until Craft is fully initialized
@@ -116,7 +123,10 @@ class Toolkit extends Plugin
                 UrlManager::EVENT_REGISTER_SITE_URL_RULES,
                 static function (RegisterUrlRulesEvent $event): void {
                     $event->rules[''] = 'toolkit/site-redirect/index';
-                    $event->rules['graphql'] = 'graphql/api';
+
+                    if (!Compat::isCraft6()) {
+                        $event->rules['graphql'] = 'graphql/api';
+                    }
                 }
             );
 
@@ -143,6 +153,10 @@ class Toolkit extends Plugin
                     }
                 }
             );
+        }
+
+        if (Compat::isCraft6()) {
+            Compat::registerCraft6Routes();
         }
 
         // Register event handlers

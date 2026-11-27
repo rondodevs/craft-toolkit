@@ -4,8 +4,8 @@ namespace rondodevs\toolkit\jobs;
 
 use Craft;
 use craft\elements\Entry;
-use craft\elements\Asset;
 use craft\queue\BaseJob;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\Toolkit;
 
 class DeferredPurgeCacheJob extends BaseJob

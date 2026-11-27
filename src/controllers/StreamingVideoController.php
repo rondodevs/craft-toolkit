@@ -3,8 +3,8 @@
 namespace rondodevs\toolkit\controllers;
 
 use Craft;
-use craft\elements\Asset;
 use craft\web\UploadedFile;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\cp\screens\StreamingVideoScreen;
 use rondodevs\toolkit\streamingvideo\Poster;
 use rondodevs\toolkit\Toolkit;

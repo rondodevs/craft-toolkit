@@ -5,11 +5,12 @@ namespace rondodevs\toolkit\services;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
-use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\helpers\Db;
 use DateTime;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\ConversionStatuses;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Component;
 
@@ -90,14 +91,27 @@ class UnusedAssetsService extends Component
         $query = Asset::find()
             ->volumeId($volumeId)
             ->status(null)
-            ->dateCreated('< ' . Db::prepareDateForDb(new DateTime('-' . self::MIN_AGE_HOURS . ' hours')))
-            ->andWhere(['not in', 'elements.id', (new Query())->select(['targetId'])->from(Table::RELATIONS)])
-            ->orderBy(['elements.dateCreated' => SORT_ASC]);
+            ->dateCreated('< ' . Db::prepareDateForDb(new DateTime('-' . self::MIN_AGE_HOURS . ' hours')));
 
         $referenced = $this->referencedIds();
 
-        if ($referenced !== []) {
-            $query->andWhere(['not in', 'elements.id', $referenced]);
+        // Craft 6 element queries are Laravel query builders: no Yii array conditions
+        if (Compat::isCraft6()) {
+            $query
+                ->whereNotIn('elements.id', static fn($relations) => $relations->select('targetId')->from('relations'))
+                ->orderBy('elements.dateCreated');
+
+            if ($referenced !== []) {
+                $query->whereNotIn('elements.id', $referenced);
+            }
+        } else {
+            $query
+                ->andWhere(['not in', 'elements.id', (new Query())->select(['targetId'])->from(Table::RELATIONS)])
+                ->orderBy(['elements.dateCreated' => SORT_ASC]);
+
+            if ($referenced !== []) {
+                $query->andWhere(['not in', 'elements.id', $referenced]);
+            }
         }
 
         if ($onlyIds !== null) {

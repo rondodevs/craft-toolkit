@@ -20,6 +20,8 @@ use rondodevs\toolkit\handlers\StreamingVideoHandlers;
 use rondodevs\toolkit\seo\EtherLegacy;
 use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\services\AverageColorService;
+use rondodevs\toolkit\services\BlockPresetsService;
+use rondodevs\toolkit\services\BlockPreviewService;
 use rondodevs\toolkit\services\CloudflareCacheRuleService;
 use rondodevs\toolkit\services\FrontendConfigService;
 use rondodevs\toolkit\services\HealthService;
@@ -41,6 +43,8 @@ use yii\base\Event;
  * Toolkit plugin
  *
  * @method static Toolkit getInstance()
+ * @property-read BlockPresetsService $blockPresets
+ * @property-read BlockPreviewService $blockPreview
  * @property-read VideoDimensionsService $videoDimensions
  */
 class Toolkit extends Plugin
@@ -65,6 +69,8 @@ class Toolkit extends Plugin
 
         $this->setComponents([
             'averageColor' => AverageColorService::class,
+            'blockPresets' => BlockPresetsService::class,
+            'blockPreview' => BlockPreviewService::class,
             'cloudflareCacheRule' => CloudflareCacheRuleService::class,
             'frontendConfig' => FrontendConfigService::class,
             'health' => HealthService::class,
@@ -103,7 +109,10 @@ class Toolkit extends Plugin
             return;
         }
 
-        Craft::$app->getView()->registerAssetBundle(ToolkitAsset::class);
+        $view = Craft::$app->getView();
+        $view->registerAssetBundle(ToolkitAsset::class);
+        // Read by app/utils/blockPreview.ts on every CP page (Live Preview opens from any element editor)
+        $view->registerJsVar('toolkitBlockPreview', $this->blockPreview->getResolvedSettings());
     }
 
     private function attachEventHandlers(): void

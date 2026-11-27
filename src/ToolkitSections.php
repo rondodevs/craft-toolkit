@@ -6,6 +6,8 @@ use craft\helpers\Cp;
 use craft\helpers\UrlHelper;
 use rondodevs\toolkit\cp\screens\AdvancedScreen;
 use rondodevs\toolkit\cp\screens\AverageColorScreen;
+use rondodevs\toolkit\cp\screens\BlockPresetsScreen;
+use rondodevs\toolkit\cp\screens\BlockPreviewScreen;
 use rondodevs\toolkit\cp\screens\CloudflareScreen;
 use rondodevs\toolkit\cp\screens\FrontendScreen;
 use rondodevs\toolkit\cp\screens\HealthScreen;
@@ -86,6 +88,20 @@ class ToolkitSections
                 'screen' => AverageColorScreen::class,
                 'icon' => 'palette',
                 'description' => 'Enable and configure automatic average-color calculation on image assets, per volume.',
+            ],
+            'block-presets' => [
+                'label' => 'Block Presets',
+                'route' => 'toolkit/block-presets',
+                'screen' => BlockPresetsScreen::class,
+                'icon' => 'cubes',
+                'description' => 'Ready-made blocks editors add to a Matrix field in one click, from an "Add preset" button next to "New block".',
+            ],
+            'block-preview' => [
+                'label' => 'Block Preview',
+                'route' => 'toolkit/block-preview',
+                'screen' => BlockPreviewScreen::class,
+                'icon' => 'arrow-pointer',
+                'description' => 'Clickable blocks in Live Preview: a block clicked on the frontend opens in the editor. Needs layer-craft\'s v-craft-block on the blocks.',
             ],
             'redirects' => [
                 'label' => 'Redirects',

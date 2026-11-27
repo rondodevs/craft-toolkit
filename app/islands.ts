@@ -10,6 +10,7 @@ const islands: Record<string, () => Promise<{ default: Component }>> = {
   'streaming-video': () => import('./components/templates/StreamingVideoBlock.vue'),
   'hls-preview': () => import('./components/templates/HlsPreview.vue'),
   'email-link': () => import('./components/templates/EmailLinkMessage.vue'),
+  'block-presets': () => import('./components/templates/BlockPresetsButton.vue'),
 }
 
 let count = 0

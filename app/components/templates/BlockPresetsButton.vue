@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import type { BlockPreset } from '~/utils/blockPresets'
+
+/**
+ * "Add preset" next to a Matrix field's "New block" (FieldHandlers), inline or cards mode: a modal
+ * with the presets of Toolkit → Block Presets, by group, and a click pastes the chosen one at the
+ * end of the field.
+ */
+interface BlockPresetsButtonProps {
+  inputId: string
+  fieldId: number
+  fieldName: string
+  siteId: number
+}
+
+const props = defineProps<BlockPresetsButtonProps>()
+
+// Craft's button row of the field: the button goes next to "New block". In cards mode Craft builds
+// it in JavaScript, a moment after the island mounts
+const target = shallowRef<HTMLElement | null>(null)
+onMounted(() => {
+  let tries = 0
+  const find = () => {
+    target.value = nestedInputOf(props.inputId)?.buttons ?? null
+    if (!target.value && ++tries < 50)
+      setTimeout(find, 100)
+  }
+  find()
+})
+
+const open = ref(false)
+const loading = ref(false)
+const error = ref('')
+const presets = ref<BlockPreset[]>([])
+const search = ref('')
+const inserting = ref<number | null>(null)
+
+async function show() {
+  open.value = true
+  loading.value = true
+  error.value = ''
+
+  // Again each time: presets edited meanwhile in another tab show up
+  const result = await action<{ presets: BlockPreset[] }>('toolkit/block-presets/presets', { fieldId: props.fieldId, siteId: props.siteId }, 'GET')
+  loading.value = false
+
+  if (result.ok)
+    presets.value = result.data.presets
+  else
+    error.value = result.message
+}
+
+const groups = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  const matching = presets.value.filter(preset => !query
+    || preset.title.toLowerCase().includes(query)
+    || preset.group.toLowerCase().includes(query)
+    || preset.blockTypes.some(type => type.toLowerCase().includes(query)))
+
+  const byGroup = new Map<string, BlockPreset[]>()
+  for (const preset of matching)
+    byGroup.set(preset.group, [...(byGroup.get(preset.group) ?? []), preset])
+
+  return [...byGroup].map(([name, items]) => ({ name: name || 'Other presets', items }))
+})
+
+const input = () => nestedInputOf(props.inputId)
+
+function insertable(preset: BlockPreset) {
+  return !!input()?.canPaste(preset.items)
+}
+
+async function choose(preset: BlockPreset) {
+  const field = input()
+  if (!field || inserting.value)
+    return
+
+  inserting.value = preset.id
+  try {
+    const added = await insertPreset(field, preset.items)
+    open.value = false
+    // Craft focuses the first new block without scrolling to it
+    added[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  catch (e: any) {
+    Craft.cp?.displayError(e?.message || 'Unable to add the preset.')
+  }
+  finally {
+    inserting.value = null
+  }
+}
+</script>
+
+<template>
+  <Teleport v-if="target" :to="target">
+    <Btn variant="dashed" add @click="show">
+      Add preset
+    </Btn>
+  </Teleport>
+
+  <Modal v-model="open" :title="`Add a preset to ${fieldName}`">
+    <div class=":uno: mb-4">
+      <TextInput v-model="search" type="search" placeholder="Search presets…" />
+    </div>
+
+    <p v-if="loading" class="light">
+      Loading presets…
+    </p>
+    <p v-else-if="error" class="error">
+      {{ error }}
+    </p>
+    <p v-else-if="!presets.length" class="light">
+      No presets for this field yet. Presets are entries of the “Block presets” section, with blocks in this field.
+    </p>
+    <p v-else-if="!groups.length" class="light">
+      No presets match “{{ search }}”.
+    </p>
+
+    <section v-for="group in groups" :key="group.name" class=":uno: mb-6">
+      <h4 class=":uno: mb-2 mt-0 text-gray-550">
+        {{ group.name }}
+      </h4>
+      <div class=":uno: gap-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        <button
+          v-for="preset in group.items"
+          :key="preset.id"
+          type="button"
+          class=":uno: text-left p-0 border border-hairline rounded-2 bg-white cursor-pointer overflow-hidden transition-shadow disabled:(cursor-not-allowed opacity-50) hover:enabled:shadow-md focus-visible:(outline-2 outline-blue-500 outline)"
+          :disabled="!insertable(preset) || inserting !== null"
+          :title="insertable(preset) ? `Add “${preset.title}”` : 'This field can’t take these blocks (block types or maximum reached)'"
+          @click="choose(preset)"
+        >
+          <div class=":uno: bg-gray-050 flex aspect-[16/10] items-center justify-center">
+            <img v-if="preset.screenshot" :src="preset.screenshot" alt="" class=":uno: h-full w-full object-cover object-top">
+            <span v-else class=":uno: text-sm text-gray-500 p-3 text-center">{{ preset.blockTypes.join(' · ') }}</span>
+          </div>
+          <div class=":uno: px-3 py-2">
+            <strong class=":uno: block">{{ preset.title }}</strong>
+            <span class=":uno: text-xs text-gray-500">
+              {{ inserting === preset.id ? 'Adding…' : `${preset.items.length} ${preset.items.length === 1 ? 'block' : 'blocks'}` }}
+            </span>
+          </div>
+        </button>
+      </div>
+    </section>
+  </Modal>
+</template>

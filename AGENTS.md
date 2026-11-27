@@ -76,6 +76,10 @@ config YAML, say) reaches the Mac after `ddev mutagen sync`.
   `Compat::eachElement()`), a class that differs goes in `src/compat/` as an alias and in
   `Compat::ALIASES`. Code that touches Craft's CP JavaScript or markup stays in one module, so it
   can be switched for Craft 6 in one place.
+- **Class-level events on a compat alias go through `Compat::eventClass()`:**
+  `Event::on(Compat::eventClass(Asset::class), …)`. `Alias::class` is the alias's own name, which Yii
+  compares with the sender's real class and parents, so `Event::on(Alias::class, …)` silently never
+  fires. Type hints and `instanceof` on the alias are fine.
 - **Where code goes.** Event wiring in a `handlers/` class, logic in a service, a CP screen as a
   `Screen` + an entry in `ToolkitSections::all()`. A new service is added to `setComponents()` in
   `Toolkit::init()` and to the class docblock (`@property-read`).

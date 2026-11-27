@@ -70,6 +70,23 @@ fieldLayouts:
             userCondition: null
             warning: null
             width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: 3edd9795-441d-40eb-b7e3-ff16b086d750 # Archive blocks
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 062f03f7-fd8b-43f9-af2e-7e0fbd0a15dc
+            userCondition: null
+            warning: null
+            width: 100
         name: Content
         uid: 5ef77850-af93-4ec6-bd89-fba555791d46
         userCondition: null

@@ -25,6 +25,9 @@ interface CraftGlobal {
     options?: { data?: unknown, params?: Record<string, unknown> },
   ) => Promise<CraftActionResponse<T>>
   createElementSelectorModal: (elementType: string, settings: CraftElementSelectorSettings) => unknown
+  getLocalStorage: <T = any>(key: string) => T | undefined
+  setLocalStorage: (key: string, value: unknown) => void
+  removeLocalStorage: (key: string) => void
   cp?: {
     displaySuccess: (message: string) => void
     displayError: (message: string) => void
@@ -43,8 +46,36 @@ interface CraftPreview {
   $editorContainer?: { 0?: HTMLElement }
 }
 
-/** Craft's jQuery: `data('entry')` of a `.matrixblock` is its Craft.MatrixInput entry */
-declare function jQuery(el: Element): { data: (key: string) => { expand?: () => void } | undefined }
+/** The parts of `Craft.MatrixInput` (Matrix in inline mode) the Toolkit uses */
+interface CraftMatrixInput {
+  canPaste: (items: unknown[]) => boolean
+  updatePasteBtn: (items?: unknown[]) => void
+  pasteEntries: (insertBefore?: unknown) => Promise<void>
+  $entriesContainer: { 0?: HTMLElement }
+}
+
+/** The parts of `Craft.NestedElementManager` (Matrix in cards mode) the Toolkit uses */
+interface CraftNestedElementManager {
+  canPaste: (items: unknown[]) => boolean
+  updatePasteButton: (items?: unknown[]) => void
+  pasteElements: () => Promise<void>
+  /** Opens a card in its slideout */
+  createElementEditor: (card: unknown) => void
+  $btnContainer?: { 0?: HTMLElement }
+}
+
+/**
+ * Craft's jQuery: `data('entry')` of a `.matrixblock` is its Craft.MatrixInput entry, `data('matrix')`
+ * of an inline Matrix field its Craft.MatrixInput, `data('nestedElementManager')` of a cards-mode
+ * field's `.nested-element-cards` its Craft.NestedElementManager
+ */
+interface CraftJQuery {
+  data: ((key: 'entry') => { expand?: () => void } | undefined)
+    & ((key: 'matrix') => CraftMatrixInput | undefined)
+    & ((key: 'nestedElementManager') => CraftNestedElementManager | undefined)
+}
+
+declare function jQuery(el: Element): CraftJQuery
 
 interface GarnishGlobal {
   on: (target: unknown, event: string, handler: (event: any) => void) => void

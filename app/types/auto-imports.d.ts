@@ -13,6 +13,7 @@ declare global {
   const allTags: typeof import('../utils/kvCache').allTags
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
+  const canInsert: typeof import('../utils/blockPresets').canInsert
   const collectTags: typeof import('../utils/kvCache').collectTags
   const computed: typeof import('vue').computed
   const computedAsync: typeof import('@vueuse/core').computedAsync
@@ -61,6 +62,7 @@ declare global {
   const injectLocal: typeof import('@vueuse/core').injectLocal
   const inlineMarkdown: typeof import('../utils/text').inlineMarkdown
   const inputName: typeof import('../utils/text').inputName
+  const insertPreset: typeof import('../utils/blockPresets').insertPreset
   const isDefined: typeof import('@vueuse/core').isDefined
   const isObject: typeof import('../utils/kvCache').isObject
   const isProxy: typeof import('vue').isProxy
@@ -71,6 +73,8 @@ declare global {
   const kvCacheExplorerKey: typeof import('../composables/useKvCacheExplorer').kvCacheExplorerKey
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const markRaw: typeof import('vue').markRaw
+  const matrixInputOf: typeof import('../utils/blockPresets').matrixInputOf
+  const nestedInputOf: typeof import('../utils/blockPresets').nestedInputOf
   const nextTick: typeof import('vue').nextTick
   const notify: typeof import('../utils/action').notify
   const onActivated: typeof import('vue').onActivated
@@ -354,6 +358,9 @@ declare global {
   export type { ActionResult } from '../utils/action'
   import('../utils/action')
   // @ts-ignore
+  export type { ClipboardItem, BlockPreset, NestedInput } from '../utils/blockPresets'
+  import('../utils/blockPresets')
+  // @ts-ignore
   export type { Json, JsonObject, EntryInfo } from '../utils/kvCache'
   import('../utils/kvCache')
   // @ts-ignore
@@ -419,6 +426,7 @@ declare module 'vue' {
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
     readonly inlineMarkdown: UnwrapRef<typeof import('../utils/text')['inlineMarkdown']>
     readonly inputName: UnwrapRef<typeof import('../utils/text')['inputName']>
+    readonly insertPreset: UnwrapRef<typeof import('../utils/blockPresets')['insertPreset']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isObject: UnwrapRef<typeof import('../utils/kvCache')['isObject']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
@@ -429,6 +437,7 @@ declare module 'vue' {
     readonly kvCacheExplorerKey: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['kvCacheExplorerKey']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly nestedInputOf: UnwrapRef<typeof import('../utils/blockPresets')['nestedInputOf']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly notify: UnwrapRef<typeof import('../utils/action')['notify']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>

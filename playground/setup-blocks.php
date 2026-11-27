@@ -183,6 +183,14 @@ $blockGrid = $entryType('blockGrid', 'Block Grid', [$columns], 'grid');
 
 $blocks = $matrix('blocks', 'Blocks', [$blockText, $blockMedia, $blockTextMedia, $blockLauncher, $blockGrid], 'New block');
 
+// A second page builder in cards mode (each block opens in a slideout), for presets and the Live
+// Preview click on card fields. Not rendered by the Nuxt playground (dev-starter doesn't have it).
+$archiveBlocks = $field(Matrix::class, 'archiveBlocks', 'Archive blocks', [
+    'entryTypes' => [$blockText, $blockMedia, $blockGrid],
+    'viewMode' => Matrix::VIEW_MODE_CARDS,
+    'createButtonLabel' => 'New archive block',
+]);
+
 // The hero is a Content Block: its GraphQL type is named after the field (heroPage_ContentBlock),
 // the page reads it as `hero` (a handle override in the page's layout)
 $heroField = $fieldsService->getFieldByHandle('heroPage');
@@ -201,7 +209,7 @@ $tabs = $pageLayout->getTabs();
 
 $content = $tabs[0];
 $title = array_values(array_filter($content->getElements(), fn($el) => !$el instanceof CustomField));
-$content->setElements([...$title, ...$elementsFor($pageLayout, [[$heroPage, 'hero'], $blocks])]);
+$content->setElements([...$title, ...$elementsFor($pageLayout, [[$heroPage, 'hero'], $blocks, $archiveBlocks])]);
 
 $seoTab = array_values(array_filter($tabs, fn($tab) => $tab->name === 'SEO'))[0] ?? null;
 if (!$seoTab) {
@@ -279,6 +287,13 @@ $demoPages = [
     ],
     'blocks-demo' => [
         'title' => 'Blocks demo',
+        'archiveBlocks' => [
+            $blockTextData('An archive card', $p('A text block in a cards-mode field.')),
+            ['type' => 'blockGrid', 'fields' => ['columns' => [
+                $column($columnText($p('<strong>Card grid.</strong> First column.'))),
+                $column($columnText($p('Second column.'))),
+            ]]],
+        ],
         'hero' => ['showHero' => false],
         'blocks' => [
             $blockTextData('Intro', $p('A text block at the top level.', 'Click a block in Live Preview to open it in the editor.'), [$link('Craft', 'https://craftcms.com')]),
@@ -313,7 +328,83 @@ foreach ($demoPages as $slug => $data) {
     ]);
     $entry->setFieldValue('hero', ['fields' => $data['hero']]);
     $entry->setFieldValue('blocks', $data['blocks']);
+    $entry->setFieldValue('archiveBlocks', $data['archiveBlocks'] ?? []);
     $elementsService->saveElement($entry) or $fail("entry $slug", $entry);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Block presets (Toolkit → Block Presets), once their section is set up: recreated every time,
+// one of them with a screenshot (a generated PNG), the others without
+
+$presetsService = rondodevs\toolkit\Toolkit::getInstance()->blockPresets;
+$presetSection = $presetsService->getSection();
+$presetType = $presetsService->getEntryType();
+
+if ($presetSection && $presetType) {
+    foreach (Entry::find()->section($presetSection->handle)->status(null)->site('*')->unique()->all() as $old) {
+        $elementsService->deleteElement($old, true);
+    }
+
+    // A flat image standing in for a screenshot, in the media volume
+    $screenshotId = null;
+    $volume = $app->getVolumes()->getVolumeByHandle('media');
+    if ($volume) {
+        $file = sys_get_temp_dir() . '/preset-two-columns.png';
+        $image = imagecreatetruecolor(1280, 800);
+        imagefill($image, 0, 0, imagecolorallocate($image, 245, 246, 248));
+        imagefilledrectangle($image, 80, 120, 600, 680, imagecolorallocate($image, 203, 213, 225));
+        imagefilledrectangle($image, 680, 120, 1200, 680, imagecolorallocate($image, 148, 163, 184));
+        imagepng($image, $file);
+
+        $asset = new craft\elements\Asset();
+        $asset->tempFilePath = $file;
+        $asset->filename = 'preset-two-columns.png';
+        $asset->newFolderId = $app->getAssets()->getRootFolderByVolumeId($volume->id)->id;
+        $asset->avoidFilenameConflicts = true;
+        $asset->setScenario(craft\elements\Asset::SCENARIO_CREATE);
+        $elementsService->saveElement($asset) or $fail('preset screenshot', $asset);
+        $screenshotId = $asset->id;
+    }
+
+    $presets = [
+        ['Text with links', 'Text', [
+            $blockTextData('A title for this section', $p('A paragraph to replace.'), [$link('Read more', 'https://craftcms.com')]),
+        ], null, 'blocks'],
+        ['Two columns', 'Layout', [
+            ['type' => 'blockGrid', 'fields' => ['columns' => [
+                $column($columnText($p('<strong>First column.</strong> Text to replace.'))),
+                $column($columnText($p('<strong>Second column.</strong> Text to replace.'))),
+            ]]],
+        ], $screenshotId, 'blocks'],
+        ['Intro and launcher', 'Layout', [
+            $blockTextData('Intro', $p('What these pages are about.')),
+            ['type' => 'blockLauncher', 'fields' => ['heading' => 'Explore', 'launcherItems' => [
+                ['type' => 'launcherItem', 'fields' => ['heading' => 'First', 'caption' => 'A caption']],
+                ['type' => 'launcherItem', 'fields' => ['heading' => 'Second', 'caption' => 'A caption']],
+            ]]],
+        ], null, 'blocks'],
+    ];
+
+    // A preset of the cards-mode field, once Toolkit → Block Presets has it
+    if ($presetType->getFieldLayout()->getFieldByHandle('archiveBlocks')) {
+        $presets[] = ['Archive card', 'Archive', [
+            $blockTextData('Archive title', $p('Text for an archive card.')),
+        ], null, 'archiveBlocks'];
+    }
+
+    foreach ($presets as [$title, $group, $presetBlocks, $screenshot, $presetField]) {
+        $preset = new Entry([
+            'sectionId' => $presetSection->id,
+            'typeId' => $presetType->id,
+            'siteId' => $primary->id,
+            'title' => $title,
+            'authorId' => 1,
+        ]);
+        $preset->setFieldValue(rondodevs\toolkit\services\BlockPresetsService::GROUP_FIELD_HANDLE, $group);
+        $preset->setFieldValue(rondodevs\toolkit\services\BlockPresetsService::SCREENSHOT_FIELD_HANDLE, $screenshot ? [$screenshot] : []);
+        $preset->setFieldValue($presetField, $presetBlocks);
+        $elementsService->saveElement($preset) or $fail("preset $title", $preset);
+    }
 }
 
 $app->getProjectConfig()->saveModifiedConfigData();

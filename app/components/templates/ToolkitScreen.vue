@@ -29,6 +29,8 @@ const screens: Record<string, () => Promise<Component>> = {
   'cloudflare': () => import('./screens/CloudflareScreen.vue'),
   'static-labels': () => import('./screens/StaticLabelsScreen.vue'),
   'average-color': () => import('./screens/AverageColorScreen.vue'),
+  'block-presets': () => import('./screens/BlockPresetsScreen.vue'),
+  'block-preview': () => import('./screens/BlockPreviewScreen.vue'),
   'redirect': () => import('./screens/RedirectScreen.vue'),
   'redirects': () => import('./screens/RedirectsScreen.vue'),
   'org-schema': () => import('./screens/OrgSchemaScreen.vue'),

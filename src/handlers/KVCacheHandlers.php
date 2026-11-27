@@ -16,6 +16,7 @@ use rondodevs\toolkit\fields\SeoField;
 use rondodevs\toolkit\jobs\DeferredPurgeCacheJob;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
+use rondodevs\toolkit\support\Compat;
 
 class KVCacheHandlers
 {
@@ -104,7 +105,7 @@ class KVCacheHandlers
         );
 
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Asset::EVENT_AFTER_SAVE,
             function (Event $e): void {
                 $asset = $e->sender;
@@ -131,7 +132,7 @@ class KVCacheHandlers
 
         // tags collected before the delete: afterwards the asset and its relations are gone
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Asset::EVENT_BEFORE_DELETE,
             function (Event $e): void {
                 $asset = $e->sender;

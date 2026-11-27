@@ -25,6 +25,7 @@ use rondodevs\toolkit\streamingvideo\StreamingVideoBehavior;
 use rondodevs\toolkit\streamingvideo\StreamingVideoFormElement;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
+use rondodevs\toolkit\support\Compat;
 
 class StreamingVideoHandlers
 {
@@ -78,7 +79,7 @@ class StreamingVideoHandlers
 
         // HLS files go with their asset, even if streaming was switched off since
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_AFTER_DELETE,
             static fn(Event $event) => $service->deleteHls($event->sender)
         );
@@ -110,7 +111,7 @@ class StreamingVideoHandlers
 
         // Its values reach the asset like a native attribute
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Model::EVENT_DEFINE_BEHAVIORS,
             static function (DefineBehaviorsEvent $event): void {
                 $event->behaviors['toolkitStreaming'] = StreamingVideoBehavior::class;
@@ -118,7 +119,7 @@ class StreamingVideoHandlers
         );
 
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Model::EVENT_DEFINE_RULES,
             static function (DefineRulesEvent $event): void {
                 $event->rules[] = [[StreamingVideoFormElement::ATTRIBUTE], 'safe'];
@@ -126,14 +127,14 @@ class StreamingVideoHandlers
         );
 
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_AFTER_SAVE,
             static fn(ModelEvent $event) => $service->handleSave($event->sender)
         );
 
         // Conversion status in the asset sidebar
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_DEFINE_METADATA,
             static function (DefineMetadataEvent $event) use ($service): void {
                 /** @var Asset $asset */

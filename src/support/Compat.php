@@ -22,6 +22,7 @@ final class Compat
         \rondodevs\toolkit\compat\fields\Assets::class,
         \rondodevs\toolkit\compat\fields\Color::class,
         \rondodevs\toolkit\compat\fields\Link::class,
+        \rondodevs\toolkit\compat\fields\Matrix::class,
         \rondodevs\toolkit\compat\fields\MissingField::class,
         \rondodevs\toolkit\compat\fields\Number::class,
         \rondodevs\toolkit\compat\fields\PlainText::class,
@@ -32,6 +33,19 @@ final class Compat
         foreach (self::ALIASES as $alias) {
             class_exists($alias) || interface_exists($alias);
         }
+    }
+
+    /**
+     * The class an alias of src/compat stands for, for Yii's class-level events: `Alias::class` is
+     * the alias's own name, which Yii compares with the sender's real class and parents, so
+     * `Event::on(Alias::class, …)` never fires. `Event::on(Compat::eventClass(Alias::class), …)` does.
+     *
+     * @param class-string $alias
+     * @return class-string
+     */
+    public static function eventClass(string $alias): string
+    {
+        return (new \ReflectionClass($alias))->getName();
     }
 
     /**

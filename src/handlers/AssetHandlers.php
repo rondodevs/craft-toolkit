@@ -6,13 +6,14 @@ use craft\events\ModelEvent;
 use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
+use rondodevs\toolkit\support\Compat;
 
 class AssetHandlers
 {
     public static function register(): void
     {
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Asset::EVENT_BEFORE_SAVE,
             static function (ModelEvent $event): void {
                 /** @var Asset $asset */
@@ -44,7 +45,7 @@ class AssetHandlers
         // Video width/height (and duration, into `vduVideoDuration` when the
         // layout has it): replaces the Video Dimensions Universal plugin
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Asset::EVENT_AFTER_SAVE,
             static function (ModelEvent $event): void {
                 /** @var Asset $asset */

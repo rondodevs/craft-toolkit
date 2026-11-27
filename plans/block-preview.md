@@ -34,12 +34,10 @@ between the two and must be the same in both files. Remove both files when the l
   slideout. Cards mode is not a target; at most a fallback later.
 - **Presets on top-level Matrix fields only** (chosen in the Toolkit's settings, e.g. `blocks`). A
   preset can hold a whole grid with its columns, so nested fields don't need their own.
-- **Preset screenshots are taken in the editor's browser**, not on a server: no Chromium in
-  craft-php, no external service. The frontend page of a preset captures itself with
-  [snapdom](https://github.com/zumerlab/snapdom) (`@zumer/snapdom`) and hands the image to the CP.
-- **Craft asks the frontend, the frontend never pushes.** Screenshots are stale when the frontend's
-  build changed: the Toolkit reads Nuxt's own `/_nuxt/builds/latest.json` (`id` + `timestamp`, no
-  layer code), or when the preset was saved after its screenshot.
+- **Preset screenshots are uploaded by hand for now** (an image in the preset's screenshot field).
+  Making them automatic is decided later: see "Screenshots: options for later". Constraints set by
+  the maintainers: no extra browser anywhere (no Playwright, no Chromium in craft-php or in the
+  Nuxt build), and Craft asks the frontend, the frontend never pushes.
 
 ## Block identity (verified on Craft 5.12)
 
@@ -154,7 +152,29 @@ ids, nothing secret.
 - Fallback if paste can't be reused: a Toolkit action that duplicates the nested entries with
   `Elements::duplicateElement()` into the owner, then `matrix/render-blocks` and the same insertion.
 
-### Screenshots
+### Screenshots: options for later
+
+For now a preset's screenshot is an image uploaded by hand; the modal shows the title without one.
+What was weighed for making them automatic (not decided):
+
+- **Rendering HTML to an image without a browser** (Satori + resvg, Takumi, as in `nuxt-og-image`):
+  only a CSS subset (flexbox, no grid, no stylesheets / UnoCSS classes), so real blocks don't come
+  out as on the site. Fine for designed OG cards, not for this.
+- **At Nuxt's build** (Playwright renders `/__preset/<id>`, an endpoint lists the images, the
+  Toolkit reads it): exact, but a browser in the build stage, a build depending on Craft, and
+  presets newer than the build without an image. Ruled out (no extra browser).
+- **Live thumbnails**: the modal shows each preset as a scaled-down, non-interactive iframe of the
+  frontend's `/__preset/<id>`, loaded when visible. Nothing generated or stored, always current;
+  N frontend pages loaded when the modal opens (fine for tens of presets).
+- **snapdom in the editor's browser** ([snapdom](https://github.com/zumerlab/snapdom),
+  `@zumer/snapdom`): the steps below. Real images, cached in Craft; needs capture, upload and
+  stale detection. Stale = missing, older than the preset's `dateUpdated`, or taken on another
+  frontend build, which the Toolkit reads from Nuxt's own `/_nuxt/builds/latest.json` (`id` +
+  `timestamp`, no layer code).
+
+Both automatic options need the same frontend page `/__preset/<id>` (see the nuxt-layers plan).
+
+Steps of the snapdom option, kept for when it's picked:
 
 1. CP (Toolkit JS, any CP page, at most every few minutes): action `toolkit/block-presets/stale`.
    Server side it fetches `<frontend>/_nuxt/builds/latest.json` (frontend URL from Toolkit →
@@ -169,14 +189,11 @@ ids, nothing secret.
    `toolkit/block-presets/save-screenshot`, which replaces the preset's screenshot asset and stores
    the build key and the time. Errors are logged and retried next time; nothing blocks the editor.
 
-The modal shows the preset's title when there's no screenshot yet.
-
 ### Split (PRs)
 
 - **3a**: settings, section and entry type, Blocks screen, the Add preset button and modal,
-  insertion. Screenshots uploaded by hand until 3b.
-- **3b**: the frontend's preset page (layer-craft `useCraftPreset()`, project page `/__preset/[id]`
-  in the playground and the starter), the capture protocol, stale detection, automatic screenshots.
+  insertion. Screenshots uploaded by hand.
+- **3b** (not decided): automatic screenshots, one of the options above.
 
 ## Status
 
@@ -191,8 +208,8 @@ The modal shows the preset's title when there's no screenshot yet.
       maintainers' checks (`pnpm test` here, `pnpm --filter @studio-fes/layer-craft test|typecheck|lint`).
 - [ ] **3a. Presets.** Settings, section, Blocks screen, Add preset button and modal, insertion
       through Craft's paste (see "Presets").
-- [ ] **3b. Automatic screenshots.** Preset page on the frontend, snapdom capture, stale detection
-      from `/_nuxt/builds/latest.json`.
+- [ ] **3b. Automatic screenshots.** Not decided: live thumbnails or snapdom (see "Screenshots:
+      options for later"). Until then, uploaded by hand.
 - [ ] **3c. "Save as preset"** from a block's action menu.
 - [ ] **4. Editor → preview** (goal 3).
 

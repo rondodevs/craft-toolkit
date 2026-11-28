@@ -3,7 +3,9 @@ import { createApp, h, nextTick } from 'vue'
 
 // The PHP side renders `<div data-tk-app="name" data-props="{…}">` (Island::render)
 const islands: Record<string, () => Promise<{ default: Component }>> = {
+  'help': () => import('./components/organisms/ToolkitHelp/ToolkitHelp.vue'),
   'screen': () => import('./components/templates/ToolkitScreen.vue'),
+  'purge-caches': () => import('./components/templates/screens/AdvancedScreen.vue'),
   'seo-field': () => import('./components/templates/SeoFieldInput.vue'),
   'seo-sidebar': () => import('./components/templates/SeoSidebarPreview.vue'),
   'org-schema-field': () => import('./components/organisms/SchemaPiecesInput.vue'),

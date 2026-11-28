@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => ({
         assetFileNames: 'toolkit[extname]',
         // Craft loads toolkit.js with `?v=`: a chunk importing anything from it would load a
         // second copy, and mount every island twice. Vite's preload helper gets its own chunk.
-        advancedChunks: {
+        codeSplitting: {
           groups: [{ name: 'preload', test: /preload-helper/ }],
         },
       },

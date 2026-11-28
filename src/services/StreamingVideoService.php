@@ -387,7 +387,9 @@ class StreamingVideoService extends Component
         if (!empty($values['posterImageId'])) {
             $image = Asset::find()->id((int)$values['posterImageId'])->kind(Asset::KIND_IMAGE)->status(null)->one();
 
-            if ($image) {
+            $user = Craft::$app->getRequest()->getIsConsoleRequest() ? null : Craft::$app->getUser()->getIdentity();
+
+            if ($image && $user && Craft::$app->getElements()->canView($image, $user)) {
                 $this->setCustomPoster($asset, $image);
             }
 

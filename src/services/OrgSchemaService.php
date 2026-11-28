@@ -4,6 +4,8 @@ namespace rondodevs\toolkit\services;
 
 use Craft;
 use craft\models\Site;
+use rondodevs\toolkit\seo\OrgIdentityNodes;
+use rondodevs\toolkit\seo\OrgIdentityVocabulary;
 use rondodevs\toolkit\support\SettingsTable;
 use rondodevs\toolkit\support\Sites;
 use yii\base\Component;
@@ -83,7 +85,7 @@ class OrgSchemaService extends Component
 
     private function table(): SettingsTable
     {
-        return $this->table ??= new SettingsTable('{{%toolkit_org_schema}}', [
+        return $this->table ??= new SettingsTable(self::TABLE, [
             'siteHandle' => Schema::TYPE_STRING . ' NOT NULL',
             'dataJson' => Schema::TYPE_TEXT,
             'latestOrgSchemaUpdate' => Schema::TYPE_DATETIME,
@@ -102,6 +104,8 @@ class OrgSchemaService extends Component
             'email' => '',
             'telephone' => '',
             'sameAs' => [],
+            'contactPoints' => [],
+            'additionalProperties' => '',
             'addresses' => [],
         ];
     }
@@ -129,7 +133,7 @@ class OrgSchemaService extends Component
      * schema.org openingHours string, e.g. ['Mo','Tu','We'] + 09:00 + 18:00
      * => "Mo-We 09:00-18:00". Contiguous days are compressed into ranges.
      */
-    public static function compileOpeningHours(array $days, string $opens, string $closes): string
+    public static function compileOpeningHours(array $days, string $opens, string $closes, bool $allDay = false): string
     {
         $opens = trim($opens);
         $closes = trim($closes);
@@ -146,7 +150,7 @@ class OrgSchemaService extends Component
         $indices = array_keys($indices);
         sort($indices);
 
-        if ($indices === [] || $opens === '' || $closes === '') {
+        if ($indices === [] || (!$allDay && (!self::isClockTime($opens) || !self::isClockTime($closes) || $opens === $closes))) {
             return '';
         }
 
@@ -172,7 +176,14 @@ class OrgSchemaService extends Component
             return $start === $end ? self::DAY_ORDER[$start] : self::DAY_ORDER[$start] . '-' . self::DAY_ORDER[$end];
         }, $ranges);
 
-        return implode(',', $dayParts) . ' ' . $opens . '-' . $closes;
+        $dayList = implode(',', $dayParts);
+
+        return $allDay ? $dayList : $dayList . ' ' . $opens . '-' . $closes;
+    }
+
+    private static function isClockTime(string $value): bool
+    {
+        return preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $value) === 1;
     }
 
     /**
@@ -180,9 +191,9 @@ class OrgSchemaService extends Component
      */
     public static function parseOpeningHoursString(string $value): array
     {
-        $default = ['days' => [], 'opens' => '', 'closes' => ''];
+        $default = ['days' => [], 'opens' => '', 'closes' => '', 'allDay' => false];
 
-        if (!preg_match('/^(.+?)\s+(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/', trim($value), $matches)) {
+        if (!preg_match('/^([A-Za-z]{2}(?:\s*[-,]\s*[A-Za-z]{2})*)(?:\s+(\d{1,2}:\d{2})-(\d{1,2}:\d{2}))?$/D', trim($value), $matches)) {
             return $default;
         }
 
@@ -192,7 +203,7 @@ class OrgSchemaService extends Component
             $part = trim($part);
 
             if (str_contains($part, '-')) {
-                [$from, $to] = array_pad(explode('-', $part, 2), 2, '');
+                [$from, $to] = array_map('trim', explode('-', $part, 2));
                 $fromIndex = array_search($from, self::DAY_ORDER, true);
                 $toIndex = array_search($to, self::DAY_ORDER, true);
 
@@ -208,8 +219,9 @@ class OrgSchemaService extends Component
 
         return [
             'days' => array_values(array_unique($days)),
-            'opens' => $matches[2],
-            'closes' => $matches[3],
+            'opens' => isset($matches[2]) ? str_pad($matches[2], 5, '0', STR_PAD_LEFT) : '',
+            'closes' => isset($matches[3]) ? ($matches[3] === '24:00' ? '00:00' : str_pad($matches[3], 5, '0', STR_PAD_LEFT)) : '',
+            'allDay' => $days !== [] && (!isset($matches[2]) || ($matches[2] === '00:00' && $matches[3] === '24:00')),
         ];
     }
 
@@ -229,7 +241,7 @@ class OrgSchemaService extends Component
         ];
     }
 
-    private function normalizeAddress(array $raw): array
+    private function normalizeAddress(array $raw, bool $validateHours): array
     {
         $address = $this->defaultAddress();
 
@@ -258,10 +270,15 @@ class OrgSchemaService extends Component
             }
 
             $days = is_array($rawRow['days'] ?? null) ? $rawRow['days'] : [];
-            $compiled = self::compileOpeningHours($days, (string)($rawRow['opens'] ?? ''), (string)($rawRow['closes'] ?? ''));
+            $opens = trim((string)($rawRow['opens'] ?? ''));
+            $closes = trim((string)($rawRow['closes'] ?? ''));
+            $allDay = ($rawRow['allDay'] ?? false) === true;
+            $compiled = self::compileOpeningHours($days, $opens, $closes, $allDay);
 
             if ($compiled !== '') {
                 $openingHours[] = $compiled;
+            } elseif ($validateHours && ($days !== [] || $opens !== '' || $closes !== '' || $allDay)) {
+                throw new \InvalidArgumentException('Choose at least one day and enter different opening and closing times, or choose Open all day.');
             }
         }
 
@@ -289,12 +306,20 @@ class OrgSchemaService extends Component
         return true;
     }
 
-    private function normalizeEntry(array $raw): array
+    private function normalizeEntry(array $raw, bool $validate = false): array
     {
         $entry = $this->defaultEntry();
 
         $type = trim((string)($raw['type'] ?? ''));
-        $entry['type'] = in_array($type, self::TYPES, true) ? $type : 'Organization';
+        if ($validate && $type !== '' && !OrgIdentityVocabulary::supports($type)) {
+            throw new \InvalidArgumentException('Choose a supported identity type.');
+        }
+
+        $entry['type'] = OrgIdentityVocabulary::supports($type) ? $type : 'Organization';
+        $entry['additionalProperties'] = trim((string)($raw['additionalProperties'] ?? ''));
+        if ($validate) {
+            OrgIdentityNodes::extraProperties($entry['type'], $entry['additionalProperties']);
+        }
 
         foreach (['name', 'legalName', 'url', 'description', 'email', 'telephone'] as $key) {
             $entry[$key] = trim((string)($raw[$key] ?? ''));
@@ -307,6 +332,24 @@ class OrgSchemaService extends Component
         $sameAs = is_array($raw['sameAs'] ?? null) ? $raw['sameAs'] : [];
         $entry['sameAs'] = array_values(array_filter(array_map(static fn($url) => trim((string)$url), $sameAs), static fn($url) => $url !== ''));
 
+        $contacts = is_array($raw['contactPoints'] ?? null) ? $raw['contactPoints'] : [];
+        foreach ($contacts as $contact) {
+            if (!is_array($contact)) {
+                continue;
+            }
+
+            $point = [];
+            foreach (['contactType', 'email', 'telephone'] as $key) {
+                $point[$key] = is_string($contact[$key] ?? null) ? trim($contact[$key]) : '';
+            }
+
+            if ($point['email'] !== '' || $point['telephone'] !== '') {
+                $entry['contactPoints'][] = $point;
+            } elseif ($validate && $point['contactType'] !== '' && OrgIdentityVocabulary::applies('contactPoint', $entry['type'])) {
+                throw new \InvalidArgumentException('Enter an email address or telephone number for each contact.');
+            }
+        }
+
         $rawAddresses = is_array($raw['addresses'] ?? null) ? $raw['addresses'] : [];
         $addresses = [];
 
@@ -315,7 +358,7 @@ class OrgSchemaService extends Component
                 continue;
             }
 
-            $address = $this->normalizeAddress($rawAddress);
+            $address = $this->normalizeAddress($rawAddress, $validate && OrgIdentityVocabulary::applies('openingHoursSpecification', $entry['type']));
 
             if (!$this->isAddressEmpty($address)) {
                 $addresses[] = $address;
@@ -329,11 +372,11 @@ class OrgSchemaService extends Component
 
     private function isEntryEmpty(array $entry): bool
     {
-        if ($entry['name'] !== '' || $entry['legalName'] !== '' || $entry['url'] !== '' || $entry['logoAssetId'] !== null || $entry['description'] !== '' || $entry['email'] !== '' || $entry['telephone'] !== '') {
+        if ($entry['type'] !== 'Organization' || $entry['name'] !== '' || $entry['legalName'] !== '' || $entry['url'] !== '' || $entry['logoAssetId'] !== null || $entry['description'] !== '' || $entry['email'] !== '' || $entry['telephone'] !== '') {
             return false;
         }
 
-        return $entry['sameAs'] === [] && $entry['addresses'] === [];
+        return $entry['sameAs'] === [] && $entry['contactPoints'] === [] && $entry['addresses'] === [] && $entry['additionalProperties'] === '';
     }
 
     /**
@@ -388,6 +431,14 @@ class OrgSchemaService extends Component
         return $this->resolve($site, $this->getOverrides()[$site->handle]);
     }
 
+    public function preview(array $draft): array
+    {
+        $entry = $this->normalizeEntry($draft, true);
+        $entry['logoUrl'] = self::resolveLogoUrl($entry['logoAssetId']);
+
+        return OrgIdentityNodes::build($entry);
+    }
+
     private function resolve(Site $site, array $override): array
     {
         return [
@@ -407,31 +458,45 @@ class OrgSchemaService extends Component
         $timestamp = SettingsTable::now();
         $entries = [];
 
-        foreach (Sites::enabled() as $handle => $site) {
-            $entry = $this->normalizeEntry(is_array($entriesBySite[$handle] ?? null) ? $entriesBySite[$handle] : []);
-            $entries[$handle] = $this->isEntryEmpty($entry) ? null : $entry;
+        $sites = Sites::enabled();
+        foreach (array_intersect_key($entriesBySite, $sites) as $handle => $raw) {
+            if (!is_array($raw)) {
+                throw new \InvalidArgumentException('Invalid identity for this site.');
+            }
+
+            $entry = $this->normalizeEntry($raw, true);
+            $entries[$handle] = [
+                'entry' => $entry,
+                'latestOrgSchemaUpdate' => $this->isEntryEmpty($entry) ? null : $timestamp,
+            ];
         }
 
-        if (!$this->table()->isAvailable()) {
-            $this->table()->writeFile(['sites' => array_map(static fn(array $entry) => [
-                'entry' => $entry,
-                'latestOrgSchemaUpdate' => $timestamp,
-            ], array_filter($entries))]);
+        if ($entries === []) {
+            return $this->getResolvedOrgSchema();
+        }
+
+        $table = $this->table();
+        if (!$table->isAvailable()) {
+            $table->updateFile(static function() use ($table, $entries): array {
+                $file = $table->readFile() ?? [];
+
+                return ['sites' => array_replace($file['sites'] ?? $file, $entries)];
+            });
 
             return $this->getResolvedOrgSchema();
         }
 
-        foreach ($entries as $handle => $entry) {
-            if ($entry === null) {
-                $this->table()->delete(['siteHandle' => $handle]);
-                continue;
+        $table->saveRows('siteHandle', function() use ($table, $entries): array {
+            // Carry over legacy file settings before the first database write.
+            if ($table->rows() === [] && $table->readFile() !== null) {
+                $entries += $this->getOverrides();
             }
 
-            $this->table()->save([
-                'dataJson' => json_encode($entry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                'latestOrgSchemaUpdate' => $timestamp,
-            ], ['siteHandle' => $handle]);
-        }
+            return array_map(static fn(array $data): array => [
+                'dataJson' => json_encode($data['entry'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                'latestOrgSchemaUpdate' => $data['latestOrgSchemaUpdate'],
+            ], $entries);
+        });
 
         return $this->getResolvedOrgSchema();
     }

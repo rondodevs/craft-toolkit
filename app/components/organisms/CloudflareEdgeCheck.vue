@@ -18,6 +18,7 @@ const props = defineProps<CloudflareEdgeCheckProps>()
 
 // Craft's status dots
 const colors: Record<Check['status'], StatusColor> = { ok: 'green', warn: 'orange', fail: 'red', skip: 'disabled' }
+const statusLabels: Record<Check['status'], string> = { ok: 'Passed', warn: 'Needs attention', fail: 'Failed', skip: 'Skipped' }
 
 const checks = ref<Check[]>([])
 const ruleAction = ref<'create' | 'fix' | null>(null)
@@ -62,41 +63,48 @@ function showRules() {
 </script>
 
 <template>
-  <div class="field">
-    <p><strong>Edge cache check</strong></p>
-    <p class="light">
-      Requests the Frontend URL like a visitor: checks that the frontend sends <code>CDN-Cache-Control</code> (<code>NUXT_CDN_CACHE_ENABLED</code>), that the site is proxied, that Cloudflare serves the page from its cache and never caches a Craft preview. With a token that also has the "Zone → Cache Rules → Edit" permission, it checks the Cache Rule too, and can create or fix it.
-    </p>
-
-    <StatusLine :message="check.status.value.message" :error="check.status.value.error" />
-
-    <ul v-if="checks.length" class=":uno: mb-3">
-      <li v-for="item in checks" :key="item.label" class=":uno: mb-1.5">
-        <StatusDot :color="colors[item.status] ?? 'disabled'" class=":uno: mr-1.5" />
-        <strong>{{ item.label }}</strong>: {{ item.message }}
-        <a v-if="item.link" :href="item.link.url" target="_blank" rel="noopener noreferrer">{{ item.link.label }} ↗</a>
-      </li>
-    </ul>
-
-    <div class="buttons">
+  <ScreenSection title="Edge cache check">
+    <template #description>
+      Requests the Frontend URL like a visitor and checks that the frontend sends <code>CDN-Cache-Control</code> (<code>NUXT_CDN_CACHE_ENABLED</code>), that the site is proxied, that Cloudflare serves pages from its cache, and that it never caches a Craft preview. With the "Zone → Cache Rules → Edit" permission it checks the Cache Rule too, and can create or fix it.
+    </template>
+    <template #actions>
       <Btn :loading="check.pending.value" @click="runCheck">
         Check edge cache
       </Btn>
       <Btn :loading="rules.pending.value" @click="showRules">
         View Cache Rules
       </Btn>
-      <Btn v-if="ruleAction" variant="submit" :loading="createRule.pending.value" @click="writeRule">
+    </template>
+
+    <StatusLine :message="check.status.value.message" :error="check.status.value.error" :tone="check.status.value.tone" />
+
+    <ul v-if="checks.length" class="toolkitCheckList">
+      <li v-for="item in checks" :key="item.label">
+        <StatusDot :color="colors[item.status] ?? 'disabled'" aria-hidden="true" />
+        <div>
+          <strong>{{ item.label }}</strong>
+          <span class="visually-hidden"> · {{ statusLabels[item.status] }}</span>
+          <p>
+            {{ item.message }}
+            <a v-if="item.link" :href="item.link.url" target="_blank" rel="noopener noreferrer">{{ item.link.label }}<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+          </p>
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="ruleAction" class="buttons toolkitActionBar">
+      <Btn variant="submit" :loading="createRule.pending.value" @click="writeRule">
         {{ ruleAction === 'fix' ? 'Fix Cache Rule' : 'Create Cache Rule' }}
       </Btn>
     </div>
+  </ScreenSection>
 
-    <template v-if="cacheRuleExpression">
-      <p class="light">
-        To create it by hand: Caching → Cache Rules → Create rule, name <code>{{ cacheRuleName }}</code>, <em>Eligible for cache</em>, Edge TTL <em>Use cache-control header if present, bypass cache if not</em>, Browser TTL <em>Respect origin TTL</em>, and this expression:
-      </p>
-      <CodeBlock :code="cacheRuleExpression" wrap />
+  <ScreenSection v-if="cacheRuleExpression" title="Create the Cache Rule by hand">
+    <template #description>
+      Caching → Cache Rules → Create rule, name <code>{{ cacheRuleName }}</code>, <em>Eligible for cache</em>, Edge TTL <em>Use cache-control header if present, bypass cache if not</em>, Browser TTL <em>Respect origin TTL</em>, and this expression:
     </template>
-  </div>
+    <CodeBlock :code="cacheRuleExpression" wrap />
+  </ScreenSection>
 
   <Modal v-model="rulesOpen" title="Cloudflare Cache Rules">
     <p v-if="rules.pending.value" class="light">

@@ -4,9 +4,9 @@ namespace rondodevs\toolkit\handlers;
 
 use craft\events\ModelEvent;
 use rondodevs\toolkit\compat\Asset;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
-use rondodevs\toolkit\support\Compat;
 
 class AssetHandlers
 {
@@ -29,14 +29,14 @@ class AssetHandlers
                     return;
                 }
 
-                // Skip if not a new asset and file hasn't changed
-                if (!empty($asset->getFieldValue('averageColor'))) {
+                // A replacement has a temporary source even if the old asset already had a color.
+                if ($asset->tempFilePath === null && !empty($asset->getFieldValue('averageColor'))) {
                     return;
                 }
 
                 $color = $averageColor->calculate($asset);
 
-                if ($color !== null) {
+                if ($color !== null || $asset->tempFilePath !== null) {
                     $asset->setFieldValue('averageColor', $color);
                 }
             }

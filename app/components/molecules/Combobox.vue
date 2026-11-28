@@ -3,6 +3,9 @@
 interface ComboboxProps {
   options: T[]
   placeholder: string
+  // The input's accessible name, when no <label> points at it: the placeholder otherwise
+  label?: string
+  id?: string
   // What the search matches against
   text: (option: T) => string
   // Enter adds what's typed as a new option
@@ -54,12 +57,15 @@ function onEnter() {
 <template>
   <div class=":uno: relative">
     <input
+      :id
       v-model="query"
       type="text"
       class="text fullwidth"
       :placeholder
       autocomplete="off"
       role="combobox"
+      aria-autocomplete="list"
+      :aria-label="id ? undefined : label ?? placeholder"
       :aria-expanded="open"
       :aria-controls="listboxId"
       @focus="open = true"
@@ -73,6 +79,7 @@ function onEnter() {
       :id="listboxId"
       class=":uno: mt-1 border border-hairline rounded-md bg-white max-h-70 shadow-[0_4px_16px_rgb(0_0_0/12%)] inset-x-0 top-full absolute z-10 overflow-auto"
       role="listbox"
+      aria-multiselectable="true"
     >
       <div v-if="!matches.length" class=":uno: text-light px-3 py-2">
         <slot name="empty" :query>

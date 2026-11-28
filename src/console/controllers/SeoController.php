@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\console\controllers;
 
+use Craft;
 use craft\console\Controller;
 use craft\helpers\Console;
 use rondodevs\toolkit\Toolkit;
@@ -18,6 +19,24 @@ class SeoController extends Controller
     public function options($actionID): array
     {
         return array_merge(parent::options($actionID), ['keepEther']);
+    }
+
+    public function actionMergeOrgSchema(): int
+    {
+        if (!Craft::$app->getConfig()->getGeneral()->allowAdminChanges) {
+            $this->stderr('Run this command where Project Config can be edited.' . PHP_EOL);
+
+            return ExitCode::UNSPECIFIED_ERROR;
+        }
+
+        $result = Toolkit::getInstance()->seo->mergeOrgSchema(true);
+        $this->stdout("Merged structured data for {$result['elements']} element(s)." . PHP_EOL);
+
+        if ($result['kept'] !== []) {
+            $this->stdout('Add an SEO field to these entry types, then run again: ' . implode(', ', $result['kept']) . '.' . PHP_EOL);
+        }
+
+        return ExitCode::OK;
     }
 
     /**

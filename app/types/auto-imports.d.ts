@@ -229,6 +229,7 @@ declare global {
   const useKeyModifier: typeof import('@vueuse/core').useKeyModifier
   const useKvCacheExplorer: typeof import('../composables/useKvCacheExplorer').useKvCacheExplorer
   const useLastChanged: typeof import('@vueuse/core').useLastChanged
+  const useListPagination: typeof import('../composables/useListPagination').useListPagination
   const useLiveAnnouncer: typeof import('@vueuse/core').useLiveAnnouncer
   const useLocalStorage: typeof import('@vueuse/core').useLocalStorage
   const useMagicKeys: typeof import('@vueuse/core').useMagicKeys
@@ -345,6 +346,9 @@ declare global {
   // @ts-ignore
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
+  // @ts-ignore
+  export type { ActionStatus } from '../composables/useAsyncAction'
+  import('../composables/useAsyncAction')
   // @ts-ignore
   export type { PickedAsset } from '../composables/useElementSelector'
   import('../composables/useElementSelector')
@@ -594,6 +598,7 @@ declare module 'vue' {
     readonly useKeyModifier: UnwrapRef<typeof import('@vueuse/core')['useKeyModifier']>
     readonly useKvCacheExplorer: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['useKvCacheExplorer']>
     readonly useLastChanged: UnwrapRef<typeof import('@vueuse/core')['useLastChanged']>
+    readonly useListPagination: UnwrapRef<typeof import('../composables/useListPagination')['useListPagination']>
     readonly useLiveAnnouncer: UnwrapRef<typeof import('@vueuse/core')['useLiveAnnouncer']>
     readonly useLocalStorage: UnwrapRef<typeof import('@vueuse/core')['useLocalStorage']>
     readonly useMagicKeys: UnwrapRef<typeof import('@vueuse/core')['useMagicKeys']>

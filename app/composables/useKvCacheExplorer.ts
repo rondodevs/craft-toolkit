@@ -1,10 +1,11 @@
 import type { InjectionKey } from 'vue'
+import type { ActionStatus } from '~/composables/useAsyncAction'
 import type { Json, JsonObject } from '~/utils/kvCache'
 
 /** The explorer's state, shared by its tabs: the last stats, the filter and the tags picked to purge */
 export function createKvCacheExplorer() {
   const details = ref<JsonObject | null>(null)
-  const status = ref({ message: 'checking…', error: false })
+  const status = ref<ActionStatus>({ message: 'checking…', error: false, tone: 'pending' })
   const loading = ref(false)
   const filter = ref('')
   const selectedTags = ref<string[]>([])
@@ -12,11 +13,11 @@ export function createKvCacheExplorer() {
 
   async function refresh() {
     loading.value = true
-    status.value = { message: 'checking…', error: false }
+    status.value = { message: 'checking…', error: false, tone: 'pending' }
 
     const result = await action<{ details?: JsonObject | null }>('toolkit/kv-cache/check')
 
-    status.value = { message: result.message || 'check failed', error: !result.ok }
+    status.value = { message: result.message || 'check failed', error: !result.ok, tone: result.ok ? 'success' : 'error' }
     details.value = isObject(result.data.details) ? result.data.details : null
     filter.value = ''
     loading.value = false

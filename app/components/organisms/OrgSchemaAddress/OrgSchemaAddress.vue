@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { OpeningHours } from './OpeningHoursRow.vue'
+import type { OpeningHours } from '../OpeningHoursRow/OpeningHoursRow.vue'
+import { labels } from './labels'
 
 export interface OrgSchemaAddressValue {
   streetAddress: string
@@ -11,33 +12,30 @@ export interface OrgSchemaAddressValue {
   openingHours: OpeningHours[]
 }
 
-interface OrgSchemaAddressProps {
+export interface OrgSchemaAddressProps {
+  showAddress: boolean
   showPriceRange: boolean
   showOpeningHours: boolean
 }
 
 defineProps<OrgSchemaAddressProps>()
 
-const emit = defineEmits<{
-  remove: []
-}>()
-
 const address = defineModel<OrgSchemaAddressValue>({ required: true })
 const id = useId()
 
 const fields = [
-  { key: 'streetAddress', label: 'Street address', placeholder: 'Street address', width: 'width-50' },
-  { key: 'addressLocality', label: 'City', placeholder: 'City', width: 'width-50' },
-  { key: 'addressRegion', label: 'Region / State', placeholder: 'Region / State', width: 'width-50' },
-  { key: 'postalCode', label: 'Postal code', placeholder: 'Postal code', width: 'width-25' },
-  { key: 'addressCountry', label: 'Country code', placeholder: 'e.g. US', width: 'width-25' },
+  { key: 'streetAddress', label: labels.street, placeholder: labels.street },
+  { key: 'addressLocality', label: labels.city, placeholder: labels.city },
+  { key: 'addressRegion', label: labels.region, placeholder: labels.region },
+  { key: 'postalCode', label: labels.postalCode, placeholder: labels.postalCode },
+  { key: 'addressCountry', label: labels.countryCode, placeholder: labels.countryPlaceholder },
 ] as const
 </script>
 
 <template>
-  <div class=":uno: p-3 border border-hairline rounded-md bg-white">
-    <div class="flex-fields">
-      <Field v-for="field in fields" :id="`${id}-${field.key}`" :key="field.key" :class="field.width" :label="field.label">
+  <div class="orgSchemaAddress">
+    <div v-if="showAddress" class="addressFields">
+      <Field v-for="field in fields" :id="`${id}-${field.key}`" :key="field.key" :class="{ street: field.key === 'streetAddress' }" :label="field.label">
         <TextInput :id="`${id}-${field.key}`" v-model="address[field.key]" :placeholder="field.placeholder" />
       </Field>
     </div>
@@ -45,7 +43,7 @@ const fields = [
     <Field
       v-if="showPriceRange"
       :id="`${id}-price`"
-      label="Price range (this location)"
+      :label="labels.priceRange"
       class=":uno: mt-3 pt-3 border-t border-hairline"
     >
       <TextInput :id="`${id}-price`" v-model="address.priceRange" placeholder="$$" />
@@ -53,8 +51,7 @@ const fields = [
 
     <Field
       v-if="showOpeningHours"
-      label="Opening hours (this location)"
-      instructions="One row per schedule, e.g. Mo–Fr 09:00–18:00, then a separate row for Sa 10:00–14:00."
+      :label="labels.openingHours"
       class=":uno: mt-3 pt-3 border-t border-hairline"
     >
       <div class=":uno: mb-2 flex flex-col gap-3">
@@ -67,15 +64,29 @@ const fields = [
       </div>
       <div class="buttons">
         <Btn add @click="address.openingHours.push({ days: [], opens: '', closes: '' })">
-          Add hours
+          {{ labels.addHours }}
         </Btn>
       </div>
     </Field>
-
-    <div class=":uno: buttons mt-3 justify-end">
-      <Btn @click="emit('remove')">
-        Remove address
-      </Btn>
-    </div>
   </div>
 </template>
+
+<style scoped>
+.orgSchemaAddress {
+  min-width: 0;
+}
+
+.addressFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.addressFields > :deep(.field) {
+  margin: 0;
+}
+
+.street {
+  grid-column: 1 / -1;
+}
+</style>

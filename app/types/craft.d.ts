@@ -41,6 +41,7 @@ interface CraftGlobal {
 }
 
 interface CraftPreview {
+  _activeTarget?: () => { url?: string, refresh?: boolean } | null
   isActive: boolean
   $iframe?: { 0?: HTMLIFrameElement }
   $editorContainer?: { 0?: HTMLElement }

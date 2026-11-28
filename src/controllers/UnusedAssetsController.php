@@ -2,8 +2,10 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\UnusedAssetsScreen;
 use rondodevs\toolkit\Toolkit;
+use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 class UnusedAssetsController extends ApiController
@@ -12,7 +14,7 @@ class UnusedAssetsController extends ApiController
     {
         $this->requirePostRequest();
 
-        return $this->asJson(UnusedAssetsScreen::result((int)$this->request->getRequiredBodyParam('volumeId')));
+        return $this->asJson(UnusedAssetsScreen::result($this->volumeId(), (int)$this->body('page', 1)));
     }
 
     /**
@@ -22,13 +24,24 @@ class UnusedAssetsController extends ApiController
     {
         $this->requirePostRequest();
 
-        $volumeId = (int)$this->request->getRequiredBodyParam('volumeId');
+        $volumeId = $this->volumeId();
         $trashed = Toolkit::getInstance()->unusedAssets->trash($volumeId, array_map('intval', (array)$this->body('assetIds', [])));
 
         return $this->asSuccess($trashed === 0
             ? 'No assets moved to the trash.'
             : "$trashed assets moved to the trash. They can be restored from the trash in the Assets index.", [
-            'result' => UnusedAssetsScreen::result($volumeId),
+            'result' => UnusedAssetsScreen::result($volumeId, (int)$this->body('page', 1)),
         ]);
+    }
+
+    private function volumeId(): int
+    {
+        $id = (int)$this->request->getRequiredBodyParam('volumeId');
+
+        if (!Craft::$app->getVolumes()->getVolumeById($id)) {
+            throw new NotFoundHttpException('Volume not found.');
+        }
+
+        return $id;
     }
 }

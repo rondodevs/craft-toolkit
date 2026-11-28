@@ -50,22 +50,17 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
 </script>
 
 <template>
-  <p class="light">
-    Automatically calculates and stores an average color for image assets on save, using the "averageColor" field on the asset's volume field layout. Videos get their poster's color once Streaming Video has a poster for them (it needs FFmpeg in the queue worker).
-  </p>
-
   <form @submit.prevent="save(form)">
-    <Field
+    <ToggleField
       id="tk-average-color-enabled"
-      label="Enable automatic average color calculation"
-      instructions="When disabled, no average color is calculated or written on asset save, regardless of the volumes selected below."
-    >
-      <Lightswitch id="tk-average-color-enabled" v-model="form.enabled" />
-    </Field>
+      v-model="form.enabled"
+      label="Calculate the average color on save"
+      instructions="Off: no color is calculated or written when an asset is saved, whatever volumes are selected below."
+    />
 
     <Field
       label="Volumes"
-      instructions="Select the volumes on which the average color should be calculated automatically. The &quot;media&quot; volume is selected by default if it exists, but you can change the selection. Only volumes whose field layout already includes an &quot;averageColor&quot; field can actually store the calculated value."
+      instructions="The volumes whose images get an average color. Only a volume with an `averageColor` field in its field layout can store it: **Create field** adds one. The `media` volume is selected by default."
     >
       <p v-if="!volumes.length" class="light">
         No volumes found.
@@ -100,7 +95,7 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
           v-model="form.volumeIds"
           :options
           :text="volume => `${volume.name} (${volume.handle})`"
-          placeholder="Search volumes..."
+          placeholder="Search volumes…"
           empty-text="No matching volumes."
         >
           <template #option="{ option }">
@@ -111,13 +106,11 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
           </template>
         </Combobox>
 
-        <p v-if="fieldStatus" class=":uno: mt-2">
-          <strong :class="{ error: fieldStatus.error }">{{ fieldStatus.message }}</strong>
-        </p>
+        <StatusLine v-if="fieldStatus" class=":uno: mt-2" :message="fieldStatus.message" :error="fieldStatus.error" tone="success" />
       </template>
     </Field>
 
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
         Save settings
       </Btn>

@@ -7,7 +7,6 @@ interface KvCacheTableProps {
 
 const props = defineProps<KvCacheTableProps>()
 
-const MAX_ROWS = 500
 const TAGS_INLINE = 3
 
 const explorer = useKvCacheExplorer()
@@ -23,7 +22,12 @@ const rows = computed(() => props.items.map(item => ({
 const visible = computed(() => {
   const term = explorer.filter.value.trim().toLowerCase()
 
-  return rows.value.filter(row => term === '' || row.search.includes(term)).slice(0, MAX_ROWS)
+  return rows.value.filter(row => term === '' || row.search.includes(term))
+})
+
+const { page, total, pageItems, pageSize } = useListPagination(visible)
+watch(explorer.filter, () => {
+  page.value = 1
 })
 
 const purgeable = computed(() => rows.value.some(row => row.key))
@@ -58,7 +62,7 @@ const tagsModal = ref<string[] | null>(null)
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in visible" :key="row.key ?? row.search">
+        <tr v-for="row in pageItems" :key="row.key ?? row.search">
           <td class=":uno: text-2.75 font-mono max-w-80 truncate">
             {{ row.key ?? 'none' }}
           </td>
@@ -96,13 +100,13 @@ const tagsModal = ref<string[] | null>(null)
         </tr>
       </tbody>
     </table>
-    <Note v-if="items.length > MAX_ROWS">
-      Showing first {{ MAX_ROWS }} of {{ items.length }} rows. Use the filter above to narrow down results.
-    </Note>
+    <Note v-if="!total">No matching cache entries.</Note>
     <Note v-if="!purgeable">
       No "key" field found on these entries, so per-row purge is not available here. Use "Purge by tags" instead.
     </Note>
   </div>
+
+  <ListPagination v-model="page" :total :page-size="pageSize" label="Cache entry pages" />
 
   <JsonModal v-if="raw" :model-value="true" :title="raw.title" :value="raw.value" @update:model-value="raw = null" />
 

@@ -110,6 +110,36 @@ config YAML, say) reaches the Mac after `ddev mutagen sync`.
   you use, and keep the code that reads Craft's DOM or calls Craft's JS in one place per feature.
 - **Styling:** UnoCSS utilities next to Craft's own classes (`btn`, `field`…), which stay as they
   are. Look like the CP: Craft's spacing, colors and components first.
+
+### Toolkit UI (the screens' design system)
+
+Tokens and shared classes are in `app/styles/toolkit-ui.css`, built on Craft's own variables
+(`--bg-success`, `--fg-warning`… on Craft 5, `--c-color-…` on Craft 6), so the screens follow the
+CP and its dark mode. Use the pieces below instead of markup of your own:
+
+| Need | Use |
+| --- | --- |
+| A part of a screen with a heading | `ScreenSection` (`title`, `description`, `#actions`): an `<h3>` and a labelled `<section>` |
+| An on/off setting | `ToggleField`: the switch left of its label, instructions under it, `disabled-reason` when it depends on another one. Never a `Lightswitch` in a `Field` |
+| A text, select or other input | `Field` (Craft's field markup), side by side in `.toolkitSettingsGrid` |
+| A notice about the screen or a section (dev mode, a state, a problem, a next step) | `Callout` (`tone`: neutral, info, success, warning, error; `title`; `#actions`; `live` when it changes after an action) |
+| The state of an action or a check, in one line | `StatusLine` (`message`, `error`, `tone`: pass `status.tone` from `useAsyncAction`) |
+| Views inside a screen | `TabGroup` with `panels="tk-…"` and one `TabPanel` per tab with the same prefix |
+| Optional settings or help kept out of the way | `<details class="toolkitDisclosure">` with its content in one `.toolkitDisclosureBody` |
+| The buttons that end a form | `.buttons.toolkitActionBar` |
+
+Rules:
+
+- **No horizontal rules between parts of a screen** (no `<hr>`, no borders on sections, disclosures
+  or action bars): space and headings separate them. Hairlines only divide rows of a list or table
+  (`.toolkitCheckList`, Craft's `table.data`) and the tabs from their panel. Two rules never meet.
+- **Tabs:** links that change the URL are `.toolkitTabs` (the Toolkit nav and a group's sections);
+  views inside one screen are a `TabGroup` (segmented buttons). Not more than these two levels plus
+  the nav.
+- **Color is never the only signal:** a dot or callout also says its state in text (visible or
+  `visually-hidden`), and every input has a label (`<label for>`, `aria-labelledby` or `label`).
+- **Copy:** labels say what the setting does when on ("Purge automatically on save"), instructions
+  say what happens when off or what it depends on. Sentence case, `…` not `...` in placeholders.
 - `src/web/dist` is not committed: CI builds it into each release tag.
 - ESLint is `@studio-fes/eslint-config` (antfu): no semicolons, single quotes, 2 spaces.
 

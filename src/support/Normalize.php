@@ -39,7 +39,7 @@ final class Normalize
     }
 
     /**
-     * An absolute URL without the trailing slash, or null; anything else is refused.
+     * An absolute HTTP(S) URL without the trailing slash, or null; anything else is refused.
      */
     public static function url(mixed $value, string $label): ?string
     {
@@ -49,8 +49,9 @@ final class Normalize
             return null;
         }
 
-        if (filter_var($value, FILTER_VALIDATE_URL) === false) {
-            throw new \InvalidArgumentException("$label must be a valid absolute URL.");
+        if (filter_var($value, FILTER_VALIDATE_URL) === false
+            || !in_array(strtolower((string)parse_url($value, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+            throw new \InvalidArgumentException("$label must be an absolute HTTP or HTTPS URL.");
         }
 
         return rtrim($value, '/');

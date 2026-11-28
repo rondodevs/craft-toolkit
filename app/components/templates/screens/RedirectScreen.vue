@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface RedirectScreenProps {
+export interface RedirectScreenProps {
   isDevMode: boolean
   enabled: boolean
   frontendUrl: string
@@ -18,39 +18,28 @@ const { save, saving } = useScreenSave<RedirectScreenProps>('toolkit/redirect/sa
 </script>
 
 <template>
-  <p class="light">
-    Controls where the site root (<code>/</code>) sends visitors in production. In dev mode, requests are always redirected to /admin instead.
-  </p>
-
-  <div v-if="isDevMode" class="warning with-icon">
-    Craft is running in dev mode (<code>devMode</code> is enabled), so the frontend redirect below is disabled by default: GET requests to the site root always go to <code>/admin</code> regardless of these settings.
-  </div>
+  <Callout v-if="isDevMode" tone="warning">
+    Dev mode: the site root always opens the control panel, whatever is set here.
+  </Callout>
 
   <form @submit.prevent="save(form)">
-    <Field
+    <ToggleField
       id="tk-redirect-enabled"
-      label="Enable frontend redirect"
-      instructions="When disabled, GET requests to the site root redirect to &quot;/&quot; instead of the frontend URL below."
-    >
-      <Lightswitch id="tk-redirect-enabled" v-model="form.enabled" />
-    </Field>
+      v-model="form.enabled"
+      label="Send the site root to the frontend"
+      instructions="Off: GET requests to the site root redirect to &quot;/&quot; instead of the frontend URL below."
+    />
 
     <Field
       id="tk-redirect-url"
       label="Frontend URL"
       instructions="Absolute base URL that GET requests to the site root are redirected to."
-      :tip="`Default: ${defaultFrontendUrl}`"
+      :tip="`Default: ${defaultFrontendUrl} · Now: ${resolvedFrontendUrl}`"
     >
       <TextInput id="tk-redirect-url" v-model="form.frontendUrl" type="url" :placeholder="defaultFrontendUrl" />
     </Field>
 
-    <div class="field">
-      <p class="light">
-        Resolved frontend URL: {{ resolvedFrontendUrl }}
-      </p>
-    </div>
-
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
         Save settings
       </Btn>

@@ -1,4 +1,11 @@
+import type { StatusTone } from '~/components/atoms/StatusLine.vue'
 import type { ActionResult } from '~/utils/action'
+
+export interface ActionStatus {
+  message: string
+  error: boolean
+  tone?: StatusTone
+}
 
 interface AsyncActionOptions {
   /** Asked with confirm() first; the action doesn't run on Cancel */
@@ -13,10 +20,13 @@ export function useAsyncAction<T = Record<string, unknown>>(
   options: AsyncActionOptions = {},
 ) {
   const pending = ref(false)
-  const status = ref({ message: options.idle ?? 'ready', error: false })
+  const status = ref<ActionStatus>({ message: options.idle ?? 'ready', error: false })
   const result = shallowRef<ActionResult<T>>()
 
   async function run(data?: unknown): Promise<ActionResult<T> | undefined> {
+    if (pending.value)
+      return
+
     const question = typeof options.confirm === 'function' ? options.confirm() : options.confirm
 
     // The browser's own dialog, as Craft uses for its destructive actions
@@ -25,9 +35,9 @@ export function useAsyncAction<T = Record<string, unknown>>(
       return
 
     pending.value = true
-    status.value = { message: options.pending ?? 'working…', error: false }
+    status.value = { message: options.pending ?? 'working…', error: false, tone: 'pending' }
     result.value = await action<T>(toValue(name), data)
-    status.value = { message: result.value.message || (result.value.ok ? 'done' : 'failed'), error: !result.value.ok }
+    status.value = { message: result.value.message || (result.value.ok ? 'done' : 'failed'), error: !result.value.ok, tone: result.value.ok ? 'success' : 'error' }
     pending.value = false
 
     return result.value

@@ -6,7 +6,6 @@ use Craft;
 use craft\helpers\UrlHelper;
 use rondodevs\toolkit\compat\fields\MissingField;
 use rondodevs\toolkit\fields\OrgSchemaField;
-use rondodevs\toolkit\seo\EtherLegacy;
 use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 
@@ -48,8 +47,6 @@ final class SeoScreen implements Screen
                 'cpEditUrl' => $field->getCpEditUrl(),
             ], array_filter(Craft::$app->getFields()->getAllFields(), static fn($field) => $field instanceof OrgSchemaField))),
             'canMigrate' => $seo->canMigrate(),
-            'compatEnabled' => EtherLegacy::isGraphqlCompatEnabled(),
-            'deprecationsUrl' => UrlHelper::cpUrl('utilities/deprecation-errors'),
             'fieldsUrl' => UrlHelper::cpUrl('settings/fields'),
         ];
     }

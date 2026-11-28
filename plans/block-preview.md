@@ -80,7 +80,7 @@ const select = {
 }
 ```
 
-CP → preview, the answer to `preview:ready` (Toolkit → Block Preview; a CP that doesn't answer leaves
+CP → preview, the answer to `preview:ready` (Toolkit → Blocks → Block Preview; a CP that doesn't answer leaves
 blocks selectable):
 
 ```ts
@@ -233,7 +233,7 @@ Steps of the snapdom option, kept for when it's picked:
       `canonicalId`), focus in CKEditor, scroll below the editor's sticky tabs.
 - [x] **3a. Presets.** `BlockPresetsService` (settings, idempotent `setUp()` of the section, entry
       type and fields `toolkitPresetGroup` / `toolkitPresetScreenshot`, presets of a field as
-      clipboard items), Toolkit → Block Presets screen, `BlockPresetsController` (`presets` is an
+      clipboard items), Toolkit → Blocks → Block Presets screen, `BlockPresetsController` (`presets` is an
       editor action), the `block-presets` island next to "New block" (`FieldHandlers`), the paste in
       `app/utils/blockPresets.ts`. Tried in the browser: modal (groups, search, screenshot or block
       types), a two-block preset and a grid with nested columns inserted at the end of the field,
@@ -245,7 +245,7 @@ Steps of the snapdom option, kept for when it's picked:
       (`NestedInput` in `app/utils/blockPresets.ts` over `Craft.MatrixInput` / `Craft.NestedElementManager`,
       setting "Also on fields shown as cards"); several fields (`blocks`, `archiveBlocks`), each preset
       only in the fields it has blocks in. Live Preview click on cards: the outermost card around the
-      block opens in its slideout, a nested block is found and focused there. Toolkit → Block Preview
+      block opens in its slideout, a nested block is found and focused there. Toolkit → Blocks → Block Preview
       (`BlockPreviewService`: on/off, focus, highlight, cards: slideout / none), read by the CP as
       `window.toolkitBlockPreview`; off → `preview:config` `selectable: false` and the frontend shows
       no outlines. Tried in the browser (the playground's `archiveBlocks` is in cards mode; the Nuxt

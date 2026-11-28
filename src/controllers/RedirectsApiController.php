@@ -3,9 +3,11 @@
 namespace rondodevs\toolkit\controllers;
 
 use Craft;
+use craft\helpers\App;
 use craft\web\Controller;
 use rondodevs\toolkit\Toolkit;
 use yii\web\BadRequestHttpException;
+use yii\web\UnauthorizedHttpException;
 use yii\web\Response;
 
 /**
@@ -54,11 +56,19 @@ class RedirectsApiController extends Controller
     {
         $this->requirePostRequest();
 
-        $id = (int)$this->request->getBodyParam('id');
+        $token = (string)App::env('TOOLKIT_REDIRECT_HIT_TOKEN');
+        $received = $this->request->getHeaders()->get('X-Toolkit-Redirect-Hit-Token', '');
 
-        if ($id > 0) {
-            Toolkit::getInstance()->redirects->recordHit($id);
+        if (strlen($token) < 32 || !hash_equals($token, $received)) {
+            throw new UnauthorizedHttpException();
         }
+
+        $id = filter_var($this->request->getBodyParam('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw new BadRequestHttpException('Invalid redirect ID.');
+        }
+
+        Toolkit::getInstance()->redirects->recordHit($id);
 
         return $this->asJson(null);
     }

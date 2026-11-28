@@ -20,8 +20,10 @@ final class RedirectsScreen implements Screen
             ], $service->all()),
             // A list: Craft 6 keys getAllSites() by ID, which would encode as an object
             'sites' => array_values(array_map(static fn($site) => ['id' => $site->id, 'name' => $site->name, 'handle' => $site->handle], $sites)),
-            'auto' => $service->isAutoEnabled(),
-            'canChangeSettings' => Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
+            'automaticSettings' => Craft::$app->getUser()->getIsAdmin() ? [
+                'enabled' => $service->isAutoEnabled(),
+                'editable' => Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
+            ] : null,
             'exportUrl' => UrlHelper::actionUrl('toolkit/redirects/export'),
         ];
     }

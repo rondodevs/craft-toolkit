@@ -21,11 +21,13 @@ withDefaults(defineProps<BtnProps>(), {
   <a
     v-if="href"
     :href
-    class="btn"
+    class="btn toolkitButton"
     :class="{ submit: variant === 'submit', small }"
     target="_blank"
     rel="noopener noreferrer"
-  ><slot /></a>
+  >
+    <span class="label"><slot /></span>
+  </a>
   <button
     v-else-if="variant === 'tertiary'"
     :type
@@ -37,7 +39,7 @@ withDefaults(defineProps<BtnProps>(), {
   <button
     v-else
     :type
-    class="btn"
+    class="btn toolkitButton"
     :class="{
       'submit': variant === 'submit',
       'dashed': variant === 'dashed',
@@ -48,9 +50,16 @@ withDefaults(defineProps<BtnProps>(), {
     }"
     :disabled="disabled || loading"
   >
-    <div class="label">
+    <span class="label">
       <slot />
-    </div>
+    </span>
     <div v-if="loading" class="spinner spinner-absolute" />
   </button>
 </template>
+
+<style scoped>
+.toolkitButton:not(.small) {
+  box-sizing: border-box;
+  min-block-size: var(--ui-control-height, 2.125rem);
+}
+</style>

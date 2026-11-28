@@ -14,6 +14,7 @@ interface UnusedAsset {
 interface UnusedAssetsResult {
   volumeName: string
   total: number
+  page: number
   assets: UnusedAsset[]
 }
 
@@ -21,25 +22,34 @@ interface UnusedAssetsScreenProps {
   volumes: SelectOption[]
   volumeId: number | null
   usedWhen: string[]
-  limit: number
-  result: UnusedAssetsResult | null
+  pageSize: number
 }
 
 const props = defineProps<UnusedAssetsScreenProps>()
 
 const volumeId = ref(props.volumeId)
-const result = ref(props.result)
-const checked = ref<number[]>(props.result?.assets.map(asset => asset.id) ?? [])
+const result = ref<UnusedAssetsResult | null>(null)
+const checked = ref<number[]>([])
+watch(volumeId, () => {
+  result.value = null
+  checked.value = []
+})
 
 function show(next: UnusedAssetsResult) {
   result.value = next
-  checked.value = next.assets.map(asset => asset.id)
+  checked.value = []
 }
 
 const find = useAsyncAction<UnusedAssetsResult>('toolkit/unused-assets/find')
 
-async function findUnused() {
-  const response = await find.run({ volumeId: volumeId.value })
+async function findUnused(page = 1) {
+  const scannedVolume = volumeId.value
+  if (scannedVolume === null || busy.value)
+    return
+
+  const response = await find.run({ volumeId: scannedVolume, page })
+  if (volumeId.value !== scannedVolume)
+    return
 
   if (response?.ok)
     show(response.data)
@@ -52,17 +62,20 @@ const trash = useAsyncAction<{ result: UnusedAssetsResult }>('toolkit/unused-ass
 })
 
 async function trashChecked() {
-  if (!checked.value.length)
+  const scannedVolume = volumeId.value
+  if (scannedVolume === null || !checked.value.length || busy.value)
     return
 
-  const response = await trash.run({ volumeId: volumeId.value, assetIds: checked.value })
+  const response = await trash.run({ volumeId: scannedVolume, assetIds: checked.value, page: result.value?.page })
 
   if (response) {
     notify(response)
-    if (response.ok)
+    if (response.ok && volumeId.value === scannedVolume)
       show(response.data.result)
   }
 }
+
+const busy = computed(() => find.pending.value || trash.pending.value)
 
 const allChecked = computed({
   get: () => !!result.value?.assets.length && checked.value.length === result.value.assets.length,
@@ -77,81 +90,107 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
 </script>
 
 <template>
-  <p class="light">
-    Assets of a volume that no content uses, for volumes like <code>media</code> where every file belongs to something: standalone files go in a separate volume. They are moved to the trash, so they can be restored until Craft's garbage collection deletes them.
-  </p>
-
-  <form class="field" @submit.prevent="findUnused">
-    <div class="flex">
-      <SelectInput v-model="volumeId" :options="volumes" />
-      <Btn type="submit" :loading="find.pending.value">
-        Find unused assets
-      </Btn>
-    </div>
+  <form class="assetToolbar" @submit.prevent="findUnused()">
+    <label for="tk-unused-volume">Volume</label>
+    <SelectInput id="tk-unused-volume" v-model="volumeId" :options="volumes" :disabled="busy" />
+    <Btn type="submit" :loading="find.pending.value" :disabled="volumeId === null || busy">
+      Find unused assets
+    </Btn>
   </form>
 
-  <details class="field">
-    <summary class="light">
-      An asset counts as used, and is never listed, when…
-    </summary>
-    <ul class="bullets light">
-      <!-- Written by the service, with <code> in it -->
-      <li v-for="reason in usedWhen" :key="reason" v-html="reason" />
-    </ul>
-    <p class="light">
-      Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren't seen: check the list before trashing.
-    </p>
+  <details class="toolkitDisclosure">
+    <summary>How the scan works</summary>
+    <div class="toolkitDisclosureBody">
+      <p>An asset is never listed when:</p>
+      <ul class="bullets light">
+        <!-- Written by the service, with <code> in it -->
+        <li v-for="reason in usedWhen" :key="reason" v-html="reason" />
+      </ul>
+      <p class="light">
+        Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren't seen: check the list before trashing.
+      </p>
+    </div>
   </details>
 
   <template v-if="result">
-    <p v-if="!result.assets.length">
-      <StatusDot color="green" /> Every asset in <strong>{{ result.volumeName }}</strong> is in use.
-    </p>
+    <Callout v-if="!result.assets.length" tone="success" live>
+      No unused assets in <strong>{{ result.volumeName }}</strong>.
+    </Callout>
 
     <form v-else @submit.prevent="trashChecked">
-      <p>
+      <p role="status">
         <strong>{{ result.total }}</strong> unused {{ result.total === 1 ? 'asset' : 'assets' }} in <strong>{{ result.volumeName }}</strong>,
-        {{ totalSize }}{{ result.total > limit ? ` in the first ${limit} shown` : '' }}.
-        <span v-if="result.total > limit" class="light">Trash these, then find again for the next {{ limit }}.</span>
+        {{ totalSize }}{{ result.total > pageSize ? ' on this page' : '' }}.
       </p>
-
-      <table class="data fullwidth">
-        <thead>
-          <tr>
-            <th class="checkbox-cell">
-              <Checkbox v-model="allChecked" label="Select all" hidden-label />
-            </th>
-            <th>Asset</th>
-            <th>Size</th>
-            <th>Uploaded</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="asset in result.assets" :key="asset.id">
-            <td class="checkbox-cell">
-              <Checkbox :model-value="checked.includes(asset.id)" :label="asset.filename" hidden-label @update:model-value="toggle(asset.id, $event)" />
-            </td>
-            <td>
-              <a :href="asset.cpEditUrl" class=":uno: inline-flex gap-2 items-center" target="_blank">
-                <img v-if="asset.thumbUrl" :src="asset.thumbUrl" alt="" class=":uno: rounded-sm size-7.5 object-cover">
-                {{ asset.title }}
-              </a>
-            </td>
-            <td class="nowrap">
-              {{ filesize(asset.size) }}
-            </td>
-            <td class="nowrap">
-              {{ asset.dateCreated }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="buttons">
-        <Btn type="submit" variant="submit" :loading="trash.pending.value" :disabled="!checked.length">
-          Move selected to trash
+      <div class="assetSelectionBar">
+        <span class="light" aria-live="polite">{{ checked.length }} selected on this page</span>
+        <Btn type="submit" :loading="trash.pending.value" :disabled="!checked.length || busy">
+          Move to trash
         </Btn>
       </div>
+
+      <div class="assetTable">
+        <table class="data fullwidth">
+          <thead>
+            <tr>
+              <th class="checkbox-cell">
+                <Checkbox v-model="allChecked" label="Select all assets on this page" hidden-label />
+              </th>
+              <th>Asset</th>
+              <th>Size</th>
+              <th>Uploaded</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="asset in result.assets" :key="asset.id">
+              <td class="checkbox-cell">
+                <Checkbox :model-value="checked.includes(asset.id)" :label="asset.filename" hidden-label @update:model-value="toggle(asset.id, $event)" />
+              </td>
+              <td>
+                <a :href="asset.cpEditUrl" class=":uno: inline-flex gap-2 items-center" target="_blank">
+                  <img v-if="asset.thumbUrl" :src="asset.thumbUrl" alt="" class=":uno: rounded-sm size-7.5 object-cover">
+                  {{ asset.title }}<span class="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </td>
+              <td class="nowrap">
+                {{ filesize(asset.size) }}
+              </td>
+              <td class="nowrap">
+                {{ asset.dateCreated }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ListPagination :model-value="result.page" :total="result.total" :page-size="pageSize" :disabled="busy" label="Unused asset pages" @update:model-value="findUnused" />
+
     </form>
   </template>
 </template>
+
+<style scoped>
+.assetToolbar,
+.assetSelectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.assetToolbar label {
+  font-weight: 600;
+}
+
+.assetToolbar + .toolkitDisclosure {
+  margin-block-start: var(--tk-space-3);
+}
+
+.assetSelectionBar {
+  justify-content: space-between;
+  margin-block: 0.75rem;
+}
+
+.assetTable {
+  overflow-x: auto;
+}
+</style>

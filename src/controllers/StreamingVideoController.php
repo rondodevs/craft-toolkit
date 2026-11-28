@@ -86,7 +86,9 @@ class StreamingVideoController extends ApiController
             return $this->asFailure('Choose an image.');
         }
 
-        $this->requirePermission('viewAssets:' . $image->getVolume()->uid);
+        if (!Craft::$app->getElements()->canView($image)) {
+            throw new ForbiddenHttpException('You can\'t view this image.');
+        }
 
         return $this->asJson($this->imageData($image));
     }

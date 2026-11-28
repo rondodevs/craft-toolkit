@@ -11,7 +11,6 @@ interface CloudflareScreenProps {
   defaults: Omit<CloudflareSettings, 'cloudflareEnabled'>
   envVars: string[]
   createTokenUrl: string
-  kvCacheUrl: string
   advancedUrl: string
   cacheRuleName: string
   cacheRuleExpression: string | null
@@ -31,9 +30,11 @@ const tabs = [
 const tab = ref('settings')
 
 const form = useForm(() => props.settings)
-const { save, saving } = useScreenSave<CloudflareScreenProps>('toolkit/cloudflare/save', p => emit('saved', p))
-
-const verify = useAsyncAction('toolkit/cloudflare/verify', { idle: 'not checked', pending: 'checking…' })
+const verify = useAsyncAction('toolkit/cloudflare/verify')
+const { save, saving } = useScreenSave<CloudflareScreenProps>('toolkit/cloudflare/save', (updated) => {
+  verify.result.value = undefined
+  emit('saved', updated)
+})
 const purge = useAsyncAction('toolkit/cloudflare/purge-everything', {
   pending: 'purging…',
   confirm: 'Purge the whole Cloudflare zone?',
@@ -41,76 +42,82 @@ const purge = useAsyncAction('toolkit/cloudflare/purge-everything', {
 </script>
 
 <template>
-  <p class="light">
-    Purges the Cloudflare edge cache by tag right after every <a :href="kvCacheUrl">KV cache</a> purge (10 seconds after, with a frontend that delays its purges), and everything on a full flush. Needs the site proxied through Cloudflare and the Cache Rules set up by hand on the Cloudflare dashboard.
-  </p>
+  <Callout v-if="isDevMode && !form.cloudflareEnabled" tone="warning">
+    Dev mode: Cloudflare is never purged from here unless you switch it on below.
+  </Callout>
 
   <div class="field">
-    <TabGroup v-model="tab" :tabs label="Cloudflare sections" />
+    <TabGroup v-model="tab" :tabs label="Cloudflare sections" panels="tk-cf" />
   </div>
 
-  <form v-show="tab === 'settings'" @submit.prevent="save(form)">
-    <Field
-      id="tk-cf-enabled"
-      label="Purge Cloudflare after the KV cache"
-      instructions="Off by default in dev mode, so a local install never purges the production zone."
-    >
-      <Lightswitch id="tk-cf-enabled" v-model="form.cloudflareEnabled" />
-    </Field>
+  <TabPanel id="settings" panels="tk-cf" :active="tab">
+    <form @submit.prevent="save(form)">
+      <ToggleField
+        id="tk-cf-enabled"
+        v-model="form.cloudflareEnabled"
+        label="Purge Cloudflare after the KV cache"
+        instructions="Off by default in dev mode, so a local install never purges the production zone."
+      />
 
-    <Field
-      id="tk-cf-zone"
-      label="Zone ID"
-      instructions="Cloudflare → the domain → Overview → Zone ID."
-      :tip="`Default: ${defaults.cloudflareZoneId}`"
-    >
-      <EnvInput id="tk-cf-zone" v-model="form.cloudflareZoneId" :env-vars :placeholder="defaults.cloudflareZoneId" />
-    </Field>
+      <Field
+        id="tk-cf-zone"
+        label="Zone ID"
+        instructions="In Cloudflare: the domain → Overview → Zone ID."
+        :tip="`Default: ${defaults.cloudflareZoneId}`"
+      >
+        <EnvInput id="tk-cf-zone" v-model="form.cloudflareZoneId" :env-vars :placeholder="defaults.cloudflareZoneId" />
+      </Field>
 
-    <Field
-      id="tk-cf-token"
-      label="API token"
-      instructions="API token with the &quot;Zone → Cache Purge&quot; and &quot;Zone → Cache Rules → Edit&quot; permissions on this zone only. Cache Purge is enough to purge; Cache Rules lets the edge cache check read the rule and create or fix it. Prefer an environment variable such as `$CLOUDFLARE_API_TOKEN` over pasting the token, which is stored in the database."
-      :tip="`Default: ${defaults.cloudflareApiToken}`"
-    >
-      <EnvInput id="tk-cf-token" v-model="form.cloudflareApiToken" :env-vars :placeholder="defaults.cloudflareApiToken" />
-    </Field>
+      <Field
+        id="tk-cf-token"
+        label="API token"
+        instructions="Use an environment variable such as `$CLOUDFLARE_API_TOKEN`. The token needs Cache Purge, plus Cache Rules Edit to manage the cache rule."
+        :tip="`Default: ${defaults.cloudflareApiToken}`"
+      >
+        <EnvInput id="tk-cf-token" v-model="form.cloudflareApiToken" :env-vars :placeholder="defaults.cloudflareApiToken" />
+      </Field>
 
-    <div class="field">
-      <Btn :href="createTokenUrl">
-        Create token on Cloudflare
-      </Btn>
-      <p class="light">
-        Opens the Cloudflare token form with the "Cache Purge" and "Cache Rules → Edit" permissions already filled in. Cloudflare cannot add a permission to an existing token from a link: create a new one to replace it. There, set <em>Zone Resources</em> to this site's zone, create the token and paste it above.
-      </p>
-    </div>
+      <Callout tone="neutral" title="No token yet?">
+        <p>Create one with the right permissions, then choose this site's zone under <em>Zone Resources</em>.</p>
+        <template #actions>
+          <Btn :href="createTokenUrl" small>
+            Create token on Cloudflare
+          </Btn>
+        </template>
+      </Callout>
 
-    <div class="field">
-      <StatusLine :message="verify.status.value.message" :error="verify.status.value.error" />
-      <Btn :loading="verify.pending.value" @click="verify.run()">
-        Verify saved Cloudflare settings
-      </Btn>
-    </div>
+      <div class="buttons toolkitActionBar">
+        <Btn type="submit" variant="submit" :loading="saving" :disabled="verify.pending.value">
+          Save settings
+        </Btn>
+        <Btn :loading="verify.pending.value" :disabled="saving" @click="verify.run()">
+          Verify saved settings
+        </Btn>
+        <StatusLine
+          v-if="verify.pending.value || verify.result.value"
+          :message="verify.status.value.message"
+          :error="verify.status.value.error"
+          :tone="verify.status.value.tone"
+        />
+      </div>
+    </form>
+  </TabPanel>
 
-    <div class="buttons">
-      <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
-      </Btn>
-    </div>
-  </form>
-
-  <div v-show="tab === 'edge-cache'" role="tabpanel">
+  <TabPanel id="edge-cache" panels="tk-cf" :active="tab">
     <CloudflareEdgeCheck :cache-rule-name :cache-rule-expression />
-  </div>
+  </TabPanel>
 
-  <div v-show="tab === 'purge'" class="field">
-    <p><strong>Emergency purge</strong></p>
-    <p class="light">
-      Purges the whole Cloudflare zone right away with the saved settings, even if the switch in Settings is off. It leaves the KV cache alone, so Cloudflare may refetch pages built from KV data that is still stale: to empty every layer, use "Purge all caches" in <a :href="advancedUrl">Advanced</a>.
-    </p>
-    <StatusLine :message="purge.status.value.message" :error="purge.status.value.error" />
-    <Btn :loading="purge.pending.value" @click="purge.run()">
-      Purge Cloudflare cache
-    </Btn>
-  </div>
+  <TabPanel id="purge" panels="tk-cf" :active="tab">
+    <ScreenSection title="Emergency purge">
+      <template #description>
+        Clears the whole Cloudflare zone: every page is fetched from the frontend again. To refresh the frontend's cache too, use <a :href="advancedUrl">Purge all caches</a>.
+      </template>
+      <div class="buttons toolkitActionBar">
+        <Btn :loading="purge.pending.value" @click="purge.run()">
+          Purge Cloudflare cache
+        </Btn>
+        <StatusLine v-if="purge.result.value || purge.pending.value" :message="purge.status.value.message" :error="purge.status.value.error" :tone="purge.status.value.tone" />
+      </div>
+    </ScreenSection>
+  </TabPanel>
 </template>

@@ -52,7 +52,7 @@ function keepIframeOnFirstChange() {
       // A target that reloads on every change keeps Craft's reload
       && target?.url
       && !target.refresh
-      && frontendVersion(page) >= 2
+      && frontendVersion(page, target.url) >= 2
 
     if (!firstDraft)
       return original.call(this, resetScroll, refresh)
@@ -63,8 +63,11 @@ function keepIframeOnFirstChange() {
     this.elementEditor.getTokenizedPreviewUrl(target.url, 'x-craft-live-preview').then(
       (url: string) => {
         const token = tokenOf(url)
+        if (this._activeTarget()?.url !== target.url || this.$iframe?.[0]?.contentWindow !== page)
+          return
+
         if (token)
-          postToPage(page, 'preview:token', { token })
+          postToPage(page, target.url, 'preview:token', { token })
 
         // Posts `entry:live-preview:updated` after the token: the page refetches with it
         original.call(this, resetScroll, token ? refresh : true)

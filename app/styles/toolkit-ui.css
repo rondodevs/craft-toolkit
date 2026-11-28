@@ -1,0 +1,210 @@
+/*
+ * Toolkit UI: the design system of the Toolkit's CP screens (AGENTS.md, "Toolkit UI").
+ *
+ * Built on Craft's own tokens, so the screens follow the CP and its dark mode: Craft 5's
+ * semantic variables (--bg-success, --fg-warning…), Craft 6's (--c-color-…), then a plain
+ * fallback. Components: StatusLine, Callout, ScreenSection, ToggleField, TabGroup + TabPanel,
+ * the action bar and the disclosure below.
+ *
+ * One rule for lines: a screen separates its parts with space and headings, never with
+ * rules. Hairlines only divide the rows of a list or table, and the tabs from their panel.
+ */
+
+:is(.toolkitScreen, [data-toolkit-dialog]) {
+  --tk-space-1: 0.25rem;
+  --tk-space-2: 0.5rem;
+  --tk-space-3: 0.75rem;
+  --tk-space-4: 1rem;
+  --tk-space-5: 1.5rem;
+  --tk-space-6: 2.25rem;
+  --tk-radius: var(--radius-lg, var(--c-radius-lg, 5px));
+  --tk-tone-neutral-bg: var(--gray-050, #f3f7fc);
+  --tk-tone-neutral-border: var(--hairline-color, #e3e8ee);
+  --tk-tone-neutral-fg: var(--text-color, #3f4d5a);
+  --tk-tone-info-bg: var(--bg-notice, var(--c-color-accent-fill-quiet, #e0f2fe));
+  --tk-tone-info-border: var(--border-notice, var(--c-color-accent-border-loud, #7dd3fc));
+  --tk-tone-info-fg: var(--fg-notice, var(--c-color-accent-on-quiet, #0369a1));
+  --tk-tone-success-bg: var(--bg-success, var(--c-color-success-fill-loud, #ccfbf1));
+  --tk-tone-success-border: var(--border-success, #5eead4);
+  --tk-tone-success-fg: var(--fg-success, var(--c-color-success-on-quiet, #0f766e));
+  --tk-tone-warning-bg: var(--bg-warning, #fef3c7);
+  --tk-tone-warning-border: var(--border-warning, #fcd34d);
+  --tk-tone-warning-fg: var(--fg-warning, var(--c-color-warning-on-quiet, #b45309));
+  --tk-tone-error-bg: var(--bg-error, var(--c-color-danger-fill-quiet, #fee2e2));
+  --tk-tone-error-border: var(--border-error, var(--c-color-danger-border-loud, #fca5a5));
+  --tk-tone-error-fg: var(--fg-error, var(--c-color-danger-on-quiet, #d81f23));
+}
+
+/* The content pane without its card, for screens that draw their own */
+#content.content-pane:has([data-tk-layout='flat']) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#content-container:has([data-tk-layout='flat']):focus {
+  outline: none;
+}
+
+/* Tabs that are links: the Toolkit nav and a group's sections */
+.toolkitTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-1);
+  border-block-end: 1px solid var(--hairline-color);
+}
+
+.toolkitTabs > .toolkitTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  margin-block-end: -1px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--light-text-color);
+  cursor: pointer;
+  font: inherit;
+}
+
+.toolkitTabs > .toolkitTab:hover,
+.toolkitTabs > .toolkitTab[aria-current='page'] {
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.toolkitTabs > .toolkitTab[aria-current='page'] {
+  border-block-end-color: var(--primary-color);
+  font-weight: 600;
+}
+
+/* Keep keyboard focus visible across Craft versions and teleported dialogs */
+:is(.toolkitScreen, [data-toolkit-dialog]) :where(button, a, input, textarea, select, summary, [role='tabpanel']):focus-visible {
+  outline: 2px solid var(--focus-ring-color, #075985);
+  outline-offset: 2px;
+}
+
+[data-toolkit-dialog] .buttons {
+  justify-content: flex-end;
+}
+
+.toolkitEntryRedirect h2 {
+  margin-block: 0 0.375rem;
+  font-size: 1rem;
+}
+
+.toolkitEntryRedirectDestination {
+  overflow-wrap: anywhere;
+}
+
+.toolkitEntryRedirect p:last-child {
+  margin-block-end: 0;
+}
+
+/* Fields side by side, one column when narrow */
+.toolkitSettingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--tk-space-4);
+  align-items: start;
+  margin-block: 0 var(--tk-space-5);
+}
+
+.toolkitSettingsGrid > .field {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The buttons at the end of a form: space above, no rule */
+.toolkitActionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-2) var(--tk-space-3);
+  margin-block: var(--tk-space-5) 0;
+}
+
+/* Optional settings tucked away: a chevron and an indented body, no box */
+.toolkitDisclosure {
+  margin-block: var(--tk-space-5);
+}
+
+.toolkitDisclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  padding-block: var(--tk-space-1);
+  border-radius: var(--tk-radius);
+  color: var(--link-color, var(--c-text-link));
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.toolkitDisclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.toolkitDisclosure > summary::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-block-end: 2px solid currentcolor;
+  border-inline-end: 2px solid currentcolor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.toolkitDisclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.toolkitDisclosure > summary:hover {
+  text-decoration: underline;
+}
+
+.toolkitDisclosureBody {
+  margin-inline: 0.1875rem 0;
+  padding-inline-start: var(--tk-space-4);
+  border-inline-start: 2px solid var(--hairline-color);
+}
+
+.toolkitDisclosure[open] > summary {
+  margin-block-end: var(--tk-space-3);
+}
+
+.toolkitDisclosureBody > :last-child {
+  margin-block-end: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolkitDisclosure > summary::before {
+    transition: none;
+  }
+}
+
+/* Results of a check: a dot, the name, the message. Rules only between the rows */
+.toolkitCheckList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toolkitCheckList > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  align-items: baseline;
+  padding-block: var(--tk-space-3);
+}
+
+.toolkitCheckList > li + li {
+  border-block-start: 1px solid var(--hairline-color);
+}
+
+.toolkitCheckList p {
+  margin: 0.125rem 0 0;
+  color: var(--light-text-color);
+}

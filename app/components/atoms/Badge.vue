@@ -7,16 +7,39 @@ withDefaults(defineProps<BadgeProps>(), {
   tone: 'neutral',
 })
 
-const tones = {
-  neutral: ':uno: bg-gray-100',
-  ok: ':uno: text-[#10633f] font-600 bg-[#d7f5e4]',
-  missing: ':uno: text-[#9c2626] font-600 bg-[#fde3e3]',
-  warning: ':uno: bg-[#fef9c3]',
-}
 </script>
 
 <template>
-  <span class=":uno: text-2.75 px-2 py-0.5 rounded-pill inline-block whitespace-nowrap" :class="tones[tone]">
+  <span class="toolkitBadge" :class="`tone-${tone}`">
     <slot />
   </span>
 </template>
+
+<style scoped>
+.toolkitBadge {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--gray-100, #e7edf4);
+  color: var(--text-color, #344252);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tone-ok {
+  background: #dcf4e8;
+  color: #16543b;
+}
+
+.tone-missing {
+  background: #fbe4e4;
+  color: #8c2020;
+}
+
+.tone-warning {
+  background: #fff0cf;
+  color: #67420e;
+}
+</style>

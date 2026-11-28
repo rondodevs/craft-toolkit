@@ -19,6 +19,11 @@ use yii\db\Schema;
  */
 class OrgSchemaField extends Field
 {
+    public static function isSelectable(): bool
+    {
+        return false;
+    }
+
     public static function displayName(): string
     {
         return 'Org Schema (deprecated)';

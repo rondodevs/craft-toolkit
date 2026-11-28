@@ -27,7 +27,9 @@ class SeoController extends ApiController
             return $this->asJson(['image' => null]);
         }
 
-        $this->requirePermission('viewAssets:' . $asset->getVolume()->uid);
+        if (!Craft::$app->getElements()->canView($asset)) {
+            throw new \yii\web\ForbiddenHttpException('You cannot view this asset.');
+        }
 
         return $this->asJson(['image' => SeoField::previewImage($asset)]);
     }

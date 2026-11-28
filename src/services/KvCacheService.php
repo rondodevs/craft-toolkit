@@ -19,8 +19,6 @@ use yii\db\Schema;
 class KvCacheService extends Component
 {
     public const AUTH_TOKEN_ENV = 'CACHE_API_TOKEN';
-    // nuxt-multi-cache's example token, the default before CACHE_API_TOKEN: to drop once every project sets it
-    private const FALLBACK_AUTH_TOKEN = 'hunter';
     private const UNREACHABLE_CACHE_KEY = 'toolkit_kvcache_endpoint_unreachable';
     private const UNREACHABLE_TTL = 300;
     private const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
@@ -697,27 +695,27 @@ class KvCacheService extends Component
     {
         $settings = $this->getResolvedSettings();
 
+        $token = $this->getAuthToken()['token'];
+
         return [
             'Content-Type' => 'application/json',
-            $settings['authHeaderName'] => $this->getAuthToken()['token'],
+            ...($token === null ? [] : [$settings['authHeaderName'] => $token]),
             ...RequestSigner::headers($method, $url, $body),
         ];
     }
 
     /**
      * The token sent to the frontend's cache API: the KV Cache setting, `$CACHE_API_TOKEN` by default.
-     * Without it, the old default `hunter` for now, the same the frontend falls back to, so a project
-     * updating one side only keeps purging. The Health screen flags anything but `env`.
      *
-     * @return array{token: string, source: 'env'|'setting'|'fallback'}
+     * @return array{token: ?string, source: 'env'|'setting'|'none'}
      */
     public function getAuthToken(): array
     {
         $raw = (string)$this->getResolvedSettings()['authToken'];
         $token = Normalize::string(App::parseEnv($raw));
 
-        if ($token === null) {
-            return ['token' => self::FALLBACK_AUTH_TOKEN, 'source' => 'fallback'];
+        if ($token === null || $token === 'hunter') {
+            return ['token' => null, 'source' => 'none'];
         }
 
         return ['token' => $token, 'source' => str_starts_with($raw, '$') ? 'env' : 'setting'];

@@ -10,6 +10,7 @@ use craft\models\Site;
 use rondodevs\toolkit\jobs\DeferredPurgeCacheJob;
 use rondodevs\toolkit\redirects\RedirectMatcher;
 use rondodevs\toolkit\support\SettingsTable;
+use rondodevs\toolkit\support\Sites;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Component;
 use yii\db\Schema;
@@ -34,6 +35,7 @@ class RedirectsService extends Component
     public const SOURCE_ETHER = 'ether';
     public const SOURCE_IMPORT = 'import';
 
+    private const MAX_TRACE_HOPS = 10;
     private const ETHER_TABLE = '{{%seo_redirects}}';
 
     private ?SettingsTable $table = null;
@@ -86,6 +88,11 @@ class RedirectsService extends Component
      */
     public function resolve(string $url, Site $site): ?array
     {
+        return $this->match($url, $site, $this->all());
+    }
+
+    private function match(string $url, Site $site, array $rules): ?array
+    {
         $parts = parse_url($url);
 
         if (!isset($parts['scheme'], $parts['host'])) {
@@ -96,7 +103,7 @@ class RedirectsService extends Component
         $path = trim(rawurldecode($parts['path'] ?? ''), '/');
         $fullUrl = $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . rtrim('/' . $path, '/') . $query;
 
-        foreach ($this->all() as $redirect) {
+        foreach ($rules as $redirect) {
             if ($redirect['siteId'] !== null && $redirect['siteId'] !== $site->id) {
                 continue;
             }
@@ -113,6 +120,106 @@ class RedirectsService extends Component
         }
 
         return null;
+    }
+
+    public function trace(string $url, Site $site): array
+    {
+        $rules = $this->all();
+        $current = $url;
+        $seen = [$this->traceKey($url) => true];
+        $steps = [];
+        $stop = 'complete';
+        $origin = parse_url($url, PHP_URL_HOST);
+
+        for ($hop = 0; $hop < self::MAX_TRACE_HOPS; $hop++) {
+            $match = $this->match($current, $site, $rules);
+            if ($match === null) {
+                break;
+            }
+
+            $steps[] = ['from' => $current, ...$match];
+            $current = $match['to'];
+            if (strcasecmp((string)parse_url($current, PHP_URL_HOST), (string)$origin) !== 0
+                || parse_url($current, PHP_URL_PORT) !== parse_url($url, PHP_URL_PORT)) {
+                $stop = 'external';
+                break;
+            }
+
+            $key = $this->traceKey($current);
+            if (isset($seen[$key])) {
+                $stop = 'loop';
+                break;
+            }
+
+            $seen[$key] = true;
+            if ($hop === self::MAX_TRACE_HOPS - 1 && $this->match($current, $site, $rules) !== null) {
+                $stop = 'limit';
+            }
+        }
+
+        return ['steps' => $steps, 'stop' => $stop, 'destination' => $current];
+    }
+
+    private function traceKey(string $url): string
+    {
+        $parts = parse_url($url) ?: [];
+        return strtolower(($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? ''))
+            . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . '/' . trim($parts['path'] ?? '', '/')
+            . (isset($parts['query']) ? '?' . $parts['query'] : '');
+    }
+
+    public function precedenceWarnings(int $id): array
+    {
+        $rules = $this->all();
+        foreach ($rules as $index => $rule) {
+            if ($rule['id'] !== $id) {
+                continue;
+            }
+
+            // A regular expression has no single source URL to probe.
+            if (RedirectMatcher::isRegex($rule['sourceUri'])) {
+                return [];
+            }
+
+            $earlierRules = array_slice($rules, 0, $index);
+            $warnings = [];
+            foreach (Sites::enabled() as $site) {
+                if ($rule['siteId'] !== null && $rule['siteId'] !== $site->id) {
+                    continue;
+                }
+
+                $url = $this->urlForSite($rule['sourceUri'], $site);
+                if ($this->match($url, $site, [$rule]) === null) {
+                    $base = parse_url($site->getBaseUrl() ?? '');
+                    if (!isset($base['scheme'], $base['host'])) {
+                        continue;
+                    }
+
+                    $origin = $base['scheme'] . '://' . $base['host'] . (isset($base['port']) ? ':' . $base['port'] : '');
+                    $url = $origin . '/' . ltrim($rule['sourceUri'], '/');
+                    if ($this->match($url, $site, [$rule]) === null) {
+                        continue;
+                    }
+                }
+
+                $match = $this->match($url, $site, $earlierRules);
+                if ($match !== null) {
+                    $warnings[] = ['site' => $site->name, 'id' => $match['id']];
+                }
+            }
+
+            return $warnings;
+        }
+
+        return [];
+    }
+
+    public function urlForSite(string $source, Site $site): string
+    {
+        return str_contains($source, '://')
+            ? $source
+            : rtrim($site->getBaseUrl() ?? 'https://example.com', '/') . '/' . ltrim($source, '/');
     }
 
     public function recordHit(int $id): void
@@ -132,6 +239,45 @@ class RedirectsService extends Component
      */
     public function save(array $data, ?int $id = null, string $origin = self::SOURCE_MANUAL, bool $purge = true): int
     {
+        $rule = $this->normalizeRule($data);
+
+        if (!$this->table()->isAvailable()) {
+            throw new \RuntimeException('The redirects table could not be created.');
+        }
+
+        $db = Craft::$app->getDb();
+        $now = SettingsTable::now();
+        $row = $rule + ['dateUpdated' => $now];
+
+        if ($id !== null) {
+            $db->createCommand()->update('{{%toolkit_redirects}}', $row, ['id' => $id])->execute();
+        } else {
+            $id = $this->insertRule($rule, $origin, $this->nextSortOrder(), $now);
+        }
+
+        if ($purge) {
+            $this->purgeFrontend();
+        }
+
+        return $id;
+    }
+
+    private function insertRule(array $rule, string $origin, int $order, string $timestamp): int
+    {
+        $db = Craft::$app->getDb();
+        $db->createCommand()->insert('{{%toolkit_redirects}}', $rule + [
+            'sortOrder' => $order,
+            'origin' => $origin,
+            'dateCreated' => $timestamp,
+            'dateUpdated' => $timestamp,
+            'uid' => \craft\helpers\StringHelper::UUID(),
+        ])->execute();
+
+        return (int)$db->getLastInsertID();
+    }
+
+    private function normalizeRule(array $data): array
+    {
         $source = trim((string)($data['sourceUri'] ?? ''));
         $destination = trim((string)($data['destination'] ?? ''));
         $statusCode = (int)($data['statusCode'] ?? 301);
@@ -149,31 +295,7 @@ class RedirectsService extends Component
             throw new \InvalidArgumentException('Unknown site.');
         }
 
-        if (!$this->table()->isAvailable()) {
-            throw new \RuntimeException('The redirects table could not be created.');
-        }
-
-        $db = Craft::$app->getDb();
-        $now = SettingsTable::now();
-        $row = ['siteId' => $siteId, 'sourceUri' => $source, 'destination' => $destination, 'statusCode' => $statusCode, 'dateUpdated' => $now];
-
-        if ($id !== null) {
-            $db->createCommand()->update('{{%toolkit_redirects}}', $row, ['id' => $id])->execute();
-        } else {
-            $db->createCommand()->insert('{{%toolkit_redirects}}', $row + [
-                'sortOrder' => $this->nextSortOrder(),
-                'origin' => $origin,
-                'dateCreated' => $now,
-                'uid' => \craft\helpers\StringHelper::UUID(),
-            ])->execute();
-            $id = (int)$db->getLastInsertID();
-        }
-
-        if ($purge) {
-            $this->purgeFrontend();
-        }
-
-        return $id;
+        return ['siteId' => $siteId, 'sourceUri' => $source, 'destination' => $destination, 'statusCode' => $statusCode];
     }
 
     /**
@@ -198,70 +320,167 @@ class RedirectsService extends Component
      */
     public function reorder(array $ids): void
     {
-        $db = Craft::$app->getDb();
+        $submitted = array_values(array_map('intval', $ids));
+        $sorted = $submitted;
+        sort($sorted, SORT_NUMERIC);
 
-        foreach (array_values($ids) as $position => $id) {
-            $db->createCommand()->update('{{%toolkit_redirects}}', ['sortOrder' => $position + 1], ['id' => (int)$id], [], false)->execute();
-        }
+        $db = Craft::$app->getDb();
+        $db->transaction(function() use ($db, $submitted, $sorted): void {
+            $current = array_column($this->all(), 'id');
+            sort($current, SORT_NUMERIC);
+
+            if ($current !== $sorted) {
+                throw new \InvalidArgumentException('The redirect list has changed. Reload the page before reordering.');
+            }
+
+            foreach ($submitted as $position => $id) {
+                $db->createCommand()->update('{{%toolkit_redirects}}', ['sortOrder' => $position + 1], ['id' => $id], [], false)->execute();
+            }
+        });
 
         $this->purgeFrontend();
     }
 
-    /**
-     * Rows of a CSV (source, destination, status code, site handle), the
-     * header row optional; returns how many were added and skipped.
-     *
-     * @return array{added: int, skipped: int}
-     */
-    public function importCsv(string $csv): array
+    public function previewCsv(string $csv): array
     {
-        $added = 0;
-        $skipped = 0;
-        $existing = $this->keys();
-        $sites = Craft::$app->getSites();
+        [$rows, $rules] = $this->planCsv($csv);
 
-        foreach (preg_split('/\R/', trim($csv)) ?: [] as $index => $line) {
-            $cells = str_getcsv($line, str_contains($line, ';') && !str_contains($line, ',') ? ';' : ',');
-            $source = trim($cells[0] ?? '');
+        return [
+            'rows' => $rows,
+            'added' => count($rules),
+            'skipped' => count($rows) - count($rules),
+            'review' => hash('sha256', serialize([$rows, $rules])),
+        ];
+    }
 
-            if ($source === '' || ($index === 0 && in_array(strtolower($source), ['source', 'from', 'uri', 'old url'], true))) {
-                continue;
-            }
-
-            $handle = trim($cells[3] ?? '');
-            $site = $handle !== '' ? $sites->getSiteByHandle($handle) : null;
-            $siteId = $site?->id;
-
-            if (($handle !== '' && $site === null) || isset($existing[$this->key($siteId, $source)])) {
-                $skipped++;
-                continue;
-            }
-
-            try {
-                $this->save([
-                    'sourceUri' => $source,
-                    'destination' => $cells[1] ?? '',
-                    'statusCode' => trim($cells[2] ?? '') !== '' ? $cells[2] : 301,
-                    'siteId' => $siteId,
-                ], null, self::SOURCE_IMPORT, false);
-                $existing[$this->key($siteId, $source)] = true;
-                $added++;
-            } catch (\InvalidArgumentException) {
-                $skipped++;
-            }
+    /** The review is rebuilt against the stored rules before committing the import. */
+    public function importCsv(string $csv, ?string $review = null): array
+    {
+        if (!$this->table()->isAvailable()) {
+            throw new \RuntimeException('The redirects table could not be created.');
         }
 
-        if ($added > 0) {
+        $mutex = Craft::$app->getMutex();
+        $lock = 'toolkit-redirect-csv-import';
+        if (!$mutex->acquire($lock, 10)) {
+            throw new \InvalidArgumentException('A redirect import is already in progress.');
+        }
+
+        try {
+            $result = Craft::$app->getDb()->transaction(function() use ($csv, $review): array {
+                [$rows, $rules] = $this->planCsv($csv);
+                if ($review !== null && !hash_equals(hash('sha256', serialize([$rows, $rules])), $review)) {
+                    throw new \InvalidArgumentException('The import preview changed. Review the CSV again.');
+                }
+
+                if ($rules !== []) {
+                    $order = $this->nextSortOrder();
+                    $timestamp = SettingsTable::now();
+                    foreach ($rules as $rule) {
+                        $this->insertRule($rule, self::SOURCE_IMPORT, $order++, $timestamp);
+                    }
+                }
+
+                return ['added' => count($rules), 'skipped' => count($rows) - count($rules)];
+            });
+        } finally {
+            $mutex->release($lock);
+        }
+
+        if ($result['added'] > 0) {
             $this->purgeFrontend();
         }
 
-        return ['added' => $added, 'skipped' => $skipped];
+        return $result;
+    }
+
+    private function planCsv(string $csv): array
+    {
+        if (strlen($csv) > 1024 * 1024) {
+            throw new \InvalidArgumentException('The CSV must be 1 MB or smaller.');
+        }
+
+        $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? $csv;
+        $existing = $this->keys();
+        $sites = Craft::$app->getSites();
+        $rows = [];
+        $rules = [];
+        $first = true;
+        $separator = null;
+
+        foreach (preg_split('/\R/', $csv) ?: [] as $index => $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+
+            if (count($rows) >= 2000) {
+                throw new \InvalidArgumentException('The CSV can contain up to 2,000 rules.');
+            }
+
+            if ($separator === null) {
+                $comma = str_getcsv($line, ',', escape: '\\');
+                $semicolon = str_getcsv($line, ';', escape: '\\');
+                if (max(count($comma), count($semicolon)) > 1) {
+                    $separator = count($semicolon) > count($comma) ? ';' : ',';
+                }
+            }
+
+            $cells = str_getcsv($line, $separator ?? ',', escape: '\\');
+            $source = trim($cells[0] ?? '');
+            if ($first && in_array(strtolower($source), ['source', 'from', 'uri', 'old url'], true)) {
+                $first = false;
+                continue;
+            }
+            $first = false;
+
+            $destination = trim($cells[1] ?? '');
+            $status = trim($cells[2] ?? '');
+            $handle = trim($cells[3] ?? '');
+            $site = $handle !== '' ? $sites->getSiteByHandle($handle) : null;
+            $reason = null;
+
+            try {
+                if ($handle !== '' && $site === null) {
+                    throw new \InvalidArgumentException("Unknown site: $handle.");
+                }
+                if ($status !== '' && !in_array($status, ['301', '302', '307', '308'], true)) {
+                    throw new \InvalidArgumentException('Invalid HTTP status code.');
+                }
+
+                $rule = $this->normalizeRule([
+                    'sourceUri' => $source,
+                    'destination' => $destination,
+                    'statusCode' => $status === '' ? 301 : (int)$status,
+                    'siteId' => $site?->id,
+                ]);
+                $key = $this->key($site?->id, $source);
+                if (isset($existing[$key])) {
+                    throw new \InvalidArgumentException('This source and site already have a rule.');
+                }
+
+                $rules[] = $rule;
+                $existing[$key] = true;
+            } catch (\InvalidArgumentException $error) {
+                $reason = $error->getMessage();
+            }
+
+            $rows[] = [
+                'line' => $index + 1,
+                'source' => $source,
+                'destination' => $destination,
+                'status' => $status === '' ? '301' : $status,
+                'site' => $handle,
+                'reason' => $reason,
+            ];
+        }
+
+        return [$rows, $rules];
     }
 
     public function exportCsv(): string
     {
         $out = fopen('php://temp', 'r+');
-        fputcsv($out, ['source', 'destination', 'status', 'site', 'hits', 'last hit']);
+        fputcsv($out, ['source', 'destination', 'status', 'site', 'hits', 'last hit'], escape: '\\');
 
         foreach ($this->all() as $redirect) {
             fputcsv($out, [
@@ -271,7 +490,7 @@ class RedirectsService extends Component
                 $redirect['siteId'] !== null ? Craft::$app->getSites()->getSiteById($redirect['siteId'])?->handle : '',
                 $redirect['hits'],
                 $redirect['lastHit'] ?? '',
-            ]);
+            ], escape: '\\');
         }
 
         rewind($out);

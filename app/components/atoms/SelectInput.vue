@@ -10,6 +10,7 @@ interface SelectInputProps {
   options: SelectOption[]
   small?: boolean
   fullwidth?: boolean
+  disabled?: boolean
 }
 
 defineProps<SelectInputProps>()
@@ -19,7 +20,7 @@ const value = defineModel<string | number | null>()
 
 <template>
   <div class="select" :class="{ small, fullwidth }">
-    <select :id v-model="value" :name :class="{ fullwidth }">
+    <select :id v-model="value" :name :disabled :class="{ fullwidth }">
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

@@ -20,6 +20,7 @@ use rondodevs\toolkit\cp\screens\SiteConfigScreen;
 use rondodevs\toolkit\cp\screens\StaticLabelsScreen;
 use rondodevs\toolkit\cp\screens\StreamingVideoScreen;
 use rondodevs\toolkit\cp\screens\UnusedAssetsScreen;
+use rondodevs\toolkit\support\Compat;
 
 /**
  * The plugin's CP sections (id, label, route, screen, icon, description): the CP nav's subnav,
@@ -29,10 +30,18 @@ use rondodevs\toolkit\cp\screens\UnusedAssetsScreen;
 class ToolkitSections
 {
     /**
-     * Nav items holding several sections as tabs, in the order of their first section.
+     * Sidebar tools with permissions separate from the administrator-only Toolkit.
      */
+    public const EDITOR_PERMISSIONS = [
+        'redirects' => 'toolkit:manageRedirects',
+        'static-labels' => 'toolkit:manageStaticLabels',
+        'org-schema' => 'toolkit:manageOrgSchema',
+    ];
+
+    /** Nav items holding several sections as tabs. */
     public const GROUPS = [
         'assets' => ['label' => 'Assets', 'icon' => 'image'],
+        'blocks' => ['label' => 'Blocks', 'icon' => 'cubes'],
         'more' => ['label' => 'Advanced', 'icon' => 'broom'],
     ];
 
@@ -76,7 +85,7 @@ class ToolkitSections
             ],
             'static-labels' => [
                 'label' => 'Static Labels',
-                'route' => 'toolkit/static-labels',
+                'route' => 'toolkit-static-labels',
                 'screen' => StaticLabelsScreen::class,
                 'icon' => 'tags',
                 'description' => 'CP-editable label overrides per site, exposed via GraphQL.',
@@ -90,6 +99,7 @@ class ToolkitSections
                 'description' => 'Enable and configure automatic average-color calculation on image assets, per volume.',
             ],
             'block-presets' => [
+                'group' => 'blocks',
                 'label' => 'Block Presets',
                 'route' => 'toolkit/block-presets',
                 'screen' => BlockPresetsScreen::class,
@@ -97,6 +107,7 @@ class ToolkitSections
                 'description' => 'Ready-made blocks editors add to a Matrix field in one click, from an "Add preset" button next to "New block".',
             ],
             'block-preview' => [
+                'group' => 'blocks',
                 'label' => 'Block Preview',
                 'route' => 'toolkit/block-preview',
                 'screen' => BlockPreviewScreen::class,
@@ -105,14 +116,14 @@ class ToolkitSections
             ],
             'redirects' => [
                 'label' => 'Redirects',
-                'route' => 'toolkit/redirects',
+                'route' => 'toolkit-redirects',
                 'screen' => RedirectsScreen::class,
                 'icon' => 'signs-post',
-                'description' => 'URL redirects the frontend applies before rendering, automatic ones when an entry moves, imported from Ether SEO.',
+                'description' => 'Manage the URL redirects the frontend applies before rendering.',
             ],
             'org-schema' => [
                 'label' => 'Org Schema',
-                'route' => 'toolkit/org-schema',
+                'route' => 'toolkit-org-schema',
                 'screen' => OrgSchemaScreen::class,
                 'icon' => 'sitemap',
                 'description' => 'schema.org / Nuxt SEO structured data defaults, plus a field type for per-entry schema pieces.',
@@ -140,17 +151,17 @@ class ToolkitSections
                 'icon' => 'trash',
                 'description' => 'Finds the assets of a volume that no content uses, and moves them to the trash.',
             ],
-            'advanced' => [
+            ...(Compat::isCraft6() ? ['advanced' => [
                 'group' => 'more',
                 'label' => 'Purge caches',
                 'route' => 'toolkit/advanced',
                 'screen' => AdvancedScreen::class,
                 'icon' => 'broom',
                 'description' => 'Emergency purge of every cache layer: Craft, the KV cache and Cloudflare.',
-            ],
+            ]] : []),
             'redirect' => [
                 'group' => 'more',
-                'label' => 'Root redirect',
+                'label' => 'Redirect settings',
                 'route' => 'toolkit/redirect',
                 'screen' => RedirectScreen::class,
                 'icon' => 'route',
@@ -168,7 +179,7 @@ class ToolkitSections
     {
         $items = [];
 
-        foreach (self::all() as $id => $section) {
+        foreach (array_diff_key(self::all(), self::EDITOR_PERMISSIONS) as $id => $section) {
             $group = $section['group'] ?? null;
 
             if ($group === null) {
@@ -215,7 +226,10 @@ class ToolkitSections
 
     public static function url(string $id): string
     {
-        $route = self::all()[$id]['route'] ?? 'toolkit';
+        $route = match (true) {
+            $id === 'advanced' && !Compat::isCraft6() => 'utilities/clear-caches',
+            default => self::all()[$id]['route'] ?? 'toolkit',
+        };
         return UrlHelper::cpUrl($route);
     }
 

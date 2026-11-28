@@ -2,10 +2,52 @@
 
 ## 1.10.0
 
-- Block presets (Toolkit → Block Presets): ready-made blocks editors add to a Matrix field in one click. An “Add preset” button next to the field's “New block” opens a modal with the presets by group, a search, and each preset's screenshot (or its block types without one); choosing one adds its blocks, nested ones included, at the end of the field. The screen chooses the Matrix fields (the page builder, `blocks`, by default) and sets up the “Block presets” section, whose entries are the presets: title, group, screenshot and the same Matrix field as the pages, built with Craft's own editor. Inserting is Craft's own paste, so the blocks are duplicated into the draft as when copying them from another entry; the editor's clipboard is left as it was. Editors see the presets they can view. Works on Matrix fields in inline and cards mode (“Also on fields shown as cards”), and on several fields at once: each preset shows up only in the fields it has blocks in. Screenshots are uploaded by hand for now. Needs Craft 5.7+.
+- The Toolkit screens share one look: every on/off setting has its switch next to its label, notices and states (dev mode, the frontend connection, Streaming Video) are colored callouts that say their tone in words too, sections have real headings, and statuses show a colored dot. No more doubled rules between a collapsible section and the Save button. Screen readers get tabs tied to their panels, named search fields and switches, and status changes read out.
+- Toolkit settings use consistent action bars. Unused Assets keeps selection actions above the results, and Redirects moves deletion into the edit dialog.
+
+- The entry redirect notice uses Craft’s sidebar warning panel. Toolkit badges, selectable tags and keyboard focus have distinct styling.
+- Redirect actions stay visible in narrow layouts and Frontend switches use compact rows with accessible descriptions.
+
+- The redirect tester shows the chain and flags cycles. Saving a literal source reports earlier rules that take priority.
+- CSV import shows an itemized review before applying changes. Static Labels shows pending translations by site.
+
+- Published entries show an outgoing redirect notice in the editor sidebar when their URL matches a rule for the current site. Users with redirect permissions can open the matching rule.
+
+- Redirects, Static Labels, the Cache Explorer, SEO lists, the preset picker, and Unused Assets display long results in pages.
+
+- Static Labels uses a compact list with a focused add and edit dialog. Toolkit dialogs keep keyboard focus inside and return it to the control that opened them.
+- Editor screens use the full content area. Health groups checks into readable rows and keeps its refresh action above the results.
+
+- Redirects reports errors in the URL tester and checks that the rule list is current before reordering.
+- Static Labels checks for duplicate keys, renames shared keys across sites and asks before removing translations.
+- Unused Assets scans across sites on demand and leaves results unselected for review. Changing volume clears the previous list.
+- Average Color recalculates when an image file is replaced. Frontend shows which cache switches depend on the data cache.
+
+- Org Schema saves only edited sites, including when a draft is copied from another site.
+
+- The legacy Org Schema field is hidden from new field choices. The existing merge can be rerun to move remaining entry data into SEO structured data.
+
+- Org Schema offers the published Organization, Person, and Place types from the bundled Schema.org vocabulary, with validated additional properties. Preview and GraphQL use the same node builder.
+
+- Org Schema names identity types in plain language, supports all-day hours, and shows which location needs attention before saving incomplete hours. Existing ProfessionalService identities can still be edited.
+
+- Redirects and Static Labels have compact list toolbars and first-use actions. The redirect tester opens in a modal.
+
+- Static Labels has a responsive editor, clearer plural fields and a search reset. Toolkit navigation uses the same tab styling across sections.
+- On Craft 5, administrators can purge all cache layers from Utilities → Caches. The old Toolkit link forwards to the utility. Org Schema uses shorter instructions for editors.
+
+- Redirects pairs each source with its destination, labels the reorder buttons, and groups testing and rule help in collapsible sections. Old redirects no longer show a legacy source badge.
+
+- Redirects, Static Labels and Org Schema have separate Craft sidebar entries and individually assignable permissions. Toolkit remains administrator-only. Automatic redirect settings are under Redirects and require administrator access. Existing CP links still work.
+- Live Preview checks the iframe origin before accepting messages or sending draft tokens. Streaming video checks access to custom poster images on save.
+- Redirect counters require a private `TOOLKIT_REDIRECT_HIT_TOKEN` on Craft and a compatible frontend. Unsigned cache clients require an explicitly configured `CACHE_API_TOKEN`. Redirect resolution continues without counters.
+- Serialized settings writes prevent concurrent inserts from creating duplicate settings. Legacy JSON files are replaced atomically.
+
+- Toolkit navigation switches views without reloading the control panel. Direct links and browser Back and Forward still work. Block Presets and Block Preview share the new Blocks section.
+- Block presets (Toolkit → Blocks → Block Presets): ready-made blocks editors add to a Matrix field in one click. An “Add preset” button next to the field's “New block” opens a modal with the presets by group, a search, and each preset's screenshot (or its block types without one); choosing one adds its blocks, nested ones included, at the end of the field. The screen chooses the Matrix fields (the page builder, `blocks`, by default) and sets up the “Block presets” section, whose entries are the presets: title, group, screenshot and the same Matrix field as the pages, built with Craft's own editor. Inserting is Craft's own paste, so the blocks are duplicated into the draft as when copying them from another entry; the editor's clipboard is left as it was. Editors see the presets they can view. Works on Matrix fields in inline and cards mode (“Also on fields shown as cards”), and on several fields at once: each preset shows up only in the fields it has blocks in. Screenshots are uploaded by hand for now. Needs Craft 5.7+.
 - Live Preview keeps the page on the entry's first change: Craft reloaded the frontend's iframe when the change created the draft; the Toolkit now sends the draft's token to the page (`@studio-fes/layer-craft` 3.2), which refetches its data in place. Frontends on an older layer keep Craft's reload.
 - Fixed: on Craft 5, the handlers registered on the Craft 5 / 6 aliases never ran since the Craft 6 compatibility work (not in a release): the frontend wasn't purged when an asset was saved or deleted, average colors and streaming video weren't processed on save, and email links had no Subject and Body. Class-level events now go through `Compat::eventClass()`.
-- Clickable blocks in Live Preview: clicking a block in the frontend's Live Preview opens it in the editor on the left, with the blocks around it expanded, its tab selected, scrolled into view, highlighted and its first field focused. Works for nested blocks (a grid's columns and the blocks in them) and for blocks a draft has already changed. The frontend marks its blocks with `v-craft-block` (`@studio-fes/layer-craft` 3.2). On a field in cards mode the card opens in its slideout, and a block nested in it is found and focused there. Toolkit → Block Preview switches it off (the frontend then shows no outlines), and chooses whether the first field gets the focus, whether the block is highlighted, and what a click on a card does. Messages are only accepted from the Live Preview iframe.
+- Clickable blocks in Live Preview: clicking a block in the frontend's Live Preview opens it in the editor on the left, with the blocks around it expanded, its tab selected, scrolled into view, highlighted and its first field focused. Works for nested blocks (a grid's columns and the blocks in them) and for blocks a draft has already changed. The frontend marks its blocks with `v-craft-block` (`@studio-fes/layer-craft` 3.2). On a field in cards mode the card opens in its slideout, and a block nested in it is found and focused there. Toolkit → Blocks → Block Preview switches it off (the frontend then shows no outlines), and chooses whether the first field gets the focus, whether the block is highlighted, and what a click on a card does. Messages are only accepted from the Live Preview iframe.
 
 ## 1.9.1
 

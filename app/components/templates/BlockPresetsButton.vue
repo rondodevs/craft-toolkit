@@ -37,6 +37,7 @@ const inserting = ref<number | null>(null)
 
 async function show() {
   open.value = true
+  page.value = 1
   loading.value = true
   error.value = ''
 
@@ -50,15 +51,21 @@ async function show() {
     error.value = result.message
 }
 
-const groups = computed(() => {
+const matching = computed(() => {
   const query = search.value.trim().toLowerCase()
-  const matching = presets.value.filter(preset => !query
+  return presets.value.filter(preset => !query
     || preset.title.toLowerCase().includes(query)
     || preset.group.toLowerCase().includes(query)
     || preset.blockTypes.some(type => type.toLowerCase().includes(query)))
+})
+const { page, total, pageItems, pageSize } = useListPagination(matching, 12)
+watch(search, () => {
+  page.value = 1
+})
 
+const groups = computed(() => {
   const byGroup = new Map<string, BlockPreset[]>()
-  for (const preset of matching)
+  for (const preset of pageItems.value)
     byGroup.set(preset.group, [...(byGroup.get(preset.group) ?? []), preset])
 
   return [...byGroup].map(([name, items]) => ({ name: name || 'Other presets', items }))
@@ -100,7 +107,7 @@ async function choose(preset: BlockPreset) {
 
   <Modal v-model="open" :title="`Add a preset to ${fieldName}`">
     <div class=":uno: mb-4">
-      <TextInput v-model="search" type="search" placeholder="Search presets…" />
+      <TextInput v-model="search" type="search" placeholder="Search presets…" aria-label="Search presets" data-modal-focus />
     </div>
 
     <p v-if="loading" class="light">
@@ -116,7 +123,7 @@ async function choose(preset: BlockPreset) {
       No presets match “{{ search }}”.
     </p>
 
-    <section v-for="group in groups" :key="group.name" class=":uno: mb-6">
+    <section v-for="group in loading || error ? [] : groups" :key="group.name" class=":uno: mb-6">
       <h4 class=":uno: text-gray-550 mb-2 mt-0">
         {{ group.name }}
       </h4>
@@ -143,5 +150,6 @@ async function choose(preset: BlockPreset) {
         </button>
       </div>
     </section>
+    <ListPagination v-if="!loading && !error" v-model="page" :total :page-size="pageSize" label="Preset pages" />
   </Modal>
 </template>

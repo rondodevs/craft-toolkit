@@ -228,8 +228,10 @@ export function initBlockPreview() {
   }
 
   // The page outlines and selects blocks only when the Toolkit takes the clicks
-  onPreviewMessage('preview:ready', (_message, _preview, page) => {
-    postToPage(page, 'preview:config', { selectable: settings().enabled })
+  onPreviewMessage('preview:ready', (_message, preview, page) => {
+    const targetUrl = preview._activeTarget?.()?.url
+    if (targetUrl)
+      postToPage(page, targetUrl, 'preview:config', { selectable: settings().enabled })
   })
 
   onPreviewMessage('block:select', (message, preview) => {

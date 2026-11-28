@@ -8,14 +8,14 @@ interface KvCacheNodeProps {
 
 const props = defineProps<KvCacheNodeProps>()
 
-const MAX_ITEMS = 500
-
 // `{ total, rows }` alone is shown as its list
 const unwrapped = computed<Json>(() => {
   const counted = countedList(props.value)
 
   return counted && isObject(props.value) && Object.keys(props.value).length === 2 ? props.value[counted.key]! : props.value
 })
+
+const scalarPages = useListPagination(() => Array.isArray(unwrapped.value) ? unwrapped.value : [])
 
 const kind = computed(() => {
   const value = unwrapped.value
@@ -47,10 +47,8 @@ const sections = computed(() => {
   </Note>
   <KvCacheTable v-else-if="kind === 'table'" :items="unwrapped as Json[]" />
   <div v-else-if="kind === 'list'">
-    {{ (unwrapped as Json[]).slice(0, MAX_ITEMS).map(formatScalar).join(', ') || '(empty)' }}
-    <Note v-if="(unwrapped as Json[]).length > MAX_ITEMS">
-      Showing first {{ MAX_ITEMS }} of {{ (unwrapped as Json[]).length }} items.
-    </Note>
+    {{ scalarPages.pageItems.value.map(formatScalar).join(', ') }}
+    <ListPagination v-model="scalarPages.page.value" :total="scalarPages.total.value" :page-size="scalarPages.pageSize" label="Cache item pages" />
   </div>
   <dl v-else-if="kind === 'fields'" class=":uno: text-3 m-0 gap-x-3 gap-y-1 grid grid-cols-[max-content_1fr]">
     <template v-for="(item, key) in (unwrapped as Record<string, Json>)" :key>

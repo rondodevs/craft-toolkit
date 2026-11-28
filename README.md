@@ -4,16 +4,16 @@ Internal Craft CMS plugin bundling a set of control panel utilities:
 
 - **Site Config** — CP-editable overrides for site name/URL on top of env defaults, exposed via GraphQL.
 - **KV Cache** — settings and controls to purge an external edge/KV cache (tags or full flush) when entries/assets change.
-- **Static Labels** — CP-editable label overrides per site, exposed via GraphQL.
+- **Static Labels** — CP-editable translations for shared keys, exposed via GraphQL. Renaming a shared key updates its translations. Removing it requires confirmation. A site’s **Needs translation** filter includes empty text and newly copied labels awaiting review. For plural labels it checks the one and many forms.
 - **Average Color** — enable/disable and per-volume control for automatic average-color calculation on image assets (and videos, from their Streaming Video poster), with a check of which volumes already have an `averageColor` field in their field layout. The `media` volume is selected by default when present.
 - **Org Schema** — CP panel with per-site defaults for the schema.org identity (Organization, LocalBusiness, MedicalClinic/MedicalBusiness, Person, ...: name, logo, one or more addresses, `sameAs` social profiles, contact info), exposed via GraphQL for Nuxt SEO's [default schema.org identity](https://nuxtseo.com/docs/schema-org/guides/default-schema-org). The pieces of each entry (Article, Product, Event, MedicalClinic, FAQPage, ...) are in the SEO field's "Structured data".
 - **SEO** — an SEO field type (title, description, social title/description/image, robots, canonical, AI summary, "exclude from AI" and schema.org structured data) that fills whatever the editor leaves empty from rules: an ordered list of fields to read the title, description and image from, then a Twig template. One global field; the rules can differ per entry type (in the field layout). Replaces Ether SEO, with a one-step migration that keeps the existing GraphQL queries working.
 - **Redirects** — URL redirects for headless frontends, matched like Ether SEO's (paths, patterns, full URLs), with hits, CSV import/export and a URL tester; automatic ones when an entry's URI changes; Ether's imported when it's uninstalled. `@studio-fes/nuxt-craft-toolkit` applies them before rendering.
-- **Unused Assets** — lists the assets of a volume (`media` by default) that no content uses and moves the ticked ones to the trash, restorable from there. Relations (drafts, revisions and trashed entries included), `{asset:ID}` reference tags in rich text and Link fields, user photos, the Org Schema logo and Streaming Video posters count as uses; uploads younger than 24 hours are left alone.
+- **Unused Assets** — scans a volume (`media` by default) across sites on request. Review the results and select files to move to the trash, where they can be restored. Relations (drafts, revisions and trashed entries included), `{asset:ID}` reference tags in rich text and Link fields, user photos, the Org Schema logo and Streaming Video posters count as uses; uploads younger than 24 hours are left alone.
 - **Streaming Video** — encodes every video to a progressive MP4 and, when switched on in its Streaming block, to HLS (adaptive streaming, up to 4K) in the queue, with a poster frame picker, and adds `hlsPlaylistUrl`, `mp4ProgressiveUrl` and `videoPoster` to assets in GraphQL. Off unless `CRAFT_STREAMING_VIDEO=true`, the same variable that installs FFmpeg in the craft-php worker. CP screen with status, qualities, a costs guide and help for Nuxt.
 - **Email links** — Subject and Body, in a modal, on Craft's Link fields when the link is an email, so `url` is the full `mailto:` link. Saved in the field's URL suffix when it has "URL Suffix" under "Advanced fields", in the link's value otherwise (which counts toward the field's Max Length).
-- **Block presets** — ready-made blocks editors add to a Matrix field in one click: an “Add preset” button next to “New block” opens a modal with the presets by group, with a search and their screenshots. A preset is an entry of the “Block presets” section the Toolkit creates (Toolkit → Block Presets), with the same Matrix field as the pages, so it's built with Craft's own editor, nested blocks included; inserting it is Craft's own paste into the draft. Screenshots are uploaded by hand for now. Inline and cards-mode Matrix fields, several fields at once (each preset shows up in the fields it has blocks in).
-- **Clickable blocks in Live Preview** — click a block in the frontend's Live Preview and it opens in the editor on the left: the blocks around it expanded, its tab selected, scrolled to, highlighted, its first field focused. Nested blocks too, and blocks a draft has changed; on a cards-mode field the card opens in its slideout, with the nested block found there. Options in Toolkit → Block Preview. Needs `@studio-fes/layer-craft` with `v-craft-block` on the blocks.
+- **Block presets** — ready-made blocks editors add to a Matrix field in one click: an “Add preset” button next to “New block” opens a modal with the presets by group, with a search and their screenshots. A preset is an entry of the “Block presets” section the Toolkit creates (Toolkit → Blocks → Block Presets), with the same Matrix field as the pages, so it's built with Craft's own editor, nested blocks included; inserting it is Craft's own paste into the draft. Screenshots are uploaded by hand for now. Inline and cards-mode Matrix fields, several fields at once (each preset shows up in the fields it has blocks in).
+- **Clickable blocks in Live Preview** — click a block in the frontend's Live Preview and it opens in the editor on the left: the blocks around it expanded, its tab selected, scrolled to, highlighted, its first field focused. Nested blocks too, and blocks a draft has changed; on a cards-mode field the card opens in its slideout, with the nested block found there. Options in Toolkit → Blocks → Block Preview. Needs `@studio-fes/layer-craft` with `v-craft-block` on the blocks.
 - Misc handlers: a CP alert when the default GraphQL route is missing, and a site-request redirect controller.
 
 ## Requirements
@@ -232,7 +232,7 @@ A rule for the host is never duplicated. When the zone has none, **Create Cache 
 - The purge runs as a queue job, always after the Nuxt one: purging Cloudflare first would let it refetch a still-stale page (with the frontend's page cache on, the stale HTML itself). Purges are buffered for 60 seconds, so a burst of saves becomes one request. A frontend on `@studio-fes/layer-craft` 1.2 (nuxt-multi-cache 5, `cacheTagInvalidationDelay: 0`) has applied its purge when the request returns, so Cloudflare follows with no further wait; with an older frontend, or one Health can't read, Craft waits 10 seconds after the last purge (or the frontend's delay plus 5 seconds when longer). The delay comes from the frontend's `/__toolkit/health`, read at most every 10 minutes.
 - The frontend must send `Cache-Tag` comma-separated (Cloudflare does not allow spaces in tags), as `@studio-fes/layer-craft` does.
 - A failing Cloudflare purge never fails the Nuxt purge; the job is retried by the queue and the edge cache still expires on its own `max-age`.
-- Emergency purges run right away, even with automatic invalidation or Cloudflare purging switched off. The **Advanced** screen has *Purge all caches* (Craft's caches, then KV, then the whole zone: purged first, Cloudflare would refetch pages built from stale data) and one button per layer; the Cloudflare screen also has *Purge Cloudflare cache* for the zone alone.
+- Emergency purges run right away, even with automatic invalidation or Cloudflare purging switched off. **Utilities → Caches** has *Purge all caches* on Craft 5 (**Toolkit → Advanced** on Craft 6) (Craft's caches, then KV, then the whole zone: purged first, Cloudflare would refetch pages built from stale data) and checkboxes for clearing selected layers; the Cloudflare screen also has *Purge Cloudflare cache* for the zone alone.
 
 ## Redirects
 
@@ -240,9 +240,12 @@ Craft is headless and never serves the pages, so it can't redirect visitors itse
 
 - **Sources** match like Ether SEO's, in the list's order, first match wins: a path (`old-page`, slashes around it ignored, `?query` included when written); a pattern (`blog/(.*)` → `news/$1`, matched whole and case-insensitively) or a regex (`/^blog\/(\d+)$/i`); a full URL (`https://old-domain.com/page`) for frontends serving several domains.
 - **Destinations**: a path on the redirect's site (its Base URL, the frontend's in headless projects), or a full URL.
-- **Automatic redirects**: when a live entry's URI changes, its old URI redirects to the new one, redirects pointing at the old URI are updated, and a redirect from the new URI is removed. On by default; project config `toolkit.redirects.auto`.
+- **Automatic redirects**: when a live entry's URI changes, its old URI redirects to the new one, redirects pointing at the old URI are updated, and a redirect from the new URI is removed. On by default. Administrators can change this in **Redirects → Settings** (Project Config `toolkit.redirects.auto`).
 - **From Ether SEO**: its redirects are imported, in order and without duplicates, whenever Ether is uninstalled, by the migration or by the project config on another environment.
-- **CSV**: source, destination, status code (301 when empty), site handle (all sites when empty).
+- **CSV**: source, destination, status code (301 when empty), site handle (all sites when empty). Review the rows before importing. The import validates against the current rules again before saving.
+- **Test a URL** follows matching rules for the selected site up to 10 steps and reports cycles or a destination on another host. Saving a literal source shows if an earlier rule already intercepts it.
+
+The entry editor shows the matching outgoing rule for the current site’s published URL when Toolkit redirects are enabled in Craft. Users with Manage Redirects can open that rule directly.
 
 Redirects live in the database (`toolkit_redirects`), like content: each environment has its own.
 
@@ -250,22 +253,28 @@ Redirects live in the database (`toolkit_redirects`), like content: each environ
 
 Two pieces work together to feed [Nuxt SEO's schema-org module](https://nuxtseo.com/docs/schema-org/getting-started/introduction):
 
-- **Toolkit → Org Schema** (CP panel): per-site defaults for the site's schema.org
-  identity — `Organization`, `Corporation`, `NGO`, `LocalBusiness`,
-  `ProfessionalService`, `MedicalBusiness`, `MedicalClinic`,
-  `EducationalOrganization` or `Person` — following the shape expected by Nuxt
-  SEO's [default schema.org identity](https://nuxtseo.com/docs/schema-org/guides/default-schema-org)
+- **Org Schema in the Craft sidebar** (CP panel): per-site defaults for the site's schema.org
+  identity. The selector uses the published Organization, Person and Place types
+  from the bundled Schema.org vocabulary, and the form follows each type's
+  inherited properties. Use general email and telephone for the identity and add
+  purpose-specific contacts where `contactPoint` applies. Reference profiles
+  are edited separately as `sameAs` URLs. **Copy from site** replaces the selected
+  site's draft and takes effect on save. Save updates only edited sites. Use
+  **Advanced Schema.org (JSON)** for specialized properties. Preview validates the additional JSON and uses the same
+  graph as the new GraphQL `jsonLd` field. Upgrade Toolkit, then add `jsonLd` to
+  the OrgSchema query and use the updated layer-craft composable. Existing queries
+  and identity data still work.
+
+  Core fields
   (`name`, `legalName`, `url`, `logoUrl`, `description`, `email`, `telephone`,
   `sameAs`, `addresses`). `logoUrl` is picked via a native Craft asset selector
   (upload or choose an existing image) rather than typed as a raw URL, and
   resolved to its URL for output. Fields shown in the CP adjust to what each
-  type actually defines per schema.org (verified against schema.org directly):
+  type defines in Schema.org. ProfessionalService remains editable for existing records. The panel covers default identities and weekly schedules:
 
-  | Field | Shown for |
-  | --- | --- |
-  | `legalName`, `logoUrl` | `Organization`, `Corporation`, `NGO`, `LocalBusiness`, `ProfessionalService`, `MedicalBusiness`, `MedicalClinic`, `EducationalOrganization` — **not** `Person` (schema.org's `Person` has neither property) |
-  | `priceRange` | `LocalBusiness`, `ProfessionalService`, `MedicalBusiness`, `MedicalClinic` — defined directly on `LocalBusiness` |
-  | `openingHours` | the same `LocalBusiness` types, **plus** `EducationalOrganization` — `EducationalOrganization` inherits `openingHours` from `CivicStructure` (`Thing > Place > CivicStructure > EducationalOrganization`), but does *not* inherit `priceRange` from anywhere in its hierarchy |
+  The vocabulary determines whether each type supports a legal name, logo, address,
+  contact fields, price range or opening hours. ProfessionalService remains
+  editable on sites that already use it.
 
   `addresses` supports **multiple locations** — for a multi-clinic/multi-branch
   business, add one per physical location. Since `priceRange` and
@@ -273,9 +282,14 @@ Two pieces work together to feed [Nuxt SEO's schema-org module](https://nuxtseo.
   the identity as a whole), they live on **each address** rather than on the
   identity, and each location can have its own value — so two locations of
   the same `MedicalClinic` can have different hours. `openingHours` is
-  entered via a day-picker + open/close time per schedule and compiled into
-  an array of schema.org strings, e.g.
-  `["Mo-Fr 09:00-18:00", "Sa 10:00-14:00"]`. Exposed via GraphQL:
+  entered by day and time, with an all-day option. Add a separate row for each shift.
+  GraphQL returns these schedules as strings, e.g.
+  `["Mo-Fr 09:00-18:00", "Sa-Su"]`. The updated `@studio-fes/layer-craft`
+  publishes overnight shifts as `OpeningHoursSpecification`. For date-specific hours or holiday exceptions shared by the identity, use
+  `specialOpeningHoursSpecification` in **Advanced Schema.org (JSON)** where the type
+  supports it.
+
+  Exposed via GraphQL:
 
   ```graphql
   query OrgSchema($site: String!) {
@@ -333,7 +347,7 @@ layouts and deletes it. The migration runs before the project config is applied:
 the environment where you update moves the content and writes the project
 config, the others move their own content during `craft up` and get the field
 removed from the YAML. Entry types without an SEO field keep their Org Schema
-field, listed in Toolkit → SEO. Frontends querying `orgSchema { ... }` on
+field, listed in Toolkit → SEO. The legacy type is unavailable for new fields. After adding an SEO field to the remaining entry types, run `php craft toolkit/seo/merge-org-schema` where Project Config is writable. Frontends querying `orgSchema { ... }` on
 entries have to switch to `seo { schema { ... } }`.
 
 ## SEO
@@ -377,7 +391,7 @@ fragment SEO on ToolkitSeo {
 While Ether SEO is installed, the CP shows an alert pointing to **Toolkit → SEO**. "Migrate and uninstall Ether SEO" (or `php craft toolkit/seo/migrate-ether`) does both in one step, in development:
 
 1. every Ether SEO field becomes an SEO field **in place**: same ID, UID and handle, so entry content and the `seo` GraphQL field stay where they are. The field settings are taken from Ether's (title tokens → template/prefix/suffix, description template, social image, robots);
-2. Ether SEO is uninstalled. Its redirects are imported into Toolkit → Redirects first (on every environment, the project config's uninstall included); its sitemap goes, Nuxt SEO serves one.
+2. Ether SEO is uninstalled. Its redirects are imported into Redirects in the Craft sidebar first (on every environment, the project config's uninstall included); its sitemap goes, Nuxt SEO serves one.
 
 Then `composer remove ether/seo`, commit the project config and deploy: `craft up` applies the same change elsewhere.
 
@@ -442,6 +456,12 @@ Nothing to add: with `CRAFT_STREAMING_VIDEO=true`, every video's edit form, in e
 
 Only MP4/MOV, MKV/WebM and MPEG-TS are converted: other containers can make FFmpeg read local files into the public output, so they are refused and keep playing from the original. FFmpeg runs with `-protocol_whitelist file`. Encoding is CPU and disk intensive: uploads should come from trusted users only.
 
+## Control panel permissions
+
+**Toolkit** is reserved for administrators and holds advanced configuration and diagnostics, including cache, asset processing, Blocks configuration and the root redirect. **Redirects**, **Static Labels**, and **Org Schema** have separate sidebar entries. Grant their individual **Manage Redirects**, **Manage Static Labels**, or **Manage Org Schema** permissions under **Users** for the relevant group or user. Each permission covers that tool across all sites. Administrators have access to all three. Existing `toolkit/redirects`, `toolkit/static-labels`, and `toolkit/org-schema` bookmarks forward to the new pages.
+
+Redirect hit counters are optional. Configure the same private `TOOLKIT_REDIRECT_HIT_TOKEN` (at least 32 characters) on Craft and the frontend and update `@studio-fes/layer-craft` to a version that sends it. Redirects keep working without counters. Cache purges use signatures or an explicitly configured private `CACHE_API_TOKEN` for older deployments.
+
 ## CP app
 
 Every Toolkit screen, the SEO and Org Schema fields' inputs and the Streaming block are a Vue 3 app in `app/`, styled with Craft's own classes (`btn`, `field`, `lightswitch`…) and UnoCSS for the rest, built by Vite to `src/web/dist/`.
@@ -455,9 +475,10 @@ pnpm typecheck
 
 How it fits together:
 
-- PHP renders a mount point with its props: `Island::render('seo-field', [...])` → `<div data-tk-app="seo-field" data-props="{…}">`. Toolkit screens are `cp/screens/*Screen.php` (their props) and `app/components/templates/screens/*Screen.vue`; `ToolkitSections` lists them, and groups some under one nav item as tabs (Assets: Average Color, Streaming Video, Unused Assets; Advanced: Purge caches, Root redirect).
+- PHP renders a mount point with its props: `Island::render('seo-field', [...])` → `<div data-tk-app="seo-field" data-props="{…}">`. Toolkit screens are `cp/screens/*Screen.php` (their props) and `app/components/templates/screens/*Screen.vue`; `ToolkitSections` lists them, and groups some under one nav item as tabs (Assets: Average Color, Streaming Video, Unused Assets; Blocks: Block Presets, Block Preview; Advanced: Redirect settings and, on Craft 6, Purge caches).
 - `src/web/ToolkitAsset.php` loads `toolkit.js` on every CP page (about 1 KB): it mounts the islands it finds, also in slideouts and modals added later, and loads Vue and each island's code only there.
 - Actions answer JSON through `controllers/ApiController.php`; a save sends the screen's props back, so the screen shows what was stored.
+- Within the Toolkit, navigation loads the destination screen's props and Vue component on demand. The URL follows the active tab, so direct links and browser history work.
 - Field inputs post real form inputs with the name Craft namespaced (`fields[seo][title]`), so drafts, autosave and "unsaved changes" work as with any field. Assets are picked with Craft's own element selector modal.
 - Components follow the frontends' layout: `atoms/`, `molecules/`, `organisms/`, `templates/`, auto-imported like in Nuxt. UnoCSS classes go behind `:uno:` (compiled to one `tk-*` class); Craft's classes stay outside it.
 - No UnoCSS preflights: the theme values are written into the utilities at build time, so nothing touches Craft's own CSS variables (`--spacing`, `--radius-sm`…).

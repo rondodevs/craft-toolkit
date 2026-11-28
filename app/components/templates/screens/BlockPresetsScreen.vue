@@ -72,22 +72,17 @@ async function setUp() {
 </script>
 
 <template>
-  <p class="light">
-    Ready-made blocks editors add to a Matrix field in one click, from an “Add preset” button next to “New block”. A preset is an entry of the “Block presets” section, with the same Matrix field as the pages: build it with Craft's own editor, nested blocks included, and add a screenshot of how it looks on the site.
-  </p>
-
   <form @submit.prevent="save(form)">
-    <Field
+    <ToggleField
       id="tk-block-presets-enabled"
-      label="Enable block presets"
-      instructions="When disabled, no “Add preset” button is shown; the presets stay in their section."
-    >
-      <Lightswitch id="tk-block-presets-enabled" v-model="form.enabled" />
-    </Field>
+      v-model="form.enabled"
+      label="Block presets"
+      instructions="An “Add preset” button next to “New block”. Switching it off keeps the presets."
+    />
 
     <Field
       label="Matrix fields"
-      instructions="The fields that offer presets: usually the page builder (“blocks”), and any other (“archiveBlocks”…). Each preset shows up only in the fields it has blocks in. A preset can hold a whole grid with its columns, so nested fields don't need their own."
+      instructions="Choose the fields that show the Add preset button."
     >
       <p v-if="!fields.length" class="light">
         No Matrix fields found.
@@ -114,7 +109,7 @@ async function setUp() {
           v-model="form.fieldIds"
           :options
           :text="field => `${field.name} (${field.handle})`"
-          placeholder="Search Matrix fields..."
+          placeholder="Search Matrix fields…"
           empty-text="No matching fields."
         >
           <template #option="{ option }">
@@ -125,13 +120,12 @@ async function setUp() {
       </template>
     </Field>
 
-    <Field
+    <ToggleField
       id="tk-block-presets-cards"
+      v-model="form.cards"
       label="Also on fields shown as cards"
-      instructions="Matrix fields in cards mode (each block opens in a slideout) get the button too, next to their “New” button. Inline fields always do; fields shown as an element index never do."
-    >
-      <Lightswitch id="tk-block-presets-cards" v-model="form.cards" />
-    </Field>
+      instructions="Shows the button next to “New” in cards mode too."
+    />
 
     <Field
       id="tk-block-presets-volume"
@@ -141,33 +135,40 @@ async function setUp() {
       <SelectInput id="tk-block-presets-volume" v-model="form.volumeId" :options="volumeOptions" />
     </Field>
 
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
         Save settings
       </Btn>
     </div>
   </form>
 
-  <hr>
+  <ScreenSection title="Presets section" class="presetsSection">
+    <template #description>
+      <template v-if="status.sectionExists">
+        {{ status.presetCount }} {{ status.presetCount === 1 ? 'preset' : 'presets' }}.
+        <a v-if="status.sectionUrl" :href="status.sectionUrl">Manage the presets</a>
+      </template>
+      <template v-else>
+        The “Block presets” section doesn't exist yet: set it up after saving the fields above.
+      </template>
+    </template>
 
-  <h3>Presets section</h3>
-  <p v-if="status.sectionExists" class="light">
-    {{ status.presetCount }} {{ status.presetCount === 1 ? 'preset' : 'presets' }}.
-    <a v-if="status.sectionUrl" :href="status.sectionUrl">Manage the presets</a>
-  </p>
-  <p v-else class="light">
-    The “Block presets” section doesn't exist yet: set it up after saving the fields above.
-  </p>
-
-  <Note v-if="needsSetUp && !allowAdminChanges" error>
-    Admin changes are disabled in this environment: set up the presets where they're allowed, then deploy the project config.
-  </Note>
-  <div v-else-if="needsSetUp" class="buttons">
-    <Btn :loading="settingUp" @click="setUp">
-      {{ status.sectionExists ? 'Update the presets section' : 'Set up the presets section' }}
-    </Btn>
-  </div>
-  <p v-if="needsSetUp" class="light">
-    Creates (or updates) the “Block presets” section and its entry type: title, group, screenshot, and the saved Matrix fields.
-  </p>
+    <Callout v-if="needsSetUp && !allowAdminChanges" tone="warning">
+      Admin changes are disabled in this environment: set up the presets where they're allowed, then deploy the project config.
+    </Callout>
+    <Callout v-else-if="needsSetUp" tone="info" :title="status.sectionExists ? 'The section is out of date' : 'Set up the section'">
+      <p>Creates (or updates) the “Block presets” section and its entry type: title, group, screenshot, and the saved Matrix fields.</p>
+      <template #actions>
+        <Btn :loading="settingUp" @click="setUp">
+          {{ status.sectionExists ? 'Update the presets section' : 'Set up the presets section' }}
+        </Btn>
+      </template>
+    </Callout>
+  </ScreenSection>
 </template>
+
+<style scoped>
+.presetsSection {
+  margin-block-start: var(--tk-space-6);
+}
+</style>

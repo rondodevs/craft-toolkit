@@ -94,29 +94,6 @@ fieldLayouts:
         elementCondition: null
         elements:
           -
-            dateAdded: '2026-07-21T08:54:35+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: 2438c4e7-c23f-4b36-8624-c1da47154f3c # orgSchema
-            handle: null
-            instructions: null
-            label: null
-            oldFieldUid: null
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: f93cc164-87ce-4cd3-bcfa-cfe01006dab8
-            userCondition: null
-            warning: null
-            width: 100
-        name: Schema
-        uid: a03d6223-081b-42c0-af76-a64d144d1c12
-        userCondition: null
-      -
-        elementCondition: null
-        elements:
-          -
             dateAdded: null
             editCondition: null
             elementCondition: null

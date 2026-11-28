@@ -2,14 +2,21 @@
 
 namespace rondodevs\toolkit\handlers;
 
+use Craft;
 use craft\base\Element;
+use craft\elements\Entry;
+use craft\events\DefineHtmlEvent;
 use craft\events\ModelEvent;
 use craft\events\PluginEvent;
 use craft\events\RegisterCacheOptionsEvent;
+use craft\helpers\Html;
+use craft\helpers\UrlHelper;
 use craft\services\Plugins;
 use craft\utilities\ClearCaches;
 use rondodevs\toolkit\seo\EtherLegacy;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
+use rondodevs\toolkit\ToolkitSections;
 use yii\base\Event;
 
 /**
@@ -21,6 +28,14 @@ class RedirectsHandlers
 {
     public static function register(): void
     {
+        if (Craft::$app->getRequest()->getIsCpRequest()) {
+            Event::on(
+                Compat::eventClass(Entry::class),
+                Entry::EVENT_DEFINE_SIDEBAR_HTML,
+                self::addEntryNotice(...),
+            );
+        }
+
         Event::on(
             Element::class,
             Element::EVENT_BEFORE_SAVE,
@@ -70,5 +85,43 @@ class RedirectsHandlers
                 ];
             }
         );
+    }
+
+    private static function addEntryNotice(DefineHtmlEvent $event): void
+    {
+        /** @var Entry $entry */
+        $entry = $event->sender;
+        if ($entry->getIsRevision()) {
+            return;
+        }
+
+        $published = $entry->getCanonical();
+        if (!$published->id || $published->getIsDraft() || $published->getStatus() !== 'live' || !($url = $published->getUrl())) {
+            return;
+        }
+
+        $toolkit = Toolkit::getInstance();
+        if (!$toolkit->frontendConfig->getResolvedSettings()['redirects']) {
+            return;
+        }
+
+        $redirect = $toolkit->redirects->resolve($url, $published->getSite());
+        if ($redirect === null) {
+            return;
+        }
+
+        $message = Html::encode(Craft::t('toolkit', 'Outgoing redirect ({code})', ['code' => $redirect['type']]));
+        $destination = Html::tag('p', Html::encode($redirect['to']), ['class' => 'toolkitEntryRedirectDestination']);
+        $link = '';
+        if (Craft::$app->getUser()->checkPermission(ToolkitSections::EDITOR_PERMISSIONS['redirects'])) {
+            $link = Html::tag('p', Html::a(
+                Craft::t('toolkit', 'Open redirect'),
+                UrlHelper::cpUrl('toolkit-redirects', ['redirect' => $redirect['id']]),
+            ));
+        }
+
+        $event->html = Html::tag('section', Html::tag('h2', $message) . $destination . $link, [
+            'class' => ['meta', 'warning', 'toolkitEntryRedirect'],
+        ]) . $event->html;
     }
 }

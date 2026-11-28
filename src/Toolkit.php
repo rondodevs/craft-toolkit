@@ -122,6 +122,7 @@ class Toolkit extends Plugin
                 UrlManager::class,
                 UrlManager::EVENT_REGISTER_CP_URL_RULES,
                 static function (RegisterUrlRulesEvent $event): void {
+                    $event->rules['toolkit-<section:redirects|static-labels|org-schema>'] = 'toolkit/toolkit/editor-screen';
                     $event->rules['toolkit'] = 'toolkit/toolkit/index';
                     $event->rules['toolkit/<section:[a-z-]+>'] = 'toolkit/toolkit/screen';
                 }

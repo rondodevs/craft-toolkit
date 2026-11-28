@@ -27,6 +27,7 @@ class UnusedAssetsService extends Component
 
     // Rows shown and trashed in one go
     public const LIMIT = 500;
+    public const PAGE_SIZE = 25;
 
     /**
      * Unused assets of the volume, oldest first.
@@ -45,6 +46,21 @@ class UnusedAssetsService extends Component
     public function count(int $volumeId): int
     {
         return (int)$this->query($volumeId)->count();
+    }
+
+    /** @return array{total: int, page: int, assets: Asset[]} */
+    public function scan(int $volumeId, int $page = 1): array
+    {
+        $query = $this->query($volumeId);
+
+        $total = (int)(clone $query)->count();
+        $page = max(1, min($page, (int)ceil($total / self::PAGE_SIZE)));
+
+        return [
+            'total' => $total,
+            'page' => $page,
+            'assets' => $query->offset(($page - 1) * self::PAGE_SIZE)->limit(self::PAGE_SIZE)->all(),
+        ];
     }
 
     /**
@@ -90,6 +106,8 @@ class UnusedAssetsService extends Component
     {
         $query = Asset::find()
             ->volumeId($volumeId)
+            ->site('*')
+            ->unique()
             ->status(null)
             ->dateCreated('< ' . Db::prepareDateForDb(new DateTime('-' . self::MIN_AGE_HOURS . ' hours')));
 
@@ -99,7 +117,7 @@ class UnusedAssetsService extends Component
         if (Compat::isCraft6()) {
             $query
                 ->whereNotIn('elements.id', static fn($relations) => $relations->select('targetId')->from('relations'))
-                ->orderBy('elements.dateCreated');
+                ->orderBy('elements.dateCreated')->orderBy('elements.id');
 
             if ($referenced !== []) {
                 $query->whereNotIn('elements.id', $referenced);
@@ -107,7 +125,7 @@ class UnusedAssetsService extends Component
         } else {
             $query
                 ->andWhere(['not in', 'elements.id', (new Query())->select(['targetId'])->from(Table::RELATIONS)])
-                ->orderBy(['elements.dateCreated' => SORT_ASC]);
+                ->orderBy(['elements.dateCreated' => SORT_ASC, 'elements.id' => SORT_ASC]);
 
             if ($referenced !== []) {
                 $query->andWhere(['not in', 'elements.id', $referenced]);

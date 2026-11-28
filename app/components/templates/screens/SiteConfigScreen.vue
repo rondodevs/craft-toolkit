@@ -21,31 +21,20 @@ const { save, saving } = useScreenSave<SiteConfigScreenProps>('toolkit/site-conf
 </script>
 
 <template>
-  <p class="light">
-    Defaults come from env vars CRAFT_SITE_NAME and CRAFT_FRONTEND_URL. You can override both values here.
-  </p>
-
   <form @submit.prevent="save(form)">
-    <Field id="tk-site-name" label="Site name override" :tip="`Default: ${defaults.siteName}`">
-      <TextInput id="tk-site-name" v-model="form.siteName" :placeholder="defaults.siteName" />
-    </Field>
+    <div class="toolkitSettingsGrid">
+      <Field id="tk-site-name" label="Site name">
+        <TextInput id="tk-site-name" v-model="form.siteName" :placeholder="defaults.siteName" />
+      </Field>
 
-    <Field id="tk-site-url" label="Site URL override" :tip="`Default: ${defaults.siteUrl}`">
-      <TextInput id="tk-site-url" v-model="form.siteUrl" type="url" :placeholder="defaults.siteUrl" />
-    </Field>
-
-    <div class="field">
-      <p><strong>Resolved output</strong></p>
-      <p class="light">
-        siteName: {{ resolved.siteName }}<br>
-        siteUrl: {{ resolved.siteUrl }}<br>
-        latestSiteConfigUpdate: {{ resolved.latestSiteConfigUpdate ?? 'null' }}
-      </p>
+      <Field id="tk-site-url" label="Site URL">
+        <TextInput id="tk-site-url" v-model="form.siteUrl" type="url" :placeholder="defaults.siteUrl" />
+      </Field>
     </div>
 
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
-        Save overrides
+        Save settings
       </Btn>
     </div>
   </form>

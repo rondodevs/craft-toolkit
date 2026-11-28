@@ -23,11 +23,10 @@ async function purge() {
 </script>
 
 <template>
-  <div class="field">
-    <p><strong>Purge by tags</strong></p>
-    <p class="light">
-      Search cache tags discovered by the last connection check, or type a custom tag and press Enter.
-    </p>
+  <ScreenSection
+    title="Purge by tags"
+    description="Pick the tags found by the last check, or type any tag and press Enter. Every cached entry with one of the tags is removed."
+  >
 
     <div v-if="explorer.selectedTags.value.length" class=":uno: mb-2 flex flex-wrap gap-1.5">
       <Chip
@@ -43,7 +42,7 @@ async function purge() {
       v-model="explorer.selectedTags.value"
       :options
       :text="option => option.id"
-      placeholder="Search cache tags..."
+      placeholder="Search cache tags…"
       allow-custom
       @custom="explorer.addTag"
     >
@@ -60,11 +59,11 @@ async function purge() {
       </template>
     </Combobox>
 
-    <div class=":uno: my-2.5">
-      <StatusLine :message="status.message" :error="status.error" />
+    <div class="buttons toolkitActionBar">
+      <Btn variant="submit" :loading="pending" :disabled="!explorer.selectedTags.value.length" @click="purge">
+        {{ explorer.selectedTags.value.length > 1 ? `Purge ${explorer.selectedTags.value.length} tags` : 'Purge tag' }}
+      </Btn>
+      <StatusLine v-if="status.message !== 'ready'" :message="status.message" :error="status.error" :tone="status.tone" />
     </div>
-    <Btn variant="submit" :loading="pending" @click="purge">
-      Purge tags
-    </Btn>
-  </div>
+  </ScreenSection>
 </template>

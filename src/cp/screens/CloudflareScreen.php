@@ -32,7 +32,6 @@ final class CloudflareScreen implements Screen
             ],
             'envVars' => self::envVars(),
             'createTokenUrl' => $toolkit->cloudflareCacheRule->createTokenUrl(),
-            'kvCacheUrl' => ToolkitSections::url('kv-cache'),
             'advancedUrl' => ToolkitSections::url('advanced'),
             'cacheRuleName' => CloudflareCacheRuleService::RULE_DESCRIPTION,
             // The rule for the Frontend URL's host, to create it by hand. The host may still

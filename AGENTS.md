@@ -129,6 +129,35 @@ CP and its dark mode. Use the pieces below instead of markup of your own:
 | Optional settings or help kept out of the way | `<details class="toolkitDisclosure">` with its content in one `.toolkitDisclosureBody` |
 | The buttons that end a form | `.buttons.toolkitActionBar` |
 
+Spacing:
+
+| Token | Value | Between |
+| --- | --- | --- |
+| `--tk-space-hair` | 0.125rem | optical alignment only |
+| `--tk-space-1` | 0.25rem | parts of one control |
+| `--tk-space-2` | 0.5rem | inline things: buttons, chips, a dot and its text |
+| `--tk-space-3` | 0.75rem | a title and its content, rows of a list, a callout's padding |
+| `--tk-space-4` | 1rem | fields side by side, a box's padding |
+| `--tk-space-5` | 1.5rem | blocks of a screen, form or dialog (as Craft spaces its fields) |
+| `--tk-space-6` | 2.25rem | sections |
+
+- **Containers space their children, children never space themselves.** Forms, tab panels,
+  section and disclosure bodies, dialog bodies and the screens' content are *stacks*: every
+  visible child is `--tk-space-5` from the next (`--tk-space-6` around a section), whatever
+  margins Craft's classes bring. A wrapper `div` around several blocks takes `.toolkitStack`; a
+  form laid out as a row takes `.toolkitInline`. Two lists that read as one are one element (a
+  single `<dl>`), or the gap between them differs from the gap inside them.
+- **`pnpm lint` fails** (`scripts/check-spacing.mjs`) on a margin, padding or gap that isn't a
+  token, a UnoCSS spacing off the scale (`0 0.5 1 2 3 4 6 9`), or `:uno:` anywhere but at the
+  start of a `class` attribute (the utilities after it are not compiled). `pnpm lint:fix` moves
+  values to the nearest step; a value that must stay ends its line with
+  `spacing-exempt: <reason>`.
+- **Before merging a layout change,** paste `scripts/spacing-audit.js` into the CP's console and
+  run `await tkAuditAll()`: it opens every screen and its dialogs and measures the real
+  distances. Every line must say `0 off`.
+- **Buttons that open a dialog** have `aria-haspopup="dialog"`: screen readers announce it, and
+  the audit only clicks those.
+
 Rules:
 
 - **No horizontal rules between parts of a screen** (no `<hr>`, no borders on sections, disclosures

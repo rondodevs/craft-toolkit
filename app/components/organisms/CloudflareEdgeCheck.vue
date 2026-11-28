@@ -71,7 +71,7 @@ function showRules() {
       <Btn :loading="check.pending.value" @click="runCheck">
         Check edge cache
       </Btn>
-      <Btn :loading="rules.pending.value" @click="showRules">
+      <Btn aria-haspopup="dialog" :loading="rules.pending.value" @click="showRules">
         View Cache Rules
       </Btn>
     </template>

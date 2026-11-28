@@ -178,6 +178,7 @@ const panels = `tk-social-${useId()}`
 </template>
 
 <style scoped>
+/* spacing-exempt-file: each preview copies the spacing of the network it imitates */
 .panel {
   min-width: 0;
   max-width: 520px;

@@ -27,8 +27,7 @@ async function purge() {
     title="Purge by tags"
     description="Pick the tags found by the last check, or type any tag and press Enter. Every cached entry with one of the tags is removed."
   >
-
-    <div v-if="explorer.selectedTags.value.length" class=":uno: mb-2 flex flex-wrap gap-1.5">
+    <div v-if="explorer.selectedTags.value.length" class=":uno: mb-2 flex flex-wrap gap-2">
       <Chip
         v-for="tag in explorer.selectedTags.value"
         :key="tag"

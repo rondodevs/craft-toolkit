@@ -70,8 +70,8 @@ function toggle(day: string, on: boolean) {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-3);
   border: 1px solid var(--hairline-color);
   border-radius: var(--radius-md, 6px);
 }
@@ -93,11 +93,11 @@ function toggle(day: string, on: boolean) {
 .presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--tk-space-2);
 }
 
 .dayButtons label {
-  padding: 0.375rem;
+  padding: var(--tk-space-2);
   border: 1px solid var(--hairline-color);
   border-radius: var(--radius-sm, 4px);
   cursor: pointer;
@@ -114,8 +114,8 @@ function toggle(day: string, on: boolean) {
 }
 
 .presets {
-  gap: 0.75rem;
-  margin-block-start: 0.5rem;
+  gap: var(--tk-space-3);
+  margin-block-start: var(--tk-space-2);
 }
 
 .dayField > legend,
@@ -124,12 +124,12 @@ function toggle(day: string, on: boolean) {
 }
 
 .dayField > legend {
-  margin-block-end: 0.375rem;
+  margin-block-end: var(--tk-space-2);
 }
 
 .timeField {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--tk-space-2);
 }
 .nextDay {
   font-weight: 400;

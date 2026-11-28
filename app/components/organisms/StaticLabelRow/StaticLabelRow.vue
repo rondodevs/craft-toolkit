@@ -50,7 +50,7 @@ const modes = [
 .labelDetails,
 .pluralFields {
   display: grid;
-  gap: 1rem;
+  gap: var(--tk-space-4);
 }
 
 .labelDetails {

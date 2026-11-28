@@ -31,7 +31,7 @@ defineProps<ToolkitNavProps>()
 
 <style scoped>
 .toolkitNav {
-  margin-block-end: 1.25rem;
+  margin-block-end: var(--tk-space-5);
 }
 
 .icon {

@@ -16,7 +16,7 @@ const field = useSeoSidebar(props.previewKey)
     <SeoSearchSettings
       v-model:robots="field.search.robots.value"
       v-model:canonical="field.search.canonical.value"
-      class=":uno: mt-5"
+      class=":uno: mt-6"
       :name="field.search.name"
       :default-robots="field.search.defaultRobots"
       :robots-options="field.search.robotsOptions"

@@ -77,7 +77,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         aria-modal="true"
         :aria-label="title"
       >
-        <div class=":uno: px-4 py-3 shrink-0 border-b border-hairline flex items-center justify-between gap-3">
+        <div class=":uno: px-4 py-3 border-b border-hairline flex shrink-0 gap-3 items-center justify-between">
           <h3 class=":uno: m-0">
             {{ title }}
           </h3>
@@ -85,7 +85,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             Close
           </Btn>
         </div>
-        <div class=":uno: p-4 overflow-auto">
+        <div class=":uno: toolkitDialogBody p-4 overflow-auto">
           <slot />
         </div>
       </div>

@@ -137,7 +137,7 @@ const imageInstructions = computed(() => props.auto.imageFilename
   <div>
     <div class=":uno: field flex flex-wrap gap-2 items-center justify-between">
       <TabGroup v-model="tab" :tabs label="SEO sections" :panels="`tk-seo-${id}`" />
-      <Btn @click="previewOpen = true">
+      <Btn aria-haspopup="dialog" @click="previewOpen = true">
         Preview
       </Btn>
     </div>

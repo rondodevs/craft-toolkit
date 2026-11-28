@@ -11,6 +11,8 @@
  */
 
 :is([data-tk-app], [data-toolkit-dialog]) {
+  /* The spacing scale: nothing in app/ uses another value (scripts/check-spacing.mjs) */
+  --tk-space-hair: 0.125rem;
   --tk-space-1: 0.25rem;
   --tk-space-2: 0.5rem;
   --tk-space-3: 0.75rem;
@@ -58,8 +60,8 @@
 .toolkitTabs > .toolkitTab {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.625rem 0.75rem;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-3) var(--tk-space-3);
   margin-block-end: -1px;
   border: 0;
   border-block-end: 2px solid transparent;
@@ -81,7 +83,8 @@
 }
 
 /* Keep keyboard focus visible across Craft versions and teleported dialogs */
-:is([data-tk-app], [data-toolkit-dialog]) :where(button, a, input, textarea, select, summary, [role='tabpanel']):focus-visible {
+:is([data-tk-app], [data-toolkit-dialog])
+  :where(button, a, input, textarea, select, summary, [role='tabpanel']):focus-visible {
   outline: 2px solid var(--focus-ring-color, #075985);
   outline-offset: 2px;
 }
@@ -91,7 +94,7 @@
 }
 
 .toolkitEntryRedirect h2 {
-  margin-block: 0 0.375rem;
+  margin-block: 0 var(--tk-space-2);
   font-size: 1rem;
 }
 
@@ -103,13 +106,89 @@
   margin-block-end: 0;
 }
 
+/*
+ * Stacks: the container owns the space between its children, never the children. Craft's
+ * classes (.field, .buttons, p…) and ours come with margins of their own; in a stack they all
+ * go and every block is one step from the next: --tk-space-5, as Craft spaces its fields, and
+ * --tk-space-6 around a section. Hidden children (v-show) leave no gap.
+ *
+ * Forms, tab panels, section and disclosure bodies, dialogs and the screens' content are
+ * stacks by themselves; any other container takes `.toolkitStack`. `!important` because
+ * Craft's own first/last-child margins are.
+ */
+:is(
+  .toolkitStack,
+  .toolkitScreenBody,
+  .toolkitSectionBody,
+  .toolkitDisclosureBody,
+  .toolkitTabPanel,
+  .toolkitDialogBody
+),
+:is([data-tk-app], [data-toolkit-dialog]) form:not(.toolkitInline) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--tk-space-5);
+}
+
+:is(
+    .toolkitStack,
+    .toolkitScreenBody,
+    .toolkitSectionBody,
+    .toolkitDisclosureBody,
+    .toolkitTabPanel,
+    .toolkitDialogBody,
+    [data-tk-app] form:not(.toolkitInline),
+    [data-toolkit-dialog] form:not(.toolkitInline)
+  )
+  > * {
+  margin-block: 0 !important;
+}
+
+/* Blocks take the whole width; buttons, statuses and other inline things keep their own */
+:is(
+    .toolkitStack,
+    .toolkitScreenBody,
+    .toolkitSectionBody,
+    .toolkitDisclosureBody,
+    .toolkitTabPanel,
+    .toolkitDialogBody,
+    [data-tk-app] form:not(.toolkitInline),
+    [data-toolkit-dialog] form:not(.toolkitInline)
+  )
+  > :is(
+    div,
+    form,
+    section,
+    header,
+    nav,
+    p,
+    ul,
+    ol,
+    dl,
+    table,
+    fieldset,
+    details,
+    pre,
+    textarea,
+    input:not([type='checkbox'], [type='radio']),
+    .field
+  ) {
+  justify-self: stretch;
+}
+
+/* A section is a bigger break than a field: --tk-space-6 on both sides */
+:is(.toolkitStack, .toolkitScreenBody, .toolkitSectionBody, .toolkitTabPanel, [data-tk-app] form:not(.toolkitInline))
+  > :is(.toolkitSection:not(:first-child), .toolkitSection + *) {
+  margin-block-start: calc(var(--tk-space-6) - var(--tk-space-5)) !important;
+}
+
 /* Fields side by side, one column when narrow */
 .toolkitSettingsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--tk-space-4);
   align-items: start;
-  margin-block: 0 var(--tk-space-5);
 }
 
 .toolkitSettingsGrid > .field {
@@ -117,19 +196,15 @@
   min-width: 0;
 }
 
-/* The buttons at the end of a form: space above, no rule */
+/* The buttons at the end of a form: the stack spaces it, no rule */
 .toolkitActionBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-2) var(--tk-space-3);
-  margin-block: var(--tk-space-5) 0;
 }
 
 /* Optional settings tucked away: a chevron and an indented body, no box */
-.toolkitDisclosure {
-  margin-block: var(--tk-space-5);
-}
 
 .toolkitDisclosure > summary {
   display: inline-flex;
@@ -166,17 +241,13 @@
 }
 
 .toolkitDisclosureBody {
-  margin-inline: 0.1875rem 0;
+  margin-inline: 0.1875rem 0; /* spacing-exempt: the rule sits under the summary's chevron */
   padding-inline-start: var(--tk-space-4);
   border-inline-start: 2px solid var(--hairline-color);
 }
 
 .toolkitDisclosure[open] > summary {
   margin-block-end: var(--tk-space-3);
-}
-
-.toolkitDisclosureBody > :last-child {
-  margin-block-end: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -205,7 +276,7 @@
 }
 
 .toolkitCheckList p {
-  margin: 0.125rem 0 0;
+  margin: var(--tk-space-hair) 0 0;
   color: var(--light-text-color);
 }
 

@@ -8,7 +8,7 @@ defineProps<NoteProps>()
 
 <template>
   <div
-    class=":uno: text-3 px-3 py-1.5"
+    class=":uno: text-3 px-3 py-2"
     :class="error ? ':uno: text-error border border-error rounded-sm bg-[var(--tk-tone-error-bg)]' : ':uno: text-light italic'"
     :role="error ? 'alert' : undefined"
   >

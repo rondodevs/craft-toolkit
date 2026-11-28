@@ -16,8 +16,12 @@ const last = computed(() => Math.min(page.value * props.pageSize, props.total))
   <nav v-if="pages > 1" class="listPagination" :aria-label="label || 'Pagination'">
     <span class="light" role="status">{{ first }}–{{ last }} of {{ total }}</span>
     <div class="pageActions">
-      <Btn :disabled="disabled || page <= 1" @click="page--">Previous</Btn>
-      <Btn :disabled="disabled || page >= pages" @click="page++">Next</Btn>
+      <Btn :disabled="disabled || page <= 1" @click="page--">
+        Previous
+      </Btn>
+      <Btn :disabled="disabled || page >= pages" @click="page++">
+        Next
+      </Btn>
     </div>
   </nav>
 </template>
@@ -28,11 +32,11 @@ const last = computed(() => Math.min(page.value * props.pageSize, props.total))
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tk-space-2);
 }
 
 .listPagination {
   justify-content: space-between;
-  margin-block-start: 0.75rem;
+  margin-block-start: var(--tk-space-3);
 }
 </style>

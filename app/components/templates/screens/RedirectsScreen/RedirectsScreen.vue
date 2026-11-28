@@ -91,7 +91,6 @@ async function submit() {
     warnings.value = (response.data as { warnings?: RuleWarning[] }).warnings ?? []
 }
 
-
 const { save: deleteRedirects, saving: deleting } = useScreenSave<RedirectsScreenProps>('toolkit/redirects/delete', (p) => {
   editing.value = null
   emit('saved', p)
@@ -223,7 +222,7 @@ async function readFile(event: Event) {
 </script>
 
 <template>
-  <div class="redirectsScreen">
+  <div class="redirectsScreen toolkitStack">
     <Callout v-if="warnings.length" tone="warning" live>
       <p>{{ labels.precedenceNotice }}</p>
       <ul class="ruleWarnings">
@@ -246,19 +245,19 @@ async function readFile(event: Event) {
         :aria-label="labels.searchLabel"
       >
       <div class="listButtons">
-        <Btn @click="testOpen = true">
+        <Btn aria-haspopup="dialog" @click="testOpen = true">
           {{ labels.testUrl }}
         </Btn>
-        <Btn @click="importOpen = true">
+        <Btn aria-haspopup="dialog" @click="importOpen = true">
           {{ labels.importCsv }}
         </Btn>
         <Btn :href="exportUrl">
           {{ labels.exportCsv }}
         </Btn>
-        <Btn v-if="automaticSettings" @click="openSettings">
+        <Btn v-if="automaticSettings" aria-haspopup="dialog" @click="openSettings">
           {{ labels.settings }}
         </Btn>
-        <Btn variant="submit" add @click="edit()">
+        <Btn aria-haspopup="dialog" variant="submit" add @click="edit()">
           {{ labels.newRedirect }}
         </Btn>
       </div>
@@ -268,15 +267,25 @@ async function readFile(event: Event) {
         <table class="redirectRules data fullwidth" role="table" :aria-label="labels.rules">
           <thead role="rowgroup">
             <tr role="row">
-              <th role="columnheader" scope="col">{{ labels.route }}</th>
-              <th role="columnheader" scope="col">{{ labels.status }}</th>
-              <th role="columnheader" scope="col">{{ labels.site }}</th>
-              <th role="columnheader" scope="col">{{ labels.hits }}</th>
-              <th role="columnheader" scope="col" class="ruleActions">{{ labels.actions }}</th>
+              <th role="columnheader" scope="col">
+                {{ labels.route }}
+              </th>
+              <th role="columnheader" scope="col">
+                {{ labels.status }}
+              </th>
+              <th role="columnheader" scope="col">
+                {{ labels.site }}
+              </th>
+              <th role="columnheader" scope="col">
+                {{ labels.hits }}
+              </th>
+              <th role="columnheader" scope="col" class="ruleActions">
+                {{ labels.actions }}
+              </th>
             </tr>
           </thead>
           <tbody role="rowgroup">
-            <tr role="row" v-for="(redirect, index) in pageItems" :key="redirect.id">
+            <tr v-for="(redirect, index) in pageItems" :key="redirect.id" role="row">
               <td role="cell" class="route">
                 <code>{{ redirect.sourceUri }}</code>
                 <div class="light destination">
@@ -285,9 +294,15 @@ async function readFile(event: Event) {
                   <code>{{ redirect.destination }}</code>
                 </div>
                 <div v-if="redirect.pattern || redirect.origin === 'auto' || redirect.origin === 'import'" class="tags">
-                  <Badge v-if="redirect.pattern">{{ labels.pattern }}</Badge>
-                  <Badge v-if="redirect.origin === 'auto'" tone="ok">{{ labels.automatic }}</Badge>
-                  <Badge v-if="redirect.origin === 'import'">{{ labels.csvImport }}</Badge>
+                  <Badge v-if="redirect.pattern">
+                    {{ labels.pattern }}
+                  </Badge>
+                  <Badge v-if="redirect.origin === 'auto'" tone="ok">
+                    {{ labels.automatic }}
+                  </Badge>
+                  <Badge v-if="redirect.origin === 'import'">
+                    {{ labels.csvImport }}
+                  </Badge>
                 </div>
               </td>
               <td role="cell" class="ruleDetail">
@@ -318,7 +333,7 @@ async function readFile(event: Event) {
                       ↓
                     </Btn>
                   </template>
-                  <Btn :aria-label="labels.editRule(redirect.sourceUri)" @click="edit(redirect)">
+                  <Btn aria-haspopup="dialog" :aria-label="labels.editRule(redirect.sourceUri)" @click="edit(redirect)">
                     {{ labels.edit }}
                   </Btn>
                 </div>
@@ -340,13 +355,13 @@ async function readFile(event: Event) {
     <div v-else class="emptyState">
       <h2>{{ labels.empty }}</h2>
       <div class="listButtons">
-        <Btn variant="submit" add @click="edit()">
+        <Btn aria-haspopup="dialog" variant="submit" add @click="edit()">
           {{ labels.newRedirect }}
         </Btn>
-        <Btn @click="importOpen = true">
+        <Btn aria-haspopup="dialog" @click="importOpen = true">
           {{ labels.importCsv }}
         </Btn>
-        <Btn v-if="automaticSettings" @click="openSettings">
+        <Btn v-if="automaticSettings" aria-haspopup="dialog" @click="openSettings">
           {{ labels.settings }}
         </Btn>
       </div>
@@ -374,7 +389,7 @@ async function readFile(event: Event) {
   </Modal>
 
   <Modal v-model="testOpen" :title="labels.testUrl" narrow>
-    <form class="testForm" @submit.prevent="submitTest">
+    <form @submit.prevent="submitTest">
       <TextInput v-model="testUrl" data-modal-focus required :placeholder="labels.testPlaceholder" :aria-label="labels.testLabel" :disabled="testing" />
       <Field v-if="sites.length > 1" id="tk-redirect-test-site" :label="labels.site">
         <SelectInput id="tk-redirect-test-site" v-model="testSiteId" :disabled="testing" :options="[{ label: labels.primarySite, value: '' }, ...sites.map(site => ({ label: site.name, value: site.id }))]" fullwidth />
@@ -387,7 +402,9 @@ async function readFile(event: Event) {
     </form>
     <div v-if="currentTest?.ok" class="testResult" role="status">
       <template v-if="currentTest.data.steps.length">
-        <p v-if="currentTest.data.steps.length > 1" class="light">{{ labels.traceSiteHint }}</p>
+        <p v-if="currentTest.data.steps.length > 1" class="light">
+          {{ labels.traceSiteHint }}
+        </p>
         <ol class="traceSteps">
           <li v-for="(step, index) in currentTest.data.steps" :key="index">
             <code>{{ step.from }}</code>
@@ -398,9 +415,13 @@ async function readFile(event: Event) {
         <Callout v-if="currentTest.data.stop === 'loop' || currentTest.data.stop === 'limit'" tone="warning">
           {{ currentTest.data.stop === 'loop' ? labels.redirectLoop : labels.redirectLimit }}
         </Callout>
-        <p v-else>{{ currentTest.data.stop === 'external' ? labels.externalDestination : labels.finalDestination }} <code>{{ currentTest.data.destination }}</code></p>
+        <p v-else>
+          {{ currentTest.data.stop === 'external' ? labels.externalDestination : labels.finalDestination }} <code>{{ currentTest.data.destination }}</code>
+        </p>
       </template>
-      <p v-else>{{ labels.noRedirect(currentTest.data.url) }}</p>
+      <p v-else>
+        {{ labels.noRedirect(currentTest.data.url) }}
+      </p>
     </div>
     <Callout v-else-if="currentTest" class="testResult" tone="error" live>
       {{ currentTest.message }}
@@ -448,18 +469,38 @@ async function readFile(event: Event) {
       <input type="file" accept=".csv,text/csv" :aria-label="labels.chooseFile" @change="readFile">
     </div>
     <TextArea v-model="csv" :rows="5" code placeholder="old-page,new-page,301,en" :aria-label="labels.csvContents" :disabled="importing" />
-    <Callout v-if="reviewError" class="importCallout" tone="error" live>
+    <Callout v-if="reviewError" tone="error" live>
       {{ reviewError }}
     </Callout>
     <div v-if="review" class="importReview">
-      <p role="status">{{ labels.reviewSummary(review.added, review.skipped) }}</p>
+      <p role="status">
+        {{ labels.reviewSummary(review.added, review.skipped) }}
+      </p>
       <div v-if="review.rows.length" class="toolkitTableRegion">
         <table class="data fullwidth">
-          <thead><tr><th scope="col">{{ labels.csvRow }}</th><th scope="col">{{ labels.route }}</th><th scope="col">{{ labels.status }}</th><th scope="col">{{ labels.site }}</th><th scope="col">{{ labels.reviewResult }}</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">
+                {{ labels.csvRow }}
+              </th><th scope="col">
+                {{ labels.route }}
+              </th><th scope="col">
+                {{ labels.status }}
+              </th><th scope="col">
+                {{ labels.site }}
+              </th><th scope="col">
+                {{ labels.reviewResult }}
+              </th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="row in reviewRows" :key="row.line">
               <td>{{ row.line }}</td>
-              <td><code>{{ row.source || '—' }}</code><div v-if="row.destination" class="light"><code>{{ row.destination }}</code></div></td>
+              <td>
+                <code v-if="row.source">{{ row.source }}</code><span v-else class="light">{{ labels.noSource }}</span><div v-if="row.destination" class="light">
+                  <code>{{ row.destination }}</code>
+                </div>
+              </td>
               <td>{{ row.status }}</td>
               <td>{{ row.site || labels.allSites }}</td>
               <td>{{ row.reason || labels.readyToImport }}</td>
@@ -470,8 +511,12 @@ async function readFile(event: Event) {
       <ListPagination v-model="reviewPage" :total="reviewTotal" :page-size="reviewPageSize" label="CSV preview pages" />
     </div>
     <div class="buttons toolkitActionBar">
-      <Btn v-if="review?.added" variant="submit" :loading="importing" @click="applyImport">{{ labels.import }}</Btn>
-      <Btn v-else variant="submit" :loading="previewImport.pending.value" :disabled="!csv.trim()" @click="reviewCsv">{{ labels.previewImport }}</Btn>
+      <Btn v-if="review?.added" variant="submit" :loading="importing" @click="applyImport">
+        {{ labels.import }}
+      </Btn>
+      <Btn v-else variant="submit" :loading="previewImport.pending.value" :disabled="!csv.trim()" @click="reviewCsv">
+        {{ labels.previewImport }}
+      </Btn>
     </div>
   </Modal>
 </template>
@@ -482,31 +527,23 @@ async function readFile(event: Event) {
   color: var(--error-color, #a62828);
 }
 
-.importReview {
-  margin-block: 1rem;
-}
-
-.importCallout {
-  margin-block: 1rem 0;
-}
-
 .ruleWarnings {
-  margin: 0.25rem 0 0;
-  padding-inline-start: 1.25rem;
+  margin: var(--tk-space-1) 0 0;
+  padding-inline-start: var(--tk-space-5);
   list-style: disc;
 }
 
 .traceSteps {
   margin: 0;
-  padding-inline-start: 1.5rem;
+  padding-inline-start: var(--tk-space-5);
 }
 
 .traceSteps li {
-  margin-block-end: 0.5rem;
+  margin-block-end: var(--tk-space-2);
 }
 
 .traceSteps span {
-  margin-inline: 0.375rem;
+  margin-inline: var(--tk-space-2);
 }
 
 .testResult code,
@@ -519,7 +556,7 @@ async function readFile(event: Event) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tk-space-2);
 }
 
 .search {
@@ -530,16 +567,6 @@ async function readFile(event: Event) {
 
 .toolbar {
   justify-content: space-between;
-  margin-block-end: 1rem;
-}
-
-.testForm {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.testForm > :deep(.field) {
-  margin: 0;
 }
 
 .testActions {
@@ -574,17 +601,17 @@ async function readFile(event: Event) {
 .tags {
   display: flex;
   align-items: baseline;
-  gap: 0.375rem;
-  margin-block-start: 0.25rem;
+  gap: var(--tk-space-2);
+  margin-block-start: var(--tk-space-1);
 }
 
 .emptyState {
-  padding: 2rem 1rem;
+  padding: var(--tk-space-6) var(--tk-space-4);
   text-align: center;
 }
 
 .emptyState h2 {
-  margin-block: 0 1rem;
+  margin-block: 0 var(--tk-space-4);
 }
 
 .emptyState .listButtons {
@@ -593,19 +620,13 @@ async function readFile(event: Event) {
 
 .testResult {
   overflow-wrap: anywhere;
-  margin-block: 0.75rem 0;
 }
 
 .settingsFields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: start;
-  gap: 0.75rem;
-  margin-block: 1.5rem;
-}
-
-.settingsFields > :deep(.field) {
-  margin: 0;
+  gap: var(--tk-space-3);
 }
 
 @container redirectList (max-width: 42rem) {
@@ -626,8 +647,8 @@ async function readFile(event: Event) {
   .redirectRules tbody tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    padding: 0.875rem 0;
+    gap: var(--tk-space-3);
+    padding: var(--tk-space-4) 0;
     border-block-end: 1px solid var(--hairline-color);
   }
 
@@ -653,7 +674,7 @@ async function readFile(event: Event) {
 
   .ruleDetailLabel {
     display: block;
-    margin-block-end: 0.125rem;
+    margin-block-end: var(--tk-space-hair);
     color: var(--light-text-color);
     font-size: 0.8125rem;
     font-weight: 600;

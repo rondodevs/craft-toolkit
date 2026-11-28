@@ -100,7 +100,9 @@ const tagsModal = ref<string[] | null>(null)
         </tr>
       </tbody>
     </table>
-    <Note v-if="!total">No matching cache entries.</Note>
+    <Note v-if="!total">
+      No matching cache entries.
+    </Note>
     <Note v-if="!purgeable">
       No "key" field found on these entries, so per-row purge is not available here. Use "Purge by tags" instead.
     </Note>

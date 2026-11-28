@@ -134,20 +134,12 @@ const connectionGroups = [
   margin: 0;
 }
 
-.connectionGroup + .connectionGroup {
-  margin-block-start: var(--tk-space-4);
-}
-
 .connectionGroup legend {
   padding: 0;
   font-weight: 700;
 }
 
 .connectionGroup > p {
-  margin: 0.125rem 0 var(--tk-space-3);
-}
-
-.connectionGroup .toolkitSettingsGrid {
-  margin-block-end: 0;
+  margin: var(--tk-space-hair) 0 var(--tk-space-3);
 }
 </style>

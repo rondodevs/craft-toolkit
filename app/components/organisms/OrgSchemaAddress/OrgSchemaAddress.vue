@@ -44,7 +44,7 @@ const fields = [
       v-if="showPriceRange"
       :id="`${id}-price`"
       :label="labels.priceRange"
-      class=":uno: mt-5"
+      class=":uno: mt-6"
     >
       <TextInput :id="`${id}-price`" v-model="address.priceRange" placeholder="$$" />
     </Field>
@@ -52,7 +52,7 @@ const fields = [
     <Field
       v-if="showOpeningHours"
       :label="labels.openingHours"
-      class=":uno: mt-5"
+      class=":uno: mt-6"
     >
       <div class=":uno: mb-2 flex flex-col gap-3">
         <OpeningHoursRow
@@ -79,7 +79,7 @@ const fields = [
 .addressFields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
 }
 
 .addressFields > :deep(.field) {

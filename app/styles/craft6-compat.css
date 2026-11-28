@@ -1,3 +1,4 @@
+/* spacing-exempt-file: mirrors the rules Craft 6 uses on its legacy screens */
 /*
  * Craft 6 only: the toolkit's islands (and their modals) get `.tk-c6` there, from
  * Island::render() and Modal.vue. On Craft 5 nothing here matches and the CP's own

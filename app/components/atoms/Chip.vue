@@ -44,7 +44,7 @@ const emit = defineEmits<{
 .toolkitChip {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--tk-space-2);
   min-height: 1.75rem;
   max-width: 100%;
   border: 1px solid var(--gray-350, #a2adba);
@@ -55,7 +55,7 @@ const emit = defineEmits<{
 }
 
 .toolkitChip.removable {
-  padding-inline-start: 0.625rem;
+  padding-inline-start: var(--tk-space-3);
   flex-wrap: wrap;
 }
 
@@ -76,7 +76,7 @@ const emit = defineEmits<{
 
 .chipButton {
   min-height: 1.75rem;
-  padding: 0.125rem 0.625rem;
+  padding: var(--tk-space-hair) var(--tk-space-3);
   border-radius: inherit;
   text-align: start;
   overflow-wrap: anywhere;

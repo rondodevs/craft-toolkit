@@ -66,7 +66,7 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
         No volumes found.
       </p>
       <template v-else>
-        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-1.5">
+        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-2">
           <Chip
             v-for="volume in selected"
             :key="volume.id"

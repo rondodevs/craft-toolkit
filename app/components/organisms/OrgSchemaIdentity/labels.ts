@@ -25,6 +25,7 @@ export const labels = {
   legalName: 'Legal name',
   website: 'Website',
   description: 'Description',
+  logo: 'Logo',
   chooseLogo: 'Choose logo',
   email: 'Email',
   telephone: 'Telephone',

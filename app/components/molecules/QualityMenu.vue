@@ -21,7 +21,7 @@ watch(() => props.video, (video) => {
 </script>
 
 <template>
-  <div class=":uno: flex gap-1.5 items-center">
+  <div class=":uno: flex gap-2 items-center">
     <label :for="id" class="light">Quality</label>
     <div class="select small">
       <select :id :value="selected" @change="select(($event.target as HTMLSelectElement).value)">

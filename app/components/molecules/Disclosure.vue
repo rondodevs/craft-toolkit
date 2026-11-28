@@ -15,7 +15,7 @@ const open = defineModel<boolean>('open', { default: false })
       <span>{{ label }}</span>
       <span v-if="badge" class=":uno: text-2.75 font-400 px-2 py-px rounded-pill bg-gray-200">{{ badge }}</span>
     </summary>
-    <div class=":uno: px-3 py-2.5">
+    <div class=":uno: px-3 py-3">
       <slot />
     </div>
   </details>

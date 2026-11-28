@@ -42,13 +42,13 @@ const helpId = computed(() => `${props.id}-help`)
 .toolkitToggleField {
   display: flex;
   align-items: flex-start;
-  gap: var(--tk-space-3, 0.75rem);
+  gap: var(--tk-space-3);
 }
 
 /* Craft's switch is 34×22: line it up with the label's first line */
 .toolkitToggleField > :deep(.lightswitch) {
   flex: none;
-  margin-block-start: 0.0625rem;
+  margin-block-start: var(--tk-space-hair);
 }
 
 .toggleText {
@@ -70,7 +70,7 @@ const helpId = computed(() => `${props.id}-help`)
 }
 
 .toggleHelp {
-  margin: 0.125rem 0 0;
+  margin: var(--tk-space-hair) 0 0;
   color: var(--light-text-color);
 }
 </style>

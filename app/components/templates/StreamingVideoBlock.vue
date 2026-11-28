@@ -176,7 +176,7 @@ const toggleId = useId()
 </script>
 
 <template>
-  <div class=":uno: gap-2.5 grid">
+  <div class=":uno: gap-3 grid">
     <Callout v-if="!envEnabled" class=":uno: m-0" tone="warning">
       Streaming is switched off on this environment (<code>{{ envVar }}</code>): nothing is encoded and the frontend plays the original file.
     </Callout>
@@ -205,7 +205,7 @@ const toggleId = useId()
       </Btn>
     </div>
 
-    <div class=":uno: gap-2.5 grid max-w-160">
+    <div class=":uno: gap-3 grid max-w-160">
       <span class=":uno: font-600">Poster</span>
 
       <div class=":uno: p-3 border border-hairline rounded-md flex flex-wrap gap-4">

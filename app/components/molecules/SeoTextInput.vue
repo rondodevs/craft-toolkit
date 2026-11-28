@@ -35,7 +35,7 @@ const automatic = computed(() => props.autoValue !== undefined ? isAuto.value : 
 </script>
 
 <template>
-  <div class=":uno: flex gap-1.5 items-start">
+  <div class=":uno: flex gap-2 items-start">
     <textarea
       v-if="multiline"
       :id

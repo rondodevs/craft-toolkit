@@ -1,4 +1,5 @@
 export const labels = {
+  emptyText: 'Empty',
   sites: 'Sites',
   searchPlaceholder: 'Search keys or text',
   searchLabel: 'Search labels',

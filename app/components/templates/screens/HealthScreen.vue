@@ -81,6 +81,5 @@ onMounted(runCheck)
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-3);
-  margin-block-end: var(--tk-space-5);
 }
 </style>

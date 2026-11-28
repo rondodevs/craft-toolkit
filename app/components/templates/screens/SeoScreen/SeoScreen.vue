@@ -24,6 +24,8 @@ const emit = defineEmits<{
   saved: [props: SeoScreenProps]
 }>()
 
+const migrationOpen = ref(false)
+
 const migrate = useAsyncAction<{ props: SeoScreenProps }>('toolkit/seo/migrate-ether', {
   confirm: labels.confirmMigration,
 })
@@ -43,7 +45,6 @@ async function runMigration() {
 const fieldPages = useListPagination(() => props.toolkitFields)
 const usagePages = useListPagination(() => props.usages)
 const legacyPages = useListPagination(() => props.orgSchemaFields)
-const migrationOpen = ref(false)
 const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields.length > 0)
 </script>
 
@@ -51,7 +52,7 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
   <Callout v-if="hasLegacyFields || etherInComposer" tone="warning">
     <p>{{ hasLegacyFields ? labels.migrationNotice : labels.composerNotice }}</p>
     <template v-if="hasLegacyFields" #actions>
-      <Btn small @click="migrationOpen = true">
+      <Btn aria-haspopup="dialog" small @click="migrationOpen = true">
         {{ labels.reviewMigration }}
       </Btn>
     </template>
@@ -82,12 +83,20 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
     </Callout>
     <div v-if="usages.length" class="toolkitTableRegion">
       <table class="data fullwidth">
-        <caption class="visually-hidden">{{ labels.rules }}</caption>
+        <caption class="visually-hidden">
+          {{ labels.rules }}
+        </caption>
         <thead>
           <tr>
-            <th scope="col">{{ labels.entryType }}</th>
-            <th scope="col">{{ labels.seoField }}</th>
-            <th scope="col">{{ labels.ruleColumn }}</th>
+            <th scope="col">
+              {{ labels.entryType }}
+            </th>
+            <th scope="col">
+              {{ labels.seoField }}
+            </th>
+            <th scope="col">
+              {{ labels.ruleColumn }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -96,7 +105,9 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
             <td><code>{{ usage.fieldHandle }}</code></td>
             <td>
               <template v-if="usage.rules.length">
-                <Badge tone="ok">{{ labels.customRules }}</Badge>
+                <Badge tone="ok">
+                  {{ labels.customRules }}
+                </Badge>
                 <span class="light ruleNames">{{ usage.rules.join(', ') }}</span>
               </template>
               <span v-else class="light">{{ labels.defaults }}</span>
@@ -148,6 +159,6 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
 
 <style scoped>
 .ruleNames {
-  margin-inline-start: 0.5rem;
+  margin-inline-start: var(--tk-space-2);
 }
 </style>

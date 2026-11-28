@@ -45,7 +45,7 @@ watch(() => props.section, () => open.value = false)
 <style scoped>
 .content {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
 }
 
 .content > p {

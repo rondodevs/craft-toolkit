@@ -6,7 +6,6 @@ interface BadgeProps {
 withDefaults(defineProps<BadgeProps>(), {
   tone: 'neutral',
 })
-
 </script>
 
 <template>
@@ -18,7 +17,7 @@ withDefaults(defineProps<BadgeProps>(), {
 <style scoped>
 .toolkitBadge {
   display: inline-block;
-  padding: 0.125rem 0.375rem;
+  padding: var(--tk-space-hair) var(--tk-space-2);
   border-radius: 0.25rem;
   background: var(--gray-100, #e7edf4);
   color: var(--text-color, #344252);

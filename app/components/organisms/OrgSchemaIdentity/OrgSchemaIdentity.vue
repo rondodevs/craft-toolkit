@@ -205,14 +205,14 @@ async function resolveLogo(assetId: number) {
 
   return result.ok ? result.data : null
 }
+
+const hasGeneralContact = computed(() => (shows('email') && !!entry.value.email) || (shows('telephone') && !!entry.value.telephone))
+const hasContactPoints = computed(() => shows('contactPoint') && !!entry.value.contactPoints?.length)
 </script>
 
 <template>
-  <div class="orgSchemaIdentity">
+  <div class="orgSchemaIdentity toolkitStack">
     <ScreenSection :title="labels.identity" class="identityPanel">
-      <template v-if="shows('logoUrl')" #actions>
-        <AssetPicker v-model="entry.logo" :resolve="resolveLogo" :label="labels.chooseLogo" />
-      </template>
       <div class="fieldGrid">
         <Field :id="`${id}-name`" :label="labels.name" :tip="entry.name.trim() ? undefined : labels.nameHint">
           <TextInput :id="`${id}-name`" v-model="entry.name" />
@@ -231,6 +231,9 @@ async function resolveLogo(assetId: number) {
         <Field :id="`${id}-description`" :label="labels.description" class="wideField">
           <TextArea :id="`${id}-description`" v-model="entry.description" :rows="2" />
         </Field>
+        <Field v-if="shows('logoUrl')" :label="labels.logo" class="wideField">
+          <AssetPicker v-model="entry.logo" :resolve="resolveLogo" :label="labels.chooseLogo" />
+        </Field>
       </div>
     </ScreenSection>
 
@@ -240,15 +243,16 @@ async function resolveLogo(assetId: number) {
           {{ labels.editContacts }}
         </Btn>
       </template>
-      <dl v-if="(shows('email') && entry.email) || (shows('telephone') && entry.telephone)" class="contactList">
-        <dt>{{ labels.generalContact }}</dt>
-        <dd>
-          <span v-if="shows('email') && entry.email">{{ entry.email }}</span>
-          <span v-if="shows('telephone') && entry.telephone">{{ entry.telephone }}</span>
-        </dd>
-      </dl>
-      <dl v-if="shows('contactPoint') && entry.contactPoints?.length" class="contactList">
-        <template v-for="(point, index) in entry.contactPoints" :key="index">
+      <!-- One list, so every row is the same distance from the next -->
+      <dl v-if="hasGeneralContact || hasContactPoints" class="contactList">
+        <template v-if="hasGeneralContact">
+          <dt>{{ labels.generalContact }}</dt>
+          <dd>
+            <span v-if="shows('email') && entry.email">{{ entry.email }}</span>
+            <span v-if="shows('telephone') && entry.telephone">{{ entry.telephone }}</span>
+          </dd>
+        </template>
+        <template v-for="(point, index) in hasContactPoints ? entry.contactPoints ?? [] : []" :key="index">
           <dt>{{ point.contactType || labels.contactNumber(index + 1) }}</dt>
           <dd>
             <span v-if="point.email">{{ point.email }}</span>
@@ -309,7 +313,9 @@ async function resolveLogo(assetId: number) {
             {{ option.label }}
           </Btn>
         </div>
-        <p v-else class="light">{{ labels.noTypes }}</p>
+        <p v-else class="light">
+          {{ labels.noTypes }}
+        </p>
       </div>
     </Modal>
 
@@ -322,7 +328,9 @@ async function resolveLogo(assetId: number) {
           {{ extraError }}
         </Callout>
         <div class="dialogButtons">
-          <Btn type="submit" variant="submit" :loading="extraPending">{{ labels.apply }}</Btn>
+          <Btn type="submit" variant="submit" :loading="extraPending">
+            {{ labels.apply }}
+          </Btn>
         </div>
       </form>
     </Modal>
@@ -341,7 +349,9 @@ async function resolveLogo(assetId: number) {
         <template v-if="shows('contactPoint')">
           <div class="sectionBar">
             <h3>{{ labels.departmentContacts }}</h3>
-            <Btn add @click="contactDraft.contactPoints.push({ contactType: '', email: '', telephone: '' })">{{ labels.addContact }}</Btn>
+            <Btn add @click="contactDraft.contactPoints.push({ contactType: '', email: '', telephone: '' })">
+              {{ labels.addContact }}
+            </Btn>
           </div>
           <div v-for="(point, index) in contactDraft.contactPoints" :key="index" class="contactEditor">
             <div class="fieldGrid">
@@ -358,11 +368,15 @@ async function resolveLogo(assetId: number) {
             <Callout v-if="contactError === index" tone="error" live>
               {{ labels.contactRequired }}
             </Callout>
-            <Btn :aria-label="labels.removeContact(index + 1)" @click="removeContact(index)">{{ labels.remove }}</Btn>
+            <Btn :aria-label="labels.removeContact(index + 1)" @click="removeContact(index)">
+              {{ labels.remove }}
+            </Btn>
           </div>
         </template>
         <div class="dialogButtons">
-          <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
+          <Btn type="submit" variant="submit">
+            {{ labels.apply }}
+          </Btn>
         </div>
       </form>
     </Modal>
@@ -373,12 +387,18 @@ async function resolveLogo(assetId: number) {
         <div v-if="profilesDraft.length" class="profileList">
           <div v-for="(_, index) in profilesDraft" :key="index" class="profile">
             <TextInput v-model="profilesDraft[index]" type="url" :placeholder="placeholders.profile" :aria-label="labels.profileUrl(index + 1)" />
-            <Btn :aria-label="labels.removeProfile(index + 1)" @click="profilesDraft.splice(index, 1)">{{ labels.remove }}</Btn>
+            <Btn :aria-label="labels.removeProfile(index + 1)" @click="profilesDraft.splice(index, 1)">
+              {{ labels.remove }}
+            </Btn>
           </div>
         </div>
         <div class="sectionBar">
-          <Btn add @click="profilesDraft.push('')">{{ labels.addProfile }}</Btn>
-          <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
+          <Btn add @click="profilesDraft.push('')">
+            {{ labels.addProfile }}
+          </Btn>
+          <Btn type="submit" variant="submit">
+            {{ labels.apply }}
+          </Btn>
         </div>
       </form>
     </Modal>
@@ -395,8 +415,12 @@ async function resolveLogo(assetId: number) {
           {{ labels.hoursError }}
         </Callout>
         <div class="dialogButtons">
-          <Btn v-if="locationIndex !== null" class="removeLocation" @click="removeLocation">{{ labels.removeLocation }}</Btn>
-          <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
+          <Btn v-if="locationIndex !== null" class="removeLocation" @click="removeLocation">
+            {{ labels.removeLocation }}
+          </Btn>
+          <Btn type="submit" variant="submit">
+            {{ labels.apply }}
+          </Btn>
         </div>
       </form>
     </Modal>
@@ -414,22 +438,7 @@ async function resolveLogo(assetId: number) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.orgSchemaIdentity {
-  display: grid;
-  gap: var(--tk-space-6);
-}
-
-/* The grid spaces the sections: no margin of their own on top */
-.orgSchemaIdentity > :deep(.toolkitSection) {
-  min-width: 0;
-  margin: 0;
-}
-
-.dialogForm :deep(.toolkitCallout) {
-  margin: 0;
+  gap: var(--tk-space-3);
 }
 
 .emptyText {
@@ -447,7 +456,7 @@ async function resolveLogo(assetId: number) {
 }
 
 .summaryText p {
-  margin-block-start: 0.25rem;
+  margin-block-start: var(--tk-space-1);
 }
 
 .sectionBar,
@@ -456,7 +465,7 @@ async function resolveLogo(assetId: number) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: var(--tk-space-2) var(--tk-space-3);
 }
 
 .sectionBar {
@@ -466,7 +475,7 @@ async function resolveLogo(assetId: number) {
 .fieldGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 0.875rem;
+  gap: var(--tk-space-4);
 }
 
 .identityPanel .fieldGrid {
@@ -492,15 +501,13 @@ async function resolveLogo(assetId: number) {
   justify-content: space-between;
 }
 
-.dialogForm,
 .profileList {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
 }
 
 .dialogButtons {
   justify-content: flex-end;
-  margin-block-start: var(--tk-space-2);
 }
 
 .removeLocation {
@@ -514,26 +521,18 @@ async function resolveLogo(assetId: number) {
 
 .typeResults {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--tk-space-2);
 }
 
 .typeResults > .btn {
   justify-content: flex-start;
 }
 
-.advancedLink {
-  margin-block-start: calc(var(--tk-space-4) * -1);
-}
-
 .contactList {
   display: grid;
   grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
-  gap: 0.5rem 1rem;
+  gap: var(--tk-space-2) var(--tk-space-4);
   margin: 0;
-}
-
-.contactList + .contactList {
-  margin-block-start: var(--tk-space-3);
 }
 
 .contactList dt {
@@ -543,14 +542,14 @@ async function resolveLogo(assetId: number) {
 .contactList dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--tk-space-1) var(--tk-space-4);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .contactEditor {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
   padding: var(--tk-space-3) var(--tk-space-4);
   border: 1px solid var(--hairline-color);
   border-radius: var(--tk-radius);

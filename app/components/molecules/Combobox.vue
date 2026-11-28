@@ -90,7 +90,7 @@ function onEnter() {
       <div
         v-for="option in matches"
         :key="option.id"
-        class=":uno: px-3 py-1.5 flex gap-3 cursor-pointer items-center justify-between hover:bg-gray-050"
+        class=":uno: px-3 py-2 flex gap-3 cursor-pointer items-center justify-between hover:bg-gray-050"
         :class="{ ':uno: font-600 bg-gray-100': selected.includes(option.id) }"
         role="option"
         :aria-selected="selected.includes(option.id)"

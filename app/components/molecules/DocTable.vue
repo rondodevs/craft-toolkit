@@ -38,7 +38,7 @@ defineProps<DocTableProps>()
 
 .docTable td,
 .docTable th {
-  padding: 8px 12px;
+  padding: var(--tk-space-2) var(--tk-space-3);
   vertical-align: top;
 }
 

@@ -32,21 +32,19 @@ const level = inject(sectionHeadingLevelKey, 3)
         <slot name="actions" />
       </div>
     </header>
-    <slot />
+    <div class="toolkitSectionBody">
+      <slot />
+    </div>
   </section>
 </template>
 
 <style scoped>
-.toolkitSection + .toolkitSection {
-  margin-block-start: var(--tk-space-6, 2.25rem);
-}
-
 .sectionHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--tk-space-2, 0.5rem) var(--tk-space-4, 1rem);
-  margin-block-end: var(--tk-space-4, 1rem);
+  gap: var(--tk-space-2) var(--tk-space-4);
+  margin-block-end: var(--tk-space-3);
 }
 
 .sectionText {
@@ -61,14 +59,19 @@ const level = inject(sectionHeadingLevelKey, 3)
 }
 
 .sectionDescription {
-  margin: var(--tk-space-1, 0.25rem) 0 0;
+  margin: var(--tk-space-1) 0 0;
   color: var(--light-text-color);
   max-width: 48rem;
 }
 
 .sectionActions {
+  /* Centred on the title's line without making it taller: every section's content starts the
+     same distance below its title, with or without buttons */
+  margin-block: calc(
+    (1lh - var(--ui-control-height, 2.125rem)) / 2
+  ); /* spacing-exempt: optical centring on the title */
   display: flex;
   flex-wrap: wrap;
-  gap: var(--tk-space-2, 0.5rem);
+  gap: var(--tk-space-2);
 }
 </style>

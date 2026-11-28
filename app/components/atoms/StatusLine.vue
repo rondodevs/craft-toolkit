@@ -26,7 +26,7 @@ const text = computed(() => props.message.charAt(0).toUpperCase() + props.messag
 .toolkitStatusLine {
   display: flex;
   align-items: baseline;
-  gap: var(--tk-space-2, 0.5rem);
+  gap: var(--tk-space-2);
   margin: 0;
   font-weight: 600;
 }

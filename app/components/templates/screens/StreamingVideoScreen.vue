@@ -34,7 +34,7 @@ const queue = useScreenSave<StreamingVideoScreenProps>('toolkit/streaming-video/
 async function queueVideos() {
   const result = await queue.save({})
 
-  if (result.ok)
+  if (result?.ok)
     runQueue()
 }
 
@@ -44,7 +44,7 @@ const aboveHdInstructions = computed(() => `A 1440p source also gets 1440p (${pr
 <template>
   <div class=":uno: field flex gap-2 items-center justify-between">
     <TabGroup v-model="tab" :tabs label="Streaming Video sections" hash panels="tk-sv" />
-    <Btn @click="guideOpen = true">
+    <Btn aria-haspopup="dialog" @click="guideOpen = true">
       Frontend, help and costs
     </Btn>
   </div>
@@ -64,7 +64,7 @@ const aboveHdInstructions = computed(() => `A 1440p source also gets 1440p (${pr
     <template v-if="enabled">
       <ScreenSection title="Videos">
         <dl class=":uno: m-0 gap-2 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
-          <div v-for="status in statuses" :key="status.value" class=":uno: px-3.5 py-2.5 border border-hairline rounded-md flex flex-col-reverse">
+          <div v-for="status in statuses" :key="status.value" class=":uno: px-4 py-3 border border-hairline rounded-md flex flex-col-reverse">
             <dt><StatusDot :color="status.color" aria-hidden="true" /> {{ status.label }}</dt>
             <dd class=":uno: text-5 font-700 m-0 tabular-nums">
               {{ status.count }}

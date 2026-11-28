@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { sectionHeadingLevelKey } from '~/utils/headings'
 import type { NavItem } from '~/components/organisms/ToolkitNav.vue'
+import { sectionHeadingLevelKey } from '~/utils/headings'
 
 interface SectionTab {
   id: string
@@ -128,8 +128,9 @@ function followLink(event: MouseEvent) {
 
   if (!(navigationRoot.value?.contains(link) && link.closest('[data-toolkit-navigation]'))
     && !link.closest('#nav-toolkit-subnav')
-    && link.id !== 'nav-toolkit-link')
+    && link.id !== 'nav-toolkit-link') {
     return
+  }
 
   event.preventDefault()
   void navigate(link.href, true)
@@ -150,7 +151,7 @@ onBeforeUnmount(() => request?.abort())
 <template>
   <div ref="navigationRoot" class="toolkitScreen">
     <ToolkitNav v-if="nav.length" data-toolkit-navigation :items="nav" :active="page.navId" />
-    <div class="sectionContent" :aria-busy="loading">
+    <div class="sectionContent toolkitScreenBody" :aria-busy="loading">
       <div v-if="nav.length || !helpInHeader" class="sectionHeader">
         <div v-if="nav.length" class="sectionHeading">
           <RawIcon :svg="icon" class=":uno: text-gray-500 size-5" />
@@ -178,8 +179,7 @@ onBeforeUnmount(() => request?.abort())
 .sectionHeader {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-block-end: 1rem;
+  gap: var(--tk-space-3);
 }
 
 .helpButton {
@@ -189,14 +189,10 @@ onBeforeUnmount(() => request?.abort())
 .sectionHeading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tk-space-2);
 }
 
 .sectionHeading > h2 {
   margin: 0;
-}
-
-.sectionTabs {
-  margin-block-end: 1.5rem;
 }
 </style>

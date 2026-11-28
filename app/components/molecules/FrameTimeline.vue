@@ -92,7 +92,7 @@ function onKeydown(event: KeyboardEvent) {
         v-for="marker in markers"
         :key="`${marker.time}-${marker.current}`"
         type="button"
-        class=":uno: text-2.5 leading-none font-600 px-1.5 py-0.75 rounded-pill whitespace-nowrap bottom-0 absolute -translate-x-1/2"
+        class=":uno: text-2.5 leading-none font-600 px-2 py-1 rounded-pill whitespace-nowrap bottom-0 absolute -translate-x-1/2"
         :class="marker.current ? ':uno: text-white bg-[#1f9d55]' : Math.abs(marker.time - time) < 0.05 ? ':uno: text-white bg-primary' : ':uno: text-text bg-gray-100 hover:bg-gray-200'"
         :style="{ left: percent(marker.time) }"
         :title="marker.current ? 'The current poster' : `Suggested moment, ${formatTime(marker.time)}`"
@@ -104,7 +104,7 @@ function onKeydown(event: KeyboardEvent) {
 
     <div
       ref="track"
-      class=":uno: mt-1.5 rounded-md bg-black h-14 cursor-ew-resize relative overflow-hidden focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 focus-visible:outline"
+      class=":uno: mt-2 rounded-md bg-black h-14 cursor-ew-resize relative overflow-hidden focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 focus-visible:outline"
       role="slider"
       tabindex="0"
       aria-label="Frame, seconds into the video"

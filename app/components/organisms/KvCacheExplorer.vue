@@ -36,7 +36,7 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
         class=":uno: text flex-[1_1_auto] max-w-80"
         placeholder="Filter keys, titles, URLs, tags…"
       >
-      <Btn small :disabled="!explorer.details.value" @click="showRaw = true">
+      <Btn aria-haspopup="dialog" small :disabled="!explorer.details.value" @click="showRaw = true">
         View raw JSON
       </Btn>
       <Btn small :disabled="!explorer.details.value" @click="copy(JSON.stringify(explorer.details.value, null, 2))">

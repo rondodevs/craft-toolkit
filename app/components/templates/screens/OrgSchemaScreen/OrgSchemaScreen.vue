@@ -190,58 +190,79 @@ function submit() {
       v-show="handle === active"
       :id="sites.length > 1 ? `tk-org-panel-${handle}` : undefined"
       :key="handle"
+      v-model="form[handle]!"
       :role="sites.length > 1 ? 'tabpanel' : undefined"
       :aria-labelledby="sites.length > 1 ? `tk-org-tab-${handle}` : undefined"
       :data-site-handle="handle"
-      v-model="form[handle]!"
       :types
       :conditional-fields
       :invalid-address="hoursIssue?.handle === handle ? hoursIssue : undefined"
     />
     <Modal v-model="copyOpen" :title="labels.copyFromSite" narrow>
-      <form class="copyForm" @submit.prevent="copyFromSite">
+      <form @submit.prevent="copyFromSite">
         <Field id="tk-org-copy-source" :label="labels.sourceSite">
           <SelectInput id="tk-org-copy-source" v-model="copySource" :options="sourceOptions" fullwidth />
         </Field>
-        <p class="light">{{ labels.copyExplanation(site.siteName) }}</p>
+        <p class="light">
+          {{ labels.copyExplanation(site.siteName) }}
+        </p>
         <div class="buttons">
-          <Btn type="submit" variant="submit" :disabled="!copySource">{{ labels.replaceDraft }}</Btn>
+          <Btn type="submit" variant="submit" :disabled="!copySource">
+            {{ labels.replaceDraft }}
+          </Btn>
         </div>
       </form>
     </Modal>
     <Modal v-model="previewOpen" :title="labels.previewTitle(site.siteName)" narrow>
-      <p v-if="previewPending" role="status">{{ labels.previewLoading }}</p>
+      <p v-if="previewPending" role="status">
+        {{ labels.previewLoading }}
+      </p>
       <Callout v-else-if="previewError" tone="error" live>
         {{ previewError }}
       </Callout>
-      <p v-else-if="!previewNodes.length">{{ labels.previewEmpty }}</p>
+      <p v-else-if="!previewNodes.length">
+        {{ labels.previewEmpty }}
+      </p>
       <div v-else class="previewContent">
         <TabGroup v-model="previewTab" :tabs="previewTabs" :label="labels.preview" panels="tk-org-preview" />
 
-        <TabPanel id="summary" panels="tk-org-preview" :active="previewTab" class="previewSummary">
-          <div>
-            <p class="light">{{ identityLabels.types[previewIdentity.type] ?? previewIdentity.type }}</p>
-            <h2>{{ previewIdentity.name.trim() }}</h2>
+        <TabPanel id="summary" panels="tk-org-preview" :active="previewTab">
+          <!-- A text summary: its lines closer than the panel's blocks -->
+          <div class="previewSummary">
+            <div>
+              <p class="light">
+                {{ identityLabels.types[previewIdentity.type] ?? previewIdentity.type }}
+              </p>
+              <h2>{{ previewIdentity.name.trim() }}</h2>
+            </div>
+            <p v-if="previewIdentity.description.trim()">
+              {{ previewIdentity.description }}
+            </p>
+            <dl v-if="previewIdentity.url.trim() || previewIdentity.email.trim() || previewIdentity.telephone.trim() || previewAddresses.length">
+              <template v-if="previewIdentity.url.trim()">
+                <dt>{{ identityLabels.website }}</dt>
+                <dd>{{ previewIdentity.url }}</dd>
+              </template>
+              <template v-if="previewIdentity.email.trim()">
+                <dt>{{ identityLabels.email }}</dt>
+                <dd>{{ previewIdentity.email }}</dd>
+              </template>
+              <template v-if="previewIdentity.telephone.trim()">
+                <dt>{{ identityLabels.telephone }}</dt>
+                <dd>{{ previewIdentity.telephone }}</dd>
+              </template>
+              <template v-if="previewAddresses.length">
+                <dt>{{ identityLabels.locations }}</dt>
+                <dd>
+                  <ul>
+                    <li v-for="(address, index) in previewAddresses" :key="index">
+                      {{ address }}
+                    </li>
+                  </ul>
+                </dd>
+              </template>
+            </dl>
           </div>
-          <p v-if="previewIdentity.description.trim()">{{ previewIdentity.description }}</p>
-          <dl v-if="previewIdentity.url.trim() || previewIdentity.email.trim() || previewIdentity.telephone.trim() || previewAddresses.length">
-            <template v-if="previewIdentity.url.trim()">
-              <dt>{{ identityLabels.website }}</dt>
-              <dd>{{ previewIdentity.url }}</dd>
-            </template>
-            <template v-if="previewIdentity.email.trim()">
-              <dt>{{ identityLabels.email }}</dt>
-              <dd>{{ previewIdentity.email }}</dd>
-            </template>
-            <template v-if="previewIdentity.telephone.trim()">
-              <dt>{{ identityLabels.telephone }}</dt>
-              <dd>{{ previewIdentity.telephone }}</dd>
-            </template>
-            <template v-if="previewAddresses.length">
-              <dt>{{ identityLabels.locations }}</dt>
-              <dd><ul><li v-for="(address, index) in previewAddresses" :key="index">{{ address }}</li></ul></dd>
-            </template>
-          </dl>
         </TabPanel>
         <TabPanel id="json" panels="tk-org-preview" :active="previewTab">
           <CodeBlock :code="previewCode" wrap />
@@ -269,11 +290,10 @@ function submit() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1rem;
+  gap: var(--tk-space-3) var(--tk-space-4);
 }
 
 .editorBar {
-  margin-block-end: var(--tk-space-5);
 }
 
 .siteBar > p {
@@ -284,14 +304,14 @@ function submit() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
   margin-inline-start: auto;
 }
 
 .previewContent,
 .previewSummary {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -310,21 +330,11 @@ function submit() {
 }
 
 .previewSummary dd + dt {
-  margin-block-start: 0.625rem;
+  margin-block-start: var(--tk-space-3);
 }
 
 .previewActions {
   display: flex;
   justify-content: flex-end;
-}
-
-.copyForm {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.copyForm > :deep(.field),
-.copyForm > p {
-  margin: 0;
 }
 </style>

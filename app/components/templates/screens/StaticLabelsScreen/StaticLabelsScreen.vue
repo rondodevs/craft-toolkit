@@ -159,13 +159,17 @@ function submit() {
 </script>
 
 <template>
-  <section v-if="site" class="staticLabelsScreen">
+  <section v-if="site" class="staticLabelsScreen toolkitStack">
     <div class="toolbar">
       <TabGroup v-if="sites.length > 1" v-model="active" :tabs :label="labels.sites" panels="tk-sl" />
       <div class="actions">
         <StatusLine v-if="changed" :message="labels.unsaved" tone="warning" />
-        <Btn add :variant="changed ? 'default' : 'submit'" :disabled="saving" @click="edit()">{{ labels.addLabel }}</Btn>
-        <Btn v-if="changed" variant="submit" :loading="saving" @click="submit">{{ labels.save }}</Btn>
+        <Btn aria-haspopup="dialog" add :variant="changed ? 'default' : 'submit'" :disabled="saving" @click="edit()">
+          {{ labels.addLabel }}
+        </Btn>
+        <Btn v-if="changed" variant="submit" :loading="saving" @click="submit">
+          {{ labels.save }}
+        </Btn>
       </div>
     </div>
 
@@ -175,6 +179,7 @@ function submit() {
     <!-- One list for every site: the tabs only switch what it shows -->
     <div
       :id="sites.length > 1 ? `tk-sl-panel-${active}` : undefined"
+      class="toolkitStack"
       :role="sites.length > 1 ? 'tabpanel' : undefined"
       :aria-labelledby="sites.length > 1 ? `tk-sl-tab-${active}` : undefined"
     >
@@ -183,7 +188,7 @@ function submit() {
         <Checkbox v-model="onlyMissing" :label="labels.onlyMissing(missingCounts[active] ?? 0)" />
       </div>
 
-      <div v-if="rows.length" class="labelsTable">
+      <div v-if="rows.length" class="labelsTable toolkitTableRegion">
         <div class="columnHeadings" aria-hidden="true">
           <span>{{ labels.key }}</span>
           <span>{{ labels.text }}</span>
@@ -193,16 +198,24 @@ function submit() {
           <li v-for="row in pageItems" :key="row.uid" class="labelItem">
             <div class="labelIdentity">
               <code class="labelKey">{{ row.key }}</code>
-              <Badge v-if="isMissing(row)" tone="warning">{{ labels.needsTranslation }}</Badge>
+              <Badge v-if="isMissing(row)" tone="warning">
+                {{ labels.needsTranslation }}
+              </Badge>
             </div>
             <dl v-if="row.mode === 'plural'" class="variantList">
               <div v-for="variant in [{ name: labels.zero, value: row.zeroValue }, { name: labels.one, value: row.singleValue }, { name: labels.many, value: row.manyValue }]" :key="variant.name">
                 <dt>{{ variant.name }}</dt>
-                <dd>{{ variant.value || '—' }}</dd>
+                <dd :class="{ light: !variant.value }">
+                  {{ variant.value || labels.emptyText }}
+                </dd>
               </div>
             </dl>
-            <p v-else class="labelValue">{{ row.singleValue || '—' }}</p>
-            <Btn class="editButton" :aria-label="labels.editKey(row.key)" :disabled="saving" @click="edit(row)">{{ labels.edit }}</Btn>
+            <p v-else class="labelValue" :class="{ light: !row.singleValue }">
+              {{ row.singleValue || labels.emptyText }}
+            </p>
+            <Btn aria-haspopup="dialog" class="editButton" :aria-label="labels.editKey(row.key)" :disabled="saving" @click="edit(row)">
+              {{ labels.edit }}
+            </Btn>
           </li>
         </ul>
       </div>
@@ -218,20 +231,28 @@ function submit() {
     </div>
 
     <Modal :model-value="!!editing" :title="editing?.original ? labels.editLabel : labels.addLabel" narrow @update:model-value="editing = undefined">
-      <form v-if="editing" class="editForm" @submit.prevent="applyEdit">
-        <p v-if="editing.original?.translationPending" class="light">{{ labels.copiedTranslation }}</p>
+      <form v-if="editing" @submit.prevent="applyEdit">
+        <p v-if="editing.original?.translationPending" class="light">
+          {{ labels.copiedTranslation }}
+        </p>
         <StaticLabelRow v-model="editing.draft" />
         <Callout v-if="editError" tone="error" live>
           {{ editError }}
         </Callout>
         <div class="buttons toolkitActionBar dialogActions">
-          <Btn v-if="editing.original" variant="tertiary" @click="remove(editing.handle, editing.original)">{{ labels.delete }}</Btn>
-          <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
+          <Btn v-if="editing.original" variant="tertiary" @click="remove(editing.handle, editing.original)">
+            {{ labels.delete }}
+          </Btn>
+          <Btn type="submit" variant="submit">
+            {{ labels.apply }}
+          </Btn>
         </div>
       </form>
     </Modal>
   </section>
-  <p v-else class="light">{{ labels.noSites }}</p>
+  <p v-else class="light">
+    {{ labels.noSites }}
+  </p>
 </template>
 
 <style scoped>
@@ -242,12 +263,7 @@ function submit() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.toolbar,
-.searchBar {
-  margin-block-end: 1rem;
+  gap: var(--tk-space-3);
 }
 
 .actions {
@@ -258,7 +274,7 @@ function submit() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: var(--tk-space-1) var(--tk-space-2);
   min-width: 0;
 }
 
@@ -283,8 +299,8 @@ function submit() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 4.5rem;
   align-items: start;
-  gap: 0.75rem 1rem;
-  padding: 0.75rem;
+  gap: var(--tk-space-3) var(--tk-space-4);
+  padding: var(--tk-space-3);
   border-block-end: 1px solid var(--hairline-color);
 }
 
@@ -315,22 +331,13 @@ function submit() {
 .variantList {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: var(--tk-space-2);
 }
 
 .variantList dt {
   color: var(--light-text-color);
   font-size: 0.85em;
   font-weight: 600;
-}
-
-.editForm {
-  display: grid;
-  gap: 1rem;
-}
-
-.editForm :deep(.toolkitCallout) {
-  margin: 0;
 }
 
 .dialogActions {

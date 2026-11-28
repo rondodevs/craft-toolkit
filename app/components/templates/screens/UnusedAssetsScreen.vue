@@ -42,6 +42,12 @@ function show(next: UnusedAssetsResult) {
 
 const find = useAsyncAction<UnusedAssetsResult>('toolkit/unused-assets/find')
 
+const trash = useAsyncAction<{ result: UnusedAssetsResult }>('toolkit/unused-assets/trash', {
+  confirm: () => `Move ${checked.value.length} assets to the trash?`,
+})
+
+const busy = computed(() => find.pending.value || trash.pending.value)
+
 async function findUnused(page = 1) {
   const scannedVolume = volumeId.value
   if (scannedVolume === null || busy.value)
@@ -57,10 +63,6 @@ async function findUnused(page = 1) {
     notify(response)
 }
 
-const trash = useAsyncAction<{ result: UnusedAssetsResult }>('toolkit/unused-assets/trash', {
-  confirm: () => `Move ${checked.value.length} assets to the trash?`,
-})
-
 async function trashChecked() {
   const scannedVolume = volumeId.value
   if (scannedVolume === null || !checked.value.length || busy.value)
@@ -75,8 +77,6 @@ async function trashChecked() {
   }
 }
 
-const busy = computed(() => find.pending.value || trash.pending.value)
-
 const allChecked = computed({
   get: () => !!result.value?.assets.length && checked.value.length === result.value.assets.length,
   set: on => checked.value = on ? result.value!.assets.map(asset => asset.id) : [],
@@ -90,7 +90,7 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
 </script>
 
 <template>
-  <form class="assetToolbar" @submit.prevent="findUnused()">
+  <form class="assetToolbar toolkitInline" @submit.prevent="findUnused()">
     <label for="tk-unused-volume">Volume</label>
     <SelectInput id="tk-unused-volume" v-model="volumeId" :options="volumes" :disabled="busy" />
     <Btn type="submit" :loading="find.pending.value" :disabled="volumeId === null || busy">
@@ -163,7 +163,6 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
         </table>
       </div>
       <ListPagination :model-value="result.page" :total="result.total" :page-size="pageSize" :disabled="busy" label="Unused asset pages" @update:model-value="findUnused" />
-
     </form>
   </template>
 </template>
@@ -174,20 +173,15 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--tk-space-3);
 }
 
 .assetToolbar label {
   font-weight: 600;
 }
 
-.assetToolbar + .toolkitDisclosure {
-  margin-block-start: var(--tk-space-3);
-}
-
 .assetSelectionBar {
   justify-content: space-between;
-  margin-block: 0.75rem;
 }
 
 .assetTable {

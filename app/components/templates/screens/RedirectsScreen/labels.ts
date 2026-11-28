@@ -1,4 +1,5 @@
 export const labels = {
+  noSource: 'No source',
   testUrl: 'Test a URL',
   settings: 'Settings',
   settingsTitle: 'Redirect settings',

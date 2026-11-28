@@ -35,6 +35,15 @@ const presets = ref<BlockPreset[]>([])
 const search = ref('')
 const inserting = ref<number | null>(null)
 
+const matching = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  return presets.value.filter(preset => !query
+    || preset.title.toLowerCase().includes(query)
+    || preset.group.toLowerCase().includes(query)
+    || preset.blockTypes.some(type => type.toLowerCase().includes(query)))
+})
+const { page, total, pageItems, pageSize } = useListPagination(matching, 12)
+
 async function show() {
   open.value = true
   page.value = 1
@@ -50,15 +59,6 @@ async function show() {
   else
     error.value = result.message
 }
-
-const matching = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  return presets.value.filter(preset => !query
-    || preset.title.toLowerCase().includes(query)
-    || preset.group.toLowerCase().includes(query)
-    || preset.blockTypes.some(type => type.toLowerCase().includes(query)))
-})
-const { page, total, pageItems, pageSize } = useListPagination(matching, 12)
 watch(search, () => {
   page.value = 1
 })
@@ -100,7 +100,7 @@ async function choose(preset: BlockPreset) {
 
 <template>
   <Teleport v-if="target" :to="target">
-    <Btn variant="dashed" add @click="show">
+    <Btn aria-haspopup="dialog" variant="dashed" add @click="show">
       Add preset
     </Btn>
   </Teleport>

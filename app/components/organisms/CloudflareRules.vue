@@ -33,7 +33,7 @@ defineProps<CloudflareRulesProps>()
       class=":uno: p-3 border rounded-md"
       :class="rule.isOurs ? ':uno: border-primary' : ':uno: border-hairline'"
     >
-      <div class=":uno: mb-2 flex flex-wrap gap-1.5 items-center">
+      <div class=":uno: mb-2 flex flex-wrap gap-2 items-center">
         <StatusDot :color="rule.enabled ? 'green' : 'disabled'" :label="rule.enabled ? 'Enabled' : 'Disabled'" />
         <strong>{{ rule.position }}. {{ rule.description || '(no name)' }}</strong>
         <Badge v-if="rule.isOurs">

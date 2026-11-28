@@ -55,9 +55,8 @@ const role = computed(() => props.live ? (props.tone === 'error' ? 'alert' : 'st
 .toolkitCallout {
   display: flex;
   align-items: flex-start;
-  gap: var(--tk-space-3, 0.75rem);
-  margin-block: 0 var(--tk-space-5, 1.5rem);
-  padding: var(--tk-space-3, 0.75rem) var(--tk-space-4, 1rem);
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-3) var(--tk-space-4);
   border: 1px solid var(--tone-border);
   border-radius: var(--tk-radius, 5px);
   background: var(--tone-bg);
@@ -85,7 +84,7 @@ const role = computed(() => props.live ? (props.tone === 'error' ? 'alert' : 'st
 }
 
 .body > :deep(p + p) {
-  margin-block-start: var(--tk-space-2, 0.5rem);
+  margin-block-start: var(--tk-space-2);
 }
 
 .title {
@@ -96,7 +95,7 @@ const role = computed(() => props.live ? (props.tone === 'error' ? 'alert' : 'st
 .actions {
   flex: none;
   display: flex;
-  gap: var(--tk-space-2, 0.5rem);
+  gap: var(--tk-space-2);
 }
 
 .tone-neutral {

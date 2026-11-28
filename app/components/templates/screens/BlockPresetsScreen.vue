@@ -88,7 +88,7 @@ async function setUp() {
         No Matrix fields found.
       </p>
       <template v-else>
-        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-1.5">
+        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-2">
           <Chip
             v-for="field in selected"
             :key="field.id"
@@ -142,7 +142,7 @@ async function setUp() {
     </div>
   </form>
 
-  <ScreenSection title="Presets section" class="presetsSection">
+  <ScreenSection title="Presets section">
     <template #description>
       <template v-if="status.sectionExists">
         {{ status.presetCount }} {{ status.presetCount === 1 ? 'preset' : 'presets' }}.
@@ -166,9 +166,3 @@ async function setUp() {
     </Callout>
   </ScreenSection>
 </template>
-
-<style scoped>
-.presetsSection {
-  margin-block-start: var(--tk-space-6);
-}
-</style>

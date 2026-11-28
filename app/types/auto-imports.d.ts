@@ -123,6 +123,7 @@ declare global {
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const resolveComponent: typeof import('vue').resolveComponent
   const runQueue: typeof import('../utils/action').runQueue
+  const sectionHeadingLevelKey: typeof import('../utils/headings').sectionHeadingLevelKey
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
@@ -492,6 +493,7 @@ declare module 'vue' {
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly runQueue: UnwrapRef<typeof import('../utils/action')['runQueue']>
+    readonly sectionHeadingLevelKey: UnwrapRef<typeof import('../utils/headings')['sectionHeadingLevelKey']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>

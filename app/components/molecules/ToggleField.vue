@@ -4,6 +4,8 @@
 interface ToggleFieldProps {
   id: string
   label: string
+  // Posted with Craft's form (an entry's field), as Craft's own lightswitch does
+  name?: string
   instructions?: string
   disabled?: boolean
   // Why it's disabled, shown in place of the instructions' end
@@ -22,12 +24,12 @@ const helpId = computed(() => `${props.id}-help`)
     <Lightswitch
       :id
       v-model="on"
+      :name
       :disabled
-      :aria-labelledby="`${id}-label`"
       :aria-describedby="instructions || (disabled && disabledReason) ? helpId : undefined"
     />
     <div class="toggleText">
-      <label :id="`${id}-label`" :for="id" class="toggleLabel">{{ label }}</label>
+      <label :for="id" class="toggleLabel">{{ label }}</label>
       <p v-if="instructions || (disabled && disabledReason)" :id="helpId" class="toggleHelp">
         <span v-if="instructions" v-html="inlineMarkdown(instructions)" />
         <em v-if="disabled && disabledReason" class="disabledReason">{{ disabledReason }}</em>

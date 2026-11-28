@@ -44,6 +44,7 @@ export const labels = {
   contactNumber: (number: number) => `Contact ${number}`,
   removeContact: (number: number) => `Remove contact ${number}`,
   editProfiles: 'Edit profiles',
+  noProfiles: 'None yet. Official social profiles or a Wikidata page help search engines recognize this identity.',
   profilesHint: 'Use links that identify this organization or person, such as an official social profile or a Wikidata page.',
   edit: 'Edit',
   apply: 'Apply',

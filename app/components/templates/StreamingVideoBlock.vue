@@ -171,22 +171,24 @@ onMounted(() => {
     waitForPoster()
   }
 })
+
+const toggleId = useId()
 </script>
 
 <template>
   <div class=":uno: gap-2.5 grid">
-    <p v-if="!envEnabled" class=":uno: warning has-icon m-0">
-      <span class="icon" aria-hidden="true" />
-      <span>Streaming is switched off on this environment (<code>{{ envVar }}</code>): nothing is encoded and the frontend plays the original file.</span>
-    </p>
+    <Callout v-if="!envEnabled" class=":uno: m-0" tone="warning">
+      Streaming is switched off on this environment (<code>{{ envVar }}</code>): nothing is encoded and the frontend plays the original file.
+    </Callout>
 
-    <div class=":uno: flex flex-wrap gap-2 items-center">
-      <Lightswitch v-model="enabled" :name="inputName(name, 'enabled')" label="Convert to HLS" />
-      <span>Convert to HLS</span>
-    </div>
-    <p class=":uno: light m-0">
-      Adaptive streaming in several qualities, encoded in the queue after saving. A progressive MP4 is encoded either way: off, the frontend plays it, and switching HLS off deletes the streams.
-    </p>
+    <ToggleField
+      :id="toggleId"
+      v-model="enabled"
+      class=":uno: m-0"
+      :name="inputName(name, 'enabled')"
+      label="Convert to HLS"
+      instructions="Adaptive streaming in several qualities, encoded in the queue after saving. A progressive MP4 is encoded either way: off, the frontend plays it, and switching HLS off deletes the streams."
+    />
 
     <div v-if="assetId && status" class=":uno: flex flex-wrap gap-2 items-center">
       <span><StatusDot :color="status.color" /> {{ status.label }}</span>

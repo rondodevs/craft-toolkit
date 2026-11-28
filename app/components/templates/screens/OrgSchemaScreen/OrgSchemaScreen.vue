@@ -162,13 +162,13 @@ function submit() {
   <form v-if="site" class="orgSchemaScreen" @invalid.capture="revealInvalidField" @submit.prevent="submit">
     <div class="editorBar">
       <div v-if="sites.length > 1 || site.latestOrgSchemaUpdate" class="siteBar">
-        <TabGroup v-if="sites.length > 1" v-model="active" :tabs :label="labels.sites" />
+        <TabGroup v-if="sites.length > 1" v-model="active" :tabs :label="labels.sites" panels="tk-org" />
         <p v-if="site.latestOrgSchemaUpdate" class="light">
           {{ labels.lastSaved(site.latestOrgSchemaUpdate) }}
         </p>
       </div>
       <div class="saveControls">
-        <span v-if="changed" class="light" role="status">{{ labels.unsaved }}</span>
+        <StatusLine v-if="changed" :message="labels.unsaved" tone="warning" />
         <Btn v-if="sourceOptions.length" aria-haspopup="dialog" @click="openCopy">
           {{ labels.copyFromSite }}
         </Btn>
@@ -181,14 +181,17 @@ function submit() {
       </div>
     </div>
 
-    <p v-if="hoursIssue?.handle === active" class="warning with-icon" role="alert">
+    <Callout v-if="hoursIssue?.handle === active" tone="error" live>
       {{ labels.incompleteHours(hoursIssue.index + 1) }}
-    </p>
+    </Callout>
 
     <OrgSchemaIdentity
       v-for="handle in Object.keys(form)"
       v-show="handle === active"
+      :id="sites.length > 1 ? `tk-org-panel-${handle}` : undefined"
       :key="handle"
+      :role="sites.length > 1 ? 'tabpanel' : undefined"
+      :aria-labelledby="sites.length > 1 ? `tk-org-tab-${handle}` : undefined"
       :data-site-handle="handle"
       v-model="form[handle]!"
       :types
@@ -208,12 +211,14 @@ function submit() {
     </Modal>
     <Modal v-model="previewOpen" :title="labels.previewTitle(site.siteName)" narrow>
       <p v-if="previewPending" role="status">{{ labels.previewLoading }}</p>
-      <p v-else-if="previewError" class="warning with-icon" role="alert">{{ previewError }}</p>
+      <Callout v-else-if="previewError" tone="error" live>
+        {{ previewError }}
+      </Callout>
       <p v-else-if="!previewNodes.length">{{ labels.previewEmpty }}</p>
       <div v-else class="previewContent">
-        <TabGroup v-model="previewTab" :tabs="previewTabs" :label="labels.preview" />
+        <TabGroup v-model="previewTab" :tabs="previewTabs" :label="labels.preview" panels="tk-org-preview" />
 
-        <div v-if="previewTab === 'summary'" class="previewSummary">
+        <TabPanel id="summary" panels="tk-org-preview" :active="previewTab" class="previewSummary">
           <div>
             <p class="light">{{ identityLabels.types[previewIdentity.type] ?? previewIdentity.type }}</p>
             <h2>{{ previewIdentity.name.trim() }}</h2>
@@ -237,13 +242,15 @@ function submit() {
               <dd><ul><li v-for="(address, index) in previewAddresses" :key="index">{{ address }}</li></ul></dd>
             </template>
           </dl>
-        </div>
-        <template v-else>
+        </TabPanel>
+        <TabPanel id="json" panels="tk-org-preview" :active="previewTab">
           <CodeBlock :code="previewCode" wrap />
           <div v-if="clipboardSupported" class="previewActions">
-            <Btn @click="copy()">{{ copied ? labels.copied : labels.copy }}</Btn>
+            <Btn @click="copy()">
+              {{ copied ? labels.copied : labels.copy }}
+            </Btn>
           </div>
-        </template>
+        </TabPanel>
       </div>
     </Modal>
   </form>
@@ -266,9 +273,7 @@ function submit() {
 }
 
 .editorBar {
-  padding-block-end: 1rem;
-  margin-block-end: 1rem;
-  border-block-end: 1px solid var(--hairline-color);
+  margin-block-end: var(--tk-space-5);
 }
 
 .siteBar > p {

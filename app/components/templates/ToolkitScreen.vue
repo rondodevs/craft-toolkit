@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { sectionHeadingLevelKey } from '~/utils/headings'
 import type { NavItem } from '~/components/organisms/ToolkitNav.vue'
 
 interface SectionTab {
@@ -22,6 +23,9 @@ export interface ToolkitScreenProps extends ScreenData {
 }
 
 const props = defineProps<ToolkitScreenProps>()
+
+// Toolkit screens have their own h2 (the section's name); sidebar pages only have Craft's h1
+provide(sectionHeadingLevelKey, props.nav.length ? 3 : 2)
 
 const screens: Record<string, () => Promise<{ default: Component }>> = {
   'health': () => import('./screens/HealthScreen.vue'),

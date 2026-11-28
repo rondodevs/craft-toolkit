@@ -209,11 +209,10 @@ async function resolveLogo(assetId: number) {
 
 <template>
   <div class="orgSchemaIdentity">
-    <section class="identityPanel" :aria-labelledby="`${id}-identity-heading`">
-      <div class="sectionBar">
-        <h2 :id="`${id}-identity-heading`">{{ labels.identity }}</h2>
-        <AssetPicker v-if="shows('logoUrl')" v-model="entry.logo" :resolve="resolveLogo" :label="labels.chooseLogo" />
-      </div>
+    <ScreenSection :title="labels.identity" class="identityPanel">
+      <template v-if="shows('logoUrl')" #actions>
+        <AssetPicker v-model="entry.logo" :resolve="resolveLogo" :label="labels.chooseLogo" />
+      </template>
       <div class="fieldGrid">
         <Field :id="`${id}-name`" :label="labels.name" :tip="entry.name.trim() ? undefined : labels.nameHint">
           <TextInput :id="`${id}-name`" v-model="entry.name" />
@@ -233,13 +232,14 @@ async function resolveLogo(assetId: number) {
           <TextArea :id="`${id}-description`" v-model="entry.description" :rows="2" />
         </Field>
       </div>
-    </section>
+    </ScreenSection>
 
-    <section v-if="shows('email') || shows('telephone') || shows('contactPoint')" class="summaryPanel" :aria-labelledby="`${id}-contact-heading`">
-      <div class="sectionBar">
-        <h2 :id="`${id}-contact-heading`">{{ labels.contacts }}</h2>
-        <Btn aria-haspopup="dialog" @click="openContact">{{ labels.editContacts }}</Btn>
-      </div>
+    <ScreenSection v-if="shows('email') || shows('telephone') || shows('contactPoint')" :title="labels.contacts">
+      <template #actions>
+        <Btn aria-haspopup="dialog" @click="openContact">
+          {{ labels.editContacts }}
+        </Btn>
+      </template>
       <dl v-if="(shows('email') && entry.email) || (shows('telephone') && entry.telephone)" class="contactList">
         <dt>{{ labels.generalContact }}</dt>
         <dd>
@@ -256,30 +256,31 @@ async function resolveLogo(assetId: number) {
           </dd>
         </template>
       </dl>
-    </section>
+    </ScreenSection>
 
-    <section class="summaryPanel" :aria-labelledby="`${id}-profiles-heading`">
-      <div class="sectionBar">
-        <h2 :id="`${id}-profiles-heading`">{{ labels.profiles }}</h2>
-        <Btn aria-haspopup="dialog" @click="openProfiles">{{ labels.editProfiles }}</Btn>
-      </div>
-      <ul v-if="entry.sameAs.length" class="locationList">
-        <li v-for="(url, index) in entry.sameAs" :key="index">{{ url }}</li>
+    <ScreenSection :title="labels.profiles">
+      <template #actions>
+        <Btn aria-haspopup="dialog" @click="openProfiles">
+          {{ labels.editProfiles }}
+        </Btn>
+      </template>
+      <ul v-if="entry.sameAs.length" class="toolkitList locationList">
+        <li v-for="(url, index) in entry.sameAs" :key="index">
+          {{ url }}
+        </li>
       </ul>
-    </section>
+      <p v-else class="light emptyText">
+        {{ labels.noProfiles }}
+      </p>
+    </ScreenSection>
 
-    <section
-      v-if="shows('address') || shows('openingHours') || shows('priceRange')"
-      class="summaryPanel"
-      :aria-labelledby="`${id}-locations-heading`"
-    >
-      <div class="sectionBar">
-        <h2 :id="`${id}-locations-heading`">{{ labels.locations }}</h2>
+    <ScreenSection v-if="shows('address') || shows('openingHours') || shows('priceRange')" :title="labels.locations">
+      <template #actions>
         <Btn add aria-haspopup="dialog" @click="openLocation()">
           {{ labels.addAddress }}
         </Btn>
-      </div>
-      <ul v-if="entry.addresses.length" class="locationList">
+      </template>
+      <ul v-if="entry.addresses.length" class="toolkitList locationList">
         <li v-for="(address, index) in entry.addresses" :key="index" class="sectionBar">
           <span class="summaryText">{{ locationLabel(address, index) }}</span>
           <Btn :aria-label="labels.editLocation(locationLabel(address, index))" aria-haspopup="dialog" @click="openLocation(index)">
@@ -287,7 +288,7 @@ async function resolveLogo(assetId: number) {
           </Btn>
         </li>
       </ul>
-    </section>
+    </ScreenSection>
 
     <div class="advancedLink">
       <Btn variant="tertiary" aria-haspopup="dialog" @click="openExtra">
@@ -317,7 +318,9 @@ async function resolveLogo(assetId: number) {
         <Field :id="`${id}-extra`" :label="labels.jsonProperties" :instructions="labels.additionalInstructions">
           <TextArea :id="`${id}-extra`" v-model="extraDraft" :rows="8" :placeholder="labels.jsonExample" code />
         </Field>
-        <p v-if="extraError" class="warning with-icon" role="alert">{{ extraError }}</p>
+        <Callout v-if="extraError" tone="error" live>
+          {{ extraError }}
+        </Callout>
         <div class="dialogButtons">
           <Btn type="submit" variant="submit" :loading="extraPending">{{ labels.apply }}</Btn>
         </div>
@@ -352,7 +355,9 @@ async function resolveLogo(assetId: number) {
                 <TextInput :id="`${id}-contact-phone-${index}`" v-model="point.telephone" type="tel" />
               </Field>
             </div>
-            <p v-if="contactError === index" class="warning with-icon" role="alert">{{ labels.contactRequired }}</p>
+            <Callout v-if="contactError === index" tone="error" live>
+              {{ labels.contactRequired }}
+            </Callout>
             <Btn :aria-label="labels.removeContact(index + 1)" @click="removeContact(index)">{{ labels.remove }}</Btn>
           </div>
         </template>
@@ -386,7 +391,9 @@ async function resolveLogo(assetId: number) {
           :show-price-range="shows('priceRange')"
           :show-opening-hours="shows('openingHours')"
         />
-        <p v-if="locationError" class="warning with-icon" role="alert">{{ labels.hoursError }}</p>
+        <Callout v-if="locationError" tone="error" live>
+          {{ labels.hoursError }}
+        </Callout>
         <div class="dialogButtons">
           <Btn v-if="locationIndex !== null" class="removeLocation" @click="removeLocation">{{ labels.removeLocation }}</Btn>
           <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
@@ -410,17 +417,25 @@ async function resolveLogo(assetId: number) {
   gap: 0.75rem;
 }
 
-.identityPanel,
-.summaryPanel {
+.orgSchemaIdentity {
+  display: grid;
+  gap: var(--tk-space-6);
+}
+
+/* The grid spaces the sections: no margin of their own on top */
+.orgSchemaIdentity > :deep(.toolkitSection) {
   min-width: 0;
-  padding-block: 1rem;
+  margin: 0;
 }
 
-.summaryPanel {
-  border-block-start: 1px solid var(--hairline-color);
+.dialogForm :deep(.toolkitCallout) {
+  margin: 0;
 }
 
-.orgSchemaIdentity h2,
+.emptyText {
+  margin: 0;
+}
+
 .dialogForm h3,
 .summaryText p {
   margin: 0;
@@ -456,7 +471,6 @@ async function resolveLogo(assetId: number) {
 
 .identityPanel .fieldGrid {
   grid-template-columns: minmax(0, 1fr);
-  margin-block-start: 1rem;
 }
 
 @container orgSchema (min-width: 38rem) {
@@ -474,19 +488,8 @@ async function resolveLogo(assetId: number) {
   grid-column: 1 / -1;
 }
 
-.locationList {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.locationList li {
-  padding-block: 0.625rem;
-  border-block-start: 1px solid var(--hairline-color);
-}
-
-.locationList li:last-child {
-  padding-block-end: 0;
+.locationList > li.sectionBar {
+  justify-content: space-between;
 }
 
 .dialogForm,
@@ -497,8 +500,7 @@ async function resolveLogo(assetId: number) {
 
 .dialogButtons {
   justify-content: flex-end;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--hairline-color);
+  margin-block-start: var(--tk-space-2);
 }
 
 .removeLocation {
@@ -520,15 +522,18 @@ async function resolveLogo(assetId: number) {
 }
 
 .advancedLink {
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--hairline-color);
+  margin-block-start: calc(var(--tk-space-4) * -1);
 }
 
 .contactList {
   display: grid;
   grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
   gap: 0.5rem 1rem;
-  margin-block: 0.75rem 0;
+  margin: 0;
+}
+
+.contactList + .contactList {
+  margin-block-start: var(--tk-space-3);
 }
 
 .contactList dt {
@@ -546,8 +551,9 @@ async function resolveLogo(assetId: number) {
 .contactEditor {
   display: grid;
   gap: 0.75rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--hairline-color);
+  padding: var(--tk-space-3) var(--tk-space-4);
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--tk-radius);
 }
 
 .contactEditor > .btn {

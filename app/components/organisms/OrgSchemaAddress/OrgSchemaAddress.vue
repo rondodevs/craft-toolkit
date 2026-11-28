@@ -44,7 +44,7 @@ const fields = [
       v-if="showPriceRange"
       :id="`${id}-price`"
       :label="labels.priceRange"
-      class=":uno: mt-3 pt-3 border-t border-hairline"
+      class=":uno: mt-5"
     >
       <TextInput :id="`${id}-price`" v-model="address.priceRange" placeholder="$$" />
     </Field>
@@ -52,7 +52,7 @@ const fields = [
     <Field
       v-if="showOpeningHours"
       :label="labels.openingHours"
-      class=":uno: mt-3 pt-3 border-t border-hairline"
+      class=":uno: mt-5"
     >
       <div class=":uno: mb-2 flex flex-col gap-3">
         <OpeningHoursRow

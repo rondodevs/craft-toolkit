@@ -146,7 +146,7 @@ const modes = [
           </p>
         </div>
 
-        <div v-if="validations[index]" class=":uno: text-3 mt-2 pt-2 border-t border-hairline">
+        <div v-if="validations[index]" class=":uno: text-3 mt-3" role="status">
           <ul v-if="validations[index].errors.length || validations[index].warnings.length" class=":uno: m-0 p-0 list-none">
             <li v-for="message in validations[index].errors" :key="message" class="error">
               {{ message }}

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { sectionHeadingLevelKey } from '~/utils/headings'
+
 // A part of a screen: a real heading (so screen readers can jump to it), what it does, its content.
 // Sections are spaced apart, never ruled: see app/styles/toolkit-ui.css.
 interface ScreenSectionProps {
@@ -9,13 +11,17 @@ interface ScreenSectionProps {
 defineProps<ScreenSectionProps>()
 
 const id = useId()
+// h3 under a Toolkit screen's own h2; h2 on the sidebar pages, whose only heading is Craft's h1
+const level = inject(sectionHeadingLevelKey, 3)
 </script>
 
 <template>
   <section class="toolkitSection" :aria-labelledby="id">
     <header class="sectionHeader">
       <div class="sectionText">
-        <h3 :id class="sectionTitle">{{ title }}</h3>
+        <component :is="`h${level}`" :id class="sectionTitle">
+          {{ title }}
+        </component>
         <p v-if="description || $slots.description" class="sectionDescription">
           <slot name="description">
             <span v-html="inlineMarkdown(description!)" />

@@ -224,15 +224,19 @@ async function readFile(event: Event) {
 
 <template>
   <div class="redirectsScreen">
-    <div v-if="warnings.length" class="ruleWarning" role="status">
+    <Callout v-if="warnings.length" tone="warning" live>
       <p>{{ labels.precedenceNotice }}</p>
-      <ul>
+      <ul class="ruleWarnings">
         <li v-for="warning in warnings" :key="warning.site">
           {{ warning.site }} · <a :href="`?redirect=${warning.id}`">{{ labels.inspectEarlierRule }}</a>
         </li>
       </ul>
-      <Btn variant="tertiary" @click="warnings = []">{{ labels.dismiss }}</Btn>
-    </div>
+      <template #actions>
+        <Btn small @click="warnings = []">
+          {{ labels.dismiss }}
+        </Btn>
+      </template>
+    </Callout>
     <div v-if="redirects.length" class="toolbar">
       <input
         v-model="search"
@@ -260,7 +264,7 @@ async function readFile(event: Event) {
       </div>
     </div>
     <template v-if="visible.length">
-      <div class="tableRegion">
+      <div class="toolkitTableRegion">
         <table class="redirectRules data fullwidth" role="table" :aria-label="labels.rules">
           <thead role="rowgroup">
             <tr role="row">
@@ -325,12 +329,14 @@ async function readFile(event: Event) {
       </div>
       <ListPagination v-model="page" :total :page-size="pageSize" :disabled="reordering" label="Redirect pages" />
     </template>
-    <div v-else-if="redirects.length" class="emptyState">
+    <Callout v-else-if="redirects.length" tone="neutral">
       <p>{{ labels.noMatches }}</p>
-      <Btn @click="search = ''">
-        {{ labels.clearSearch }}
-      </Btn>
-    </div>
+      <template #actions>
+        <Btn small @click="search = ''">
+          {{ labels.clearSearch }}
+        </Btn>
+      </template>
+    </Callout>
     <div v-else class="emptyState">
       <h2>{{ labels.empty }}</h2>
       <div class="listButtons">
@@ -349,15 +355,17 @@ async function readFile(event: Event) {
 
   <Modal v-model="settingsOpen" :title="labels.settingsTitle" narrow>
     <form v-if="automaticSettings" @submit.prevent="saveSettings({ auto: automatic })">
-      <Field
+      <ToggleField
         id="tk-redirects-auto"
+        v-model="automatic"
         :label="labels.automaticRedirects"
         :instructions="labels.automaticInstructions"
-        :warning="automaticSettings.editable ? undefined : labels.settingsReadOnly"
-      >
-        <Lightswitch id="tk-redirects-auto" v-model="automatic" :disabled="!automaticSettings.editable || savingSettings" />
-      </Field>
-      <div v-if="automaticSettings.editable" class="buttons">
+        :disabled="!automaticSettings.editable || savingSettings"
+      />
+      <Callout v-if="!automaticSettings.editable" tone="warning">
+        {{ labels.settingsReadOnly }}
+      </Callout>
+      <div v-if="automaticSettings.editable" class="buttons toolkitActionBar">
         <Btn type="submit" variant="submit" :loading="savingSettings">
           {{ labels.save }}
         </Btn>
@@ -367,7 +375,7 @@ async function readFile(event: Event) {
 
   <Modal v-model="testOpen" :title="labels.testUrl" narrow>
     <form class="testForm" @submit.prevent="submitTest">
-      <TextInput v-model="testUrl" required :placeholder="labels.testPlaceholder" :aria-label="labels.testLabel" :disabled="testing" />
+      <TextInput v-model="testUrl" data-modal-focus required :placeholder="labels.testPlaceholder" :aria-label="labels.testLabel" :disabled="testing" />
       <Field v-if="sites.length > 1" id="tk-redirect-test-site" :label="labels.site">
         <SelectInput id="tk-redirect-test-site" v-model="testSiteId" :disabled="testing" :options="[{ label: labels.primarySite, value: '' }, ...sites.map(site => ({ label: site.name, value: site.id }))]" fullwidth />
       </Field>
@@ -387,20 +395,22 @@ async function readFile(event: Event) {
             <code>{{ step.to }}</code>
           </li>
         </ol>
-        <p v-if="currentTest.data.stop === 'loop' || currentTest.data.stop === 'limit'" class="warning with-icon">
+        <Callout v-if="currentTest.data.stop === 'loop' || currentTest.data.stop === 'limit'" tone="warning">
           {{ currentTest.data.stop === 'loop' ? labels.redirectLoop : labels.redirectLimit }}
-        </p>
+        </Callout>
         <p v-else>{{ currentTest.data.stop === 'external' ? labels.externalDestination : labels.finalDestination }} <code>{{ currentTest.data.destination }}</code></p>
       </template>
       <p v-else>{{ labels.noRedirect(currentTest.data.url) }}</p>
     </div>
-    <p v-else-if="currentTest" class="testResult warning with-icon" role="alert">{{ currentTest.message }}</p>
+    <Callout v-else-if="currentTest" class="testResult" tone="error" live>
+      {{ currentTest.message }}
+    </Callout>
   </Modal>
 
   <Modal :model-value="!!editing" :title="editing?.id ? labels.editRedirect : labels.newRedirect" narrow @update:model-value="editing = null">
     <form v-if="editing" @submit.prevent="submit">
       <Field id="tk-redirect-source" :label="labels.source">
-        <TextInput id="tk-redirect-source" v-model="editing.sourceUri" required code placeholder="/old-page" />
+        <TextInput id="tk-redirect-source" v-model="editing.sourceUri" data-modal-focus required code placeholder="/old-page" />
       </Field>
       <Field id="tk-redirect-destination" :label="labels.destination" :instructions="labels.destinationInstructions">
         <TextInput id="tk-redirect-destination" v-model="editing.destination" required code placeholder="/new-page" />
@@ -413,7 +423,7 @@ async function readFile(event: Event) {
           <SelectInput id="tk-redirect-site" v-model="editing.siteId" :options="siteOptions" fullwidth />
         </Field>
       </div>
-      <div class="buttons redirectEditActions">
+      <div class="buttons toolkitActionBar redirectEditActions">
         <Btn
           v-if="editing.id !== null"
           class="removeRule"
@@ -438,10 +448,12 @@ async function readFile(event: Event) {
       <input type="file" accept=".csv,text/csv" :aria-label="labels.chooseFile" @change="readFile">
     </div>
     <TextArea v-model="csv" :rows="5" code placeholder="old-page,new-page,301,en" :aria-label="labels.csvContents" :disabled="importing" />
-    <p v-if="reviewError" class="warning with-icon" role="alert">{{ reviewError }}</p>
+    <Callout v-if="reviewError" class="importCallout" tone="error" live>
+      {{ reviewError }}
+    </Callout>
     <div v-if="review" class="importReview">
       <p role="status">{{ labels.reviewSummary(review.added, review.skipped) }}</p>
-      <div v-if="review.rows.length" class="tableRegion">
+      <div v-if="review.rows.length" class="toolkitTableRegion">
         <table class="data fullwidth">
           <thead><tr><th scope="col">{{ labels.csvRow }}</th><th scope="col">{{ labels.route }}</th><th scope="col">{{ labels.status }}</th><th scope="col">{{ labels.site }}</th><th scope="col">{{ labels.reviewResult }}</th></tr></thead>
           <tbody>
@@ -457,7 +469,7 @@ async function readFile(event: Event) {
       </div>
       <ListPagination v-model="reviewPage" :total="reviewTotal" :page-size="reviewPageSize" label="CSV preview pages" />
     </div>
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn v-if="review?.added" variant="submit" :loading="importing" @click="applyImport">{{ labels.import }}</Btn>
       <Btn v-else variant="submit" :loading="previewImport.pending.value" :disabled="!csv.trim()" @click="reviewCsv">{{ labels.previewImport }}</Btn>
     </div>
@@ -470,14 +482,18 @@ async function readFile(event: Event) {
   color: var(--error-color, #a62828);
 }
 
-.ruleWarning,
 .importReview {
   margin-block: 1rem;
 }
 
-.ruleWarning {
-  border-inline-start: 3px solid var(--warning-color, #b45309);
-  padding-inline-start: 0.75rem;
+.importCallout {
+  margin-block: 1rem 0;
+}
+
+.ruleWarnings {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
 }
 
 .traceSteps {
@@ -536,10 +552,6 @@ async function readFile(event: Event) {
 
 .ruleDetailLabel {
   display: none;
-}
-
-.tableRegion {
-  overflow-x: auto;
 }
 
 .redirectsScreen .ruleActions {

@@ -119,12 +119,13 @@ CP and its dark mode. Use the pieces below instead of markup of your own:
 
 | Need | Use |
 | --- | --- |
-| A part of a screen with a heading | `ScreenSection` (`title`, `description`, `#actions`): an `<h3>` and a labelled `<section>` |
-| An on/off setting | `ToggleField`: the switch left of its label, instructions under it, `disabled-reason` when it depends on another one. Never a `Lightswitch` in a `Field` |
+| A part of a screen with a heading | `ScreenSection` (`title`, `description`, `#actions`): a labelled `<section>` with an `<h3>` under a Toolkit screen's `<h2>`, an `<h2>` on the sidebar pages (`ToolkitScreen` provides the level) |
+| An on/off setting | `ToggleField`: the switch left of its label, instructions under it, `disabled-reason` when it depends on another one, `name` when Craft's form posts it (entry fields). Never a `Lightswitch` in a `Field` |
+| A list of links (fields, entry types, locations) | `ul.toolkitList`; a wide table goes in `.toolkitTableRegion` |
 | A text, select or other input | `Field` (Craft's field markup), side by side in `.toolkitSettingsGrid` |
 | A notice about the screen or a section (dev mode, a state, a problem, a next step) | `Callout` (`tone`: neutral, info, success, warning, error; `title`; `#actions`; `live` when it changes after an action) |
 | The state of an action or a check, in one line | `StatusLine` (`message`, `error`, `tone`: pass `status.tone` from `useAsyncAction`) |
-| Views inside a screen | `TabGroup` with `panels="tk-…"` and one `TabPanel` per tab with the same prefix |
+| Views inside a screen | `TabGroup` with `panels="tk-…"` and one `TabPanel` per tab with the same prefix (or one `TabPanel :id="tab"` that follows the tab). A component shown more than once on a page puts `useId()` in the prefix |
 | Optional settings or help kept out of the way | `<details class="toolkitDisclosure">` with its content in one `.toolkitDisclosureBody` |
 | The buttons that end a form | `.buttons.toolkitActionBar` |
 
@@ -138,6 +139,8 @@ Rules:
   the nav.
 - **Color is never the only signal:** a dot or callout also says its state in text (visible or
   `visually-hidden`), and every input has a label (`<label for>`, `aria-labelledby` or `label`).
+- **Dialogs:** the first field gets `data-modal-focus`, so typing starts there; errors are a
+  `Callout tone="error" live` above the buttons.
 - **Copy:** labels say what the setting does when on ("Purge automatically on save"), instructions
   say what happens when off or what it depends on. Sentence case, `…` not `...` in placeholders.
 - `src/web/dist` is not committed: CI builds it into each release tag.

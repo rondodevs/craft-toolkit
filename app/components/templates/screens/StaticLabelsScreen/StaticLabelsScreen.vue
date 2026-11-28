@@ -161,55 +161,70 @@ function submit() {
 <template>
   <section v-if="site" class="staticLabelsScreen">
     <div class="toolbar">
-      <TabGroup v-if="sites.length > 1" v-model="active" :tabs :label="labels.sites" />
+      <TabGroup v-if="sites.length > 1" v-model="active" :tabs :label="labels.sites" panels="tk-sl" />
       <div class="actions">
-        <span v-if="changed" class="light" role="status">{{ labels.unsaved }}</span>
+        <StatusLine v-if="changed" :message="labels.unsaved" tone="warning" />
         <Btn add :variant="changed ? 'default' : 'submit'" :disabled="saving" @click="edit()">{{ labels.addLabel }}</Btn>
         <Btn v-if="changed" variant="submit" :loading="saving" @click="submit">{{ labels.save }}</Btn>
       </div>
     </div>
 
-    <p v-if="saveError" class="warning with-icon" role="alert">{{ saveError }}</p>
-    <div v-if="activeLabels.length" class="searchBar">
-      <input v-model="search[active]" type="search" class="text search" :placeholder="labels.searchPlaceholder" :aria-label="labels.searchLabel">
-      <Checkbox v-model="onlyMissing" :label="labels.onlyMissing(missingCounts[active] ?? 0)" />
-    </div>
-
-    <div v-if="rows.length" class="labelsTable">
-      <div class="columnHeadings" aria-hidden="true">
-        <span>{{ labels.key }}</span>
-        <span>{{ labels.text }}</span>
-        <span />
+    <Callout v-if="saveError" tone="error" live>
+      {{ saveError }}
+    </Callout>
+    <!-- One list for every site: the tabs only switch what it shows -->
+    <div
+      :id="sites.length > 1 ? `tk-sl-panel-${active}` : undefined"
+      :role="sites.length > 1 ? 'tabpanel' : undefined"
+      :aria-labelledby="sites.length > 1 ? `tk-sl-tab-${active}` : undefined"
+    >
+      <div v-if="activeLabels.length" class="searchBar">
+        <input v-model="search[active]" type="search" class="text search" :placeholder="labels.searchPlaceholder" :aria-label="labels.searchLabel">
+        <Checkbox v-model="onlyMissing" :label="labels.onlyMissing(missingCounts[active] ?? 0)" />
       </div>
-      <ul class="labelList">
-        <li v-for="row in pageItems" :key="row.uid" class="labelItem">
-          <div class="labelIdentity">
-            <code class="labelKey">{{ row.key }}</code>
-            <Badge v-if="isMissing(row)" tone="warning">{{ labels.needsTranslation }}</Badge>
-          </div>
-          <dl v-if="row.mode === 'plural'" class="variantList">
-            <div v-for="variant in [{ name: labels.zero, value: row.zeroValue }, { name: labels.one, value: row.singleValue }, { name: labels.many, value: row.manyValue }]" :key="variant.name">
-              <dt>{{ variant.name }}</dt>
-              <dd>{{ variant.value || '—' }}</dd>
+
+      <div v-if="rows.length" class="labelsTable">
+        <div class="columnHeadings" aria-hidden="true">
+          <span>{{ labels.key }}</span>
+          <span>{{ labels.text }}</span>
+          <span />
+        </div>
+        <ul class="labelList">
+          <li v-for="row in pageItems" :key="row.uid" class="labelItem">
+            <div class="labelIdentity">
+              <code class="labelKey">{{ row.key }}</code>
+              <Badge v-if="isMissing(row)" tone="warning">{{ labels.needsTranslation }}</Badge>
             </div>
-          </dl>
-          <p v-else class="labelValue">{{ row.singleValue || '—' }}</p>
-          <Btn class="editButton" :aria-label="labels.editKey(row.key)" :disabled="saving" @click="edit(row)">{{ labels.edit }}</Btn>
-        </li>
-      </ul>
+            <dl v-if="row.mode === 'plural'" class="variantList">
+              <div v-for="variant in [{ name: labels.zero, value: row.zeroValue }, { name: labels.one, value: row.singleValue }, { name: labels.many, value: row.manyValue }]" :key="variant.name">
+                <dt>{{ variant.name }}</dt>
+                <dd>{{ variant.value || '—' }}</dd>
+              </div>
+            </dl>
+            <p v-else class="labelValue">{{ row.singleValue || '—' }}</p>
+            <Btn class="editButton" :aria-label="labels.editKey(row.key)" :disabled="saving" @click="edit(row)">{{ labels.edit }}</Btn>
+          </li>
+        </ul>
+      </div>
+      <Callout v-else :tone="onlyMissing && !search[active] && activeLabels.length ? 'success' : 'neutral'">
+        <p>{{ !activeLabels.length ? labels.empty : onlyMissing && !search[active] ? labels.noneMissing : labels.noMatches }}</p>
+        <template v-if="search[active]" #actions>
+          <Btn small @click="search[active] = ''">
+            {{ labels.clearSearch }}
+          </Btn>
+        </template>
+      </Callout>
+      <ListPagination v-model="page" :total :page-size="pageSize" label="Label pages" />
     </div>
-    <div v-else class="emptyState">
-      <p>{{ !activeLabels.length ? labels.empty : onlyMissing && !search[active] ? labels.noneMissing : labels.noMatches }}</p>
-      <Btn v-if="search[active]" @click="search[active] = ''">{{ labels.clearSearch }}</Btn>
-    </div>
-    <ListPagination v-model="page" :total :page-size="pageSize" label="Label pages" />
 
     <Modal :model-value="!!editing" :title="editing?.original ? labels.editLabel : labels.addLabel" narrow @update:model-value="editing = undefined">
       <form v-if="editing" class="editForm" @submit.prevent="applyEdit">
         <p v-if="editing.original?.translationPending" class="light">{{ labels.copiedTranslation }}</p>
         <StaticLabelRow v-model="editing.draft" />
-        <p v-if="editError" class="warning with-icon" role="alert">{{ editError }}</p>
-        <div class="dialogActions">
+        <Callout v-if="editError" tone="error" live>
+          {{ editError }}
+        </Callout>
+        <div class="buttons toolkitActionBar dialogActions">
           <Btn v-if="editing.original" variant="tertiary" @click="remove(editing.handle, editing.original)">{{ labels.delete }}</Btn>
           <Btn type="submit" variant="submit">{{ labels.apply }}</Btn>
         </div>
@@ -309,20 +324,18 @@ function submit() {
   font-weight: 600;
 }
 
-.emptyState {
-  padding: 1.5rem 0;
-  border-block-start: 1px solid var(--hairline-color);
-}
-
 .editForm {
   display: grid;
   gap: 1rem;
 }
 
+.editForm :deep(.toolkitCallout) {
+  margin: 0;
+}
+
 .dialogActions {
   justify-content: space-between;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--hairline-color);
+  margin-block-start: 0;
 }
 
 .dialogActions > [type='submit'] {

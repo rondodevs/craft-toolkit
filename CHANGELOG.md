@@ -2,7 +2,7 @@
 
 ## 1.10.0
 
-- The Toolkit screens share one look: every on/off setting has its switch next to its label, notices and states (dev mode, the frontend connection, Streaming Video) are colored callouts that say their tone in words too, sections have real headings, and statuses show a colored dot. No more doubled rules between a collapsible section and the Save button. Screen readers get tabs tied to their panels, named search fields and switches, and status changes read out.
+- The Toolkit screens share one look: every on/off setting has its switch next to its label, notices and states (dev mode, the frontend connection, Streaming Video) are colored callouts that say their tone in words too, sections have real headings, and statuses show a colored dot. No more doubled rules between a collapsible section and the Save button. Redirects, Static Labels, Org Schema, SEO, the SEO field and the Streaming block follow it too. Screen readers get tabs tied to their panels, named search fields and switches, and status changes read out; dialogs put the cursor in their first field.
 - Toolkit settings use consistent action bars. Unused Assets keeps selection actions above the results, and Redirects moves deletion into the edit dialog.
 
 - The entry redirect notice uses Craft’s sidebar warning panel. Toolkit badges, selectable tags and keyboard focus have distinct styling.

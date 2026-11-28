@@ -62,14 +62,22 @@ const checks = computed<Check[]>(() => {
 
   return list.length ? list : [['ok', 'Title, description and image look good.']]
 })
+
+// Ties the tabs to the preview below: several of these can be on one page
+const panels = `tk-social-${useId()}`
 </script>
 
 <template>
   <div :class="compact ? ':uno: min-w-0' : ':uno: mb-5 px-4 pb-4 pt-3 border border-hairline rounded-2 bg-gray-050'">
     <SelectInput v-if="compact" v-model="tab" :options="networkOptions" small fullwidth class=":uno: mb-3" aria-label="Network" />
-    <TabGroup v-else v-model="tab" :tabs label="Previews" small class=":uno: mb-3 flex-wrap" />
+    <TabGroup v-else v-model="tab" :tabs label="Previews" small class=":uno: mb-3 flex-wrap" :panels="panels" />
 
-    <div class="panel">
+    <div
+      :id="compact ? undefined : `${panels}-panel-${tab}`"
+      class="panel"
+      :role="compact ? undefined : 'tabpanel'"
+      :aria-labelledby="compact ? undefined : `${panels}-tab-${tab}`"
+    >
       <div v-if="tab === 'google'" class="google">
         <div class="google-site">
           <span class="google-favicon" aria-hidden="true" />

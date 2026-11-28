@@ -136,7 +136,7 @@ const imageInstructions = computed(() => props.auto.imageFilename
 <template>
   <div>
     <div class=":uno: field flex flex-wrap gap-2 items-center justify-between">
-      <TabGroup v-model="tab" :tabs label="SEO sections" />
+      <TabGroup v-model="tab" :tabs label="SEO sections" :panels="`tk-seo-${id}`" />
       <Btn @click="previewOpen = true">
         Preview
       </Btn>
@@ -147,7 +147,7 @@ const imageInstructions = computed(() => props.auto.imageFilename
       <SeoSocialPreviews :values="previews" />
     </Modal>
 
-    <div v-show="tab === 'general'" role="tabpanel">
+    <TabPanel id="general" :panels="`tk-seo-${id}`" :active="tab">
       <Field :id="`${id}-title`" label="Title">
         <template #instructions>
           <p>{{ sourceNote(auto.titleSource, 'Automatic: the entry title.') }} Edit it freely, site name included: once changed it stays as typed.</p>
@@ -179,9 +179,9 @@ const imageInstructions = computed(() => props.auto.imageFilename
           reset-label="Back to the automatic description"
         />
       </Field>
-    </div>
+    </TabPanel>
 
-    <div v-show="tab === 'social'" role="tabpanel">
+    <TabPanel id="social" :panels="`tk-seo-${id}`" :active="tab">
       <Field :id="`${id}-ogTitle`" label="Social title" instructions="Empty: the title.">
         <SeoTextInput :id="`${id}-ogTitle`" v-model="form.ogTitle" :name="fieldName('ogTitle')" :placeholder="previews.title" :limit="60" />
       </Field>
@@ -201,21 +201,23 @@ const imageInstructions = computed(() => props.auto.imageFilename
       <Field label="Social image" :instructions="imageInstructions">
         <AssetPicker v-model="image" :name="fieldName('imageId')" :resolve="resolveImage" label="Choose an image" />
       </Field>
-    </div>
+    </TabPanel>
 
     <!-- v-if: the inputs are in one place only, here or in the sidebar -->
     <SeoSearchSettings
       v-if="!inSidebar"
       v-show="tab === 'search'"
+      :id="`tk-seo-${id}-panel-search`"
       v-model:robots="form.robots"
       v-model:canonical="form.canonical"
       role="tabpanel"
+      :aria-labelledby="`tk-seo-${id}-tab-search`"
       :name
       :default-robots
       :robots-options
     />
 
-    <div v-show="tab === 'ai'" role="tabpanel">
+    <TabPanel id="ai" :panels="`tk-seo-${id}`" :active="tab">
       <Field
         :id="`${id}-aiSummary`"
         label="AI summary"
@@ -224,20 +226,20 @@ const imageInstructions = computed(() => props.auto.imageFilename
         <TextArea :id="`${id}-aiSummary`" v-model="form.aiSummary" :name="fieldName('aiSummary')" :placeholder="previews.description" />
       </Field>
 
-      <Field
+      <ToggleField
         :id="`${id}-aiExclude`"
+        v-model="form.aiExclude"
+        :name="fieldName('aiExclude')"
         label="Exclude from AI"
         instructions="Leaves the page out of llms.txt and adds noai, noimageai to the robots directives."
-      >
-        <Lightswitch :id="`${id}-aiExclude`" v-model="form.aiExclude" :name="fieldName('aiExclude')" />
-      </Field>
-    </div>
+      />
+    </TabPanel>
 
-    <div v-show="tab === 'schema'" role="tabpanel">
+    <TabPanel id="schema" :panels="`tk-seo-${id}`" :active="tab">
       <p class="light">
         schema.org pieces for this page (Article, Product, Event, FAQPage, a clinic's address and hours…), on top of the site's identity from Toolkit → Org Schema.
       </p>
       <SchemaPiecesInput v-bind="schema" :test-url />
-    </div>
+    </TabPanel>
   </div>
 </template>

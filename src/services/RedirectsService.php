@@ -113,7 +113,7 @@ class RedirectsService extends Component
             if ($to !== null && $to !== '') {
                 return [
                     'id' => $redirect['id'],
-                    'to' => str_contains($to, '://') ? $to : UrlHelper::siteUrl($to, null, null, $site->id),
+                    'to' => str_contains($to, '://') ? $to : $this->onRequestedHost($to, $site, $parts),
                     'type' => $redirect['statusCode'],
                 ];
             }
@@ -122,7 +122,21 @@ class RedirectsService extends Component
         return null;
     }
 
-    public function trace(string $url, Site $site): array
+    /**
+     * A relative destination, in the site's path (its language prefix too) on the host that was
+     * asked: the frontend's. The site's base URL can be Craft's own host, in development for one.
+     */
+    private function onRequestedHost(string $to, Site $site, array $parts): string
+    {
+        $siteUrl = parse_url(UrlHelper::siteUrl($to, null, null, $site->id));
+
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . ($siteUrl['path'] ?? '/')
+            . (isset($siteUrl['query']) ? '?' . $siteUrl['query'] : '')
+            . (isset($siteUrl['fragment']) ? '#' . $siteUrl['fragment'] : '');
+    }
+
+        public function trace(string $url, Site $site): array
     {
         $rules = $this->all();
         $current = $url;

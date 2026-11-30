@@ -2,6 +2,10 @@
 
 ## 1.10.0
 
+- Redirects with a relative destination send visitors to the frontend's host that was asked, keeping the site's path. Before, they went to the Craft site's base URL, Craft's own host in development.
+- Live Preview: clicking another block closes the open card and drops its unsaved changes, as Craft's "Discard changes" does; clicking the open card again no longer opens it a second time. Archive blocks (cards mode) open their card.
+- Adding a block preset no longer flashes Craft's Paste button; the Toolkit says which preset was added.
+
 - The Toolkit speaks Italian, French and Spanish: every screen, dialog, field, check and message follows each user's CP language, with Craft's own terms.
 - The Toolkit screens share one look: every on/off setting has its switch next to its label, notices and states (dev mode, the frontend connection, Streaming Video) are colored callouts that say their tone in words too, sections have real headings, and statuses show a colored dot. No more doubled rules between a collapsible section and the Save button. Redirects, Static Labels, Org Schema, SEO, the SEO field and the Streaming block follow it too. Screen readers get tabs tied to their panels, named search fields and switches, and status changes read out; dialogs put the cursor in their first field. Spacing follows one scale everywhere: the same gap between fields, sections and dialog parts on every screen.
 - Toolkit settings use consistent action bars. Unused Assets keeps selection actions above the results, and Redirects moves deletion into the edit dialog.

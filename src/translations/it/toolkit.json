@@ -729,7 +729,7 @@
   "Place name": "Nome del luogo",
   "Playback is only static files served by nginx without PHP: 100 people watching the same video cost almost nothing in CPU. The limit is <strong>bandwidth</strong>, each viewer downloads continuously at the quality they’re watching.": "La riproduzione sono solo file statici serviti da nginx senza PHP: 100 persone che guardano lo stesso video non costano quasi nulla in CPU. Il limite è la <strong>banda</strong>, ogni spettatore scarica di continuo alla qualità che sta guardando.",
   "Plugin missing": "Plugin mancante",
-  "Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren’t seen: check the list before trashing.": "I plugin che salvano gli ID delle risorse in tabelle proprie o in JSON (es. alcuni plugin SEO) non vengono visti: controlla la lista prima di cestinare.",
+  "Other plugins that keep asset IDs in their own tables or settings aren’t seen: check the list before trashing.": "Gli altri plugin che salvano gli ID delle risorse in tabelle o impostazioni proprie non vengono visti: controlla la lista prima di cestinare.",
   "Plural": "Plurale",
   "Point the video volume to the new filesystem, move the existing files, then <strong>Queue videos</strong> to encode into the bucket.": "Collega il volume dei video al nuovo filesystem, sposta i file esistenti, poi <strong>Metti in coda i video</strong> per codificarli nel bucket.",
   "Portfolio with showreel": "Portfolio con showreel",

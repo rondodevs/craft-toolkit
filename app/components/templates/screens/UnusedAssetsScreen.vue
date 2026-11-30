@@ -107,7 +107,7 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
         <li v-for="reason in usedWhen" :key="reason" v-html="reason" />
       </ul>
       <p class="light">
-        {{ t('Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren’t seen: check the list before trashing.') }}
+        {{ t('Other plugins that keep asset IDs in their own tables or settings aren’t seen: check the list before trashing.') }}
       </p>
     </div>
   </details>

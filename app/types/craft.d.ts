@@ -51,6 +51,8 @@ interface CraftPreview {
 interface CraftMatrixInput {
   canPaste: (items: unknown[]) => boolean
   updatePasteBtn: (items?: unknown[]) => void
+  /** Created by updatePasteBtn the first time something can be pasted */
+  $pasteBtn?: { 0?: HTMLElement }
   pasteEntries: (insertBefore?: unknown) => Promise<void>
   $entriesContainer: { 0?: HTMLElement }
 }
@@ -59,6 +61,8 @@ interface CraftMatrixInput {
 interface CraftNestedElementManager {
   canPaste: (items: unknown[]) => boolean
   updatePasteButton: (items?: unknown[]) => void
+  /** Created by updatePasteButton the first time something can be pasted */
+  $pasteBtn?: { 0?: HTMLElement }
   pasteElements: () => Promise<void>
   /** Opens a card in its slideout */
   createElementEditor: (card: unknown) => void

@@ -38,6 +38,8 @@ export interface NestedInput {
   canPaste: (items: ClipboardItem[]) => boolean
   /** Craft's Paste button follows the clipboard: paste works on it, so it must exist */
   refreshPasteButton: (items: unknown[]) => void
+  /** That button, once Craft has created it */
+  pasteButton: () => HTMLElement | null
   paste: () => Promise<void>
   /** The blocks (inline) or cards, in order */
   blocks: () => HTMLElement[]
@@ -56,6 +58,7 @@ export function nestedInputOf(inputId: string): NestedInput | null {
       buttons: root.querySelector<HTMLElement>(':scope > .buttons'),
       canPaste: items => matrix.canPaste(items),
       refreshPasteButton: items => matrix.updatePasteBtn(items),
+      pasteButton: () => matrix.$pasteBtn?.[0] ?? null,
       paste: () => matrix.pasteEntries(null),
       blocks: () => [...(matrix.$entriesContainer[0]?.children ?? [])] as HTMLElement[],
     }
@@ -73,6 +76,7 @@ export function nestedInputOf(inputId: string): NestedInput | null {
     buttons: manager.$btnContainer?.[0] ?? null,
     canPaste: items => manager.canPaste(items),
     refreshPasteButton: items => manager.updatePasteButton(items),
+    pasteButton: () => manager.$pasteBtn?.[0] ?? null,
     paste: () => manager.pasteElements(),
     blocks: () => [...root.querySelectorAll<HTMLElement>('.element.card')],
   }
@@ -81,23 +85,35 @@ export function nestedInputOf(inputId: string): NestedInput | null {
 /**
  * Pastes the preset's blocks at the end of the field and returns the new blocks' (or cards')
  * elements. Craft's clipboard is restored whatever happens.
+ *
+ * Craft's paste shows itself on the way: its Paste button (which it needs, to mark it loading) and
+ * its "pasted" toast. Neither is the editor's doing here: the button is created hidden, in the same
+ * task, so it's never painted, and the toast is left out (the caller says what was added).
  */
 export async function insertPreset(input: NestedInput, items: ClipboardItem[]): Promise<HTMLElement[]> {
   const saved = Craft.getLocalStorage<unknown[]>('copiedElements')
   const existing = new Set(input.blocks())
+  const displaySuccess = Craft.cp?.displaySuccess
 
   Craft.setLocalStorage('copiedElements', items)
   input.refreshPasteButton(items)
+  input.pasteButton()?.classList.add('hidden')
+  if (Craft.cp)
+    Craft.cp.displaySuccess = () => {}
 
   try {
     await input.paste()
   }
   finally {
+    if (Craft.cp && displaySuccess)
+      Craft.cp.displaySuccess = displaySuccess
+
     if (saved)
       Craft.setLocalStorage('copiedElements', saved)
     else
       Craft.removeLocalStorage('copiedElements')
 
+    // As Craft leaves it: shown only when what the editor had copied can go in this field
     input.refreshPasteButton(saved ?? [])
   }
 

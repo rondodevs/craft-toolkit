@@ -86,6 +86,7 @@ async function choose(preset: BlockPreset) {
   try {
     const added = await insertPreset(field, preset.items)
     open.value = false
+    Craft.cp?.displaySuccess(t('Preset “{preset}” added', { preset: preset.title }))
     // Craft focuses the first new block without scrolling to it
     added[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }

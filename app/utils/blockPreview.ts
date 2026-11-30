@@ -35,8 +35,9 @@ interface BlockPreviewSettings {
 const EXPAND_DURATION = 350
 // Below the sticky tabs of Live Preview's editor
 const SCROLL_MARGIN = '72px'
-// How long a card's slideout can take to load its fields
-const SLIDEOUT_TIMEOUT = 5000
+// How long a card's slideout can take to load its fields (a grid card with nested blocks took
+// over 5 s in the playground)
+const SLIDEOUT_TIMEOUT = 15000
 
 function settings(): BlockPreviewSettings {
   return {
@@ -213,7 +214,8 @@ async function select(preview: CraftPreview, message: BlockSelectMessage) {
 
     const nested = await inSlideout(slideout => findBlock(slideout, message.block))
     if (nested) {
-      show(nested, options)
+      // After Craft's own focus on the slideout's first field, or it takes ours back
+      setTimeout(show, 50, nested, options)
     }
     return
   }

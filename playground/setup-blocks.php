@@ -184,7 +184,7 @@ $blockGrid = $entryType('blockGrid', 'Block Grid', [$columns], 'grid');
 $blocks = $matrix('blocks', 'Blocks', [$blockText, $blockMedia, $blockTextMedia, $blockLauncher, $blockGrid], 'New block');
 
 // A second page builder in cards mode (each block opens in a slideout), for presets and the Live
-// Preview click on card fields. Not rendered by the Nuxt playground (dev-starter doesn't have it).
+// Preview click on card fields. The Nuxt playground renders it after `blocks` (ArchiveBlocks.gql).
 $archiveBlocks = $field(Matrix::class, 'archiveBlocks', 'Archive blocks', [
     'entryTypes' => [$blockText, $blockMedia, $blockGrid],
     'viewMode' => Matrix::VIEW_MODE_CARDS,

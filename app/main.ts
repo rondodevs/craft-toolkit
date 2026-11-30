@@ -7,32 +7,59 @@ import 'virtual:uno.css'
 
 // Loaded on every CP page: Vue and each island come in only where the page has one
 
-const unmounts = new WeakMap<HTMLElement, () => void>()
+interface IslandState {
+  unmount?: () => void
+  /**
+   * Mounting is async (code and translations load first): Craft may take the island away and put
+   * it back meanwhile, and a second mount on the same element breaks the first one's DOM
+   */
+  mounting: boolean
+  left: boolean
+}
+
+const islands = new WeakMap<HTMLElement, IslandState>()
 
 async function mount(el: HTMLElement) {
-  if (unmounts.has(el))
+  const current = islands.get(el)
+  if (current) {
+    // Already mounted or mounting: back on the page, it stays
+    current.left = false
     return
+  }
 
-  unmounts.set(el, () => {})
+  const state: IslandState = { mounting: true, left: false }
+  islands.set(el, state)
   const { mountIsland } = await import('./islands')
 
   // Closed (a slideout, say) while its code was loading
-  if (el.isConnected)
-    unmounts.set(el, await mountIsland(el))
+  state.unmount = el.isConnected && !state.left ? await mountIsland(el) : () => {}
+  state.mounting = false
+
+  if (state.left || !el.isConnected)
+    unmount(el)
+}
+
+function unmount(el: HTMLElement) {
+  islands.get(el)?.unmount?.()
+  islands.delete(el)
 }
 
 function mountAll(root: ParentNode) {
   root.querySelectorAll<HTMLElement>('[data-tk-app]').forEach(mount)
 }
 
-// Craft moves nodes around (remove, then insert again): only an island that left the page goes
+// Craft moves nodes around (remove, then insert again): only an island that left the page goes,
+// and one still mounting goes when its mount ends
 function unmountAll(node: HTMLElement) {
   for (const el of [node, ...node.querySelectorAll<HTMLElement>('[data-tk-app]')]) {
-    if (el.isConnected || !unmounts.has(el))
+    const state = islands.get(el)
+    if (el.isConnected || !state)
       continue
 
-    unmounts.get(el)!()
-    unmounts.delete(el)
+    if (state.mounting)
+      state.left = true
+    else
+      unmount(el)
   }
 }
 

@@ -68,6 +68,9 @@ function scanCode(code, file, lineOffset = 0, exemptLines = new Set()) {
 
   function calleeName(call) {
     const expression = call.expression
+    // `i18n.t()`: the module as a namespace (dynamic imports), same as `t()`
+    if (ts.isPropertyAccessExpression(expression) && expression.expression.getText(source) === 'i18n')
+      return expression.name.text
     return ts.isIdentifier(expression) ? expression.text : ts.isPropertyAccessExpression(expression) ? `${expression.expression.getText(source)}.${expression.name.text}` : ''
   }
 

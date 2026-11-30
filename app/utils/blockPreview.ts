@@ -219,8 +219,12 @@ async function select(preview: CraftPreview, message: BlockSelectMessage) {
   }
 
   // A block added on the frontend side only, or the editor not reloaded since the block was created
-  // Not in an island: the translations may not be loaded yet
-  void loadTranslations().then(() => Craft.cp?.displayNotice?.(t('This block isn’t in the editor. Reload the page to see it.')))
+  // A dynamic import: this file is in toolkit.js, and i18n must stay out of it (vite.config.ts)
+  // (as a namespace: a bare `t` would be auto-imported statically)
+  void import('./i18n').then(async (i18n) => {
+    await i18n.loadTranslations()
+    Craft.cp?.displayNotice?.(i18n.t('This block isn’t in the editor. Reload the page to see it.'))
+  })
 }
 
 export function initBlockPreview() {

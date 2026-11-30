@@ -47,7 +47,8 @@ async function keepFormsClean(el: HTMLElement, mount: () => void) {
 export async function mountIsland(el: HTMLElement): Promise<() => void> {
   const load = islands[el.dataset.tkApp ?? '']
 
-  if (!load)
+  // One app per element: a second mount would replace the first one's DOM under it
+  if (!load || (el as HTMLElement & { __vue_app__?: unknown }).__vue_app__)
     return () => {}
 
   // Before the component: its module-level labels are translated when it's imported

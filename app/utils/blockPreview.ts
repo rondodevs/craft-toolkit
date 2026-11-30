@@ -170,9 +170,12 @@ function openCard(card: HTMLElement): boolean {
   return true
 }
 
+/** Craft's slideouts on screen, newest last */
+const OPEN_SLIDEOUTS = '.slideout-container:not(.hidden) .slideout'
+
 /** The cards open in slideouts, newest last */
 function openCards(): CraftElementEditorSlideout[] {
-  return [...document.querySelectorAll<HTMLElement>('.slideout-container:not(.hidden) .slideout')]
+  return [...document.querySelectorAll<HTMLElement>(OPEN_SLIDEOUTS)]
     .map(el => jQuery(el).data('slideout'))
     .filter((slideout): slideout is CraftElementEditorSlideout => !!slideout?.elementEditor)
 }
@@ -198,7 +201,7 @@ async function closeCards(): Promise<void> {
       }).catch(() => {})
     }
 
-    // The card was re-rendered while the editor autosaved ("Edited"): drawn again, as after Craft's discard
+    // The card on the page still says "Edited", from the autosave: Craft draws it again, as after its own discard
     Craft.refreshElementInstances?.(canonicalId)
   }
 }
@@ -209,7 +212,7 @@ function inSlideout(find: (root: HTMLElement) => HTMLElement | null): Promise<HT
 
   return new Promise((resolve) => {
     const look = () => {
-      const slideouts = [...document.querySelectorAll<HTMLElement>('.slideout-container:not(.hidden) .slideout')]
+      const slideouts = [...document.querySelectorAll<HTMLElement>(OPEN_SLIDEOUTS)]
       const found = slideouts.length ? find(slideouts[slideouts.length - 1]!) : null
 
       if (found || Date.now() - started > SLIDEOUT_TIMEOUT) {
@@ -227,20 +230,20 @@ function inSlideout(find: (root: HTMLElement) => HTMLElement | null): Promise<HT
  * Cards mode: the outermost card around the block (or the block itself) opens in its slideout,
  * where the block is an inline block (a grid's columns, say) or the slideout's own entry
  */
-async function selectInCard(card: HTMLElement, isCard: boolean, message: BlockSelectMessage, options: BlockPreviewSettings) {
+async function selectInCard(card: HTMLElement, blockIsTheCard: boolean, message: BlockSelectMessage, options: BlockPreviewSettings) {
   const current = openCards()
 
   // The same card, already open: the block is looked for in it, nothing reopens
   if (current.length === 1 && isCardOf(current[0]!, card)) {
-    const nested = isCard ? null : findBlock(current[0]!.$container[0], message.block)
+    const nested = blockIsTheCard ? null : findBlock(current[0]!.$container[0], message.block)
     if (nested)
       show(nested, options)
     return
   }
 
   await closeCards()
-  if (options.cards === 'none' || !openCard(card) || isCard) {
-    return // with the clicked block as the card, its slideout is it
+  if (options.cards === 'none' || !openCard(card) || blockIsTheCard) {
+    return // the clicked block is the card itself: opening it is all there is to do
   }
 
   const nested = await inSlideout(slideout => findBlock(slideout, message.block))

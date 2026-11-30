@@ -3,6 +3,7 @@
 namespace rondodevs\toolkit\services;
 
 use Craft;
+use DateTimeImmutable;
 use craft\models\Site;
 use rondodevs\toolkit\seo\OrgIdentityNodes;
 use rondodevs\toolkit\seo\OrgIdentityVocabulary;
@@ -181,47 +182,74 @@ class OrgSchemaService extends Component
         return $allDay ? $dayList : $dayList . ' ' . $opens . '-' . $closes;
     }
 
-    private static function isClockTime(string $value): bool
+    /** "9:00" or "09:00" → "09:00"; null when it isn't a time of day, from 00:00 to 23:59 */
+    private static function clockTime(string $value): ?string
     {
-        return preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $value) === 1;
+        $time = DateTimeImmutable::createFromFormat('!G:i', trim($value));
+
+        // A time out of range ("25:00", "09:60") is read with a warning, as one on the next hour or day
+        return $time && DateTimeImmutable::getLastErrors() === false ? $time->format('H:i') : null;
     }
 
-    /**
-     * Reverses compileOpeningHours() for redisplay in the CP picker.
-     */
-    public static function parseOpeningHoursString(string $value): array
+    private static function isClockTime(string $value): bool
     {
-        $default = ['days' => [], 'opens' => '', 'closes' => '', 'allDay' => false];
+        return self::clockTime($value) === $value;
+    }
 
-        if (!preg_match('/^([A-Za-z]{2}(?:\s*[-,]\s*[A-Za-z]{2})*)(?:\s+(\d{1,2}:\d{2})-(\d{1,2}:\d{2}))?$/D', trim($value), $matches)) {
-            return $default;
-        }
-
+    /** "Mo-We,Fr" → Mo, Tu, We, Fr. Spaces don't count, unknown days are skipped. */
+    private static function dayList(string $value): array
+    {
         $days = [];
 
-        foreach (explode(',', $matches[1]) as $part) {
-            $part = trim($part);
+        foreach (explode(',', str_replace(' ', '', $value)) as $part) {
+            // "Mo-We" is a range, "Fr" a range of one day
+            [$from, $to] = array_pad(explode('-', $part, 2), 2, $part);
+            $first = array_search($from, self::DAY_ORDER, true);
+            $last = array_search($to, self::DAY_ORDER, true);
 
-            if (str_contains($part, '-')) {
-                [$from, $to] = array_map('trim', explode('-', $part, 2));
-                $fromIndex = array_search($from, self::DAY_ORDER, true);
-                $toIndex = array_search($to, self::DAY_ORDER, true);
-
-                if ($fromIndex !== false && $toIndex !== false && $fromIndex <= $toIndex) {
-                    for ($i = $fromIndex; $i <= $toIndex; $i++) {
-                        $days[] = self::DAY_ORDER[$i];
-                    }
-                }
-            } elseif (in_array($part, self::DAY_ORDER, true)) {
-                $days[] = $part;
+            if ($first !== false && $last !== false && $first <= $last) {
+                array_push($days, ...array_slice(self::DAY_ORDER, $first, $last - $first + 1));
             }
         }
 
+        return array_values(array_unique($days));
+    }
+
+    /**
+     * Reverses compileOpeningHours() for redisplay in the CP picker: "Mo-We 09:00-18:00" is
+     * Monday to Wednesday from 09:00 to 18:00, days alone ("Sa,Su") are open all day.
+     */
+    public static function parseOpeningHoursString(string $value): array
+    {
+        $unknown = ['days' => [], 'opens' => '', 'closes' => '', 'allDay' => false];
+        $value = trim($value);
+
+        // The times are the last word, when there are any
+        $lastSpace = strrpos($value, ' ');
+        $times = $lastSpace !== false && str_contains(substr($value, $lastSpace), ':') ? substr($value, $lastSpace + 1) : null;
+        $days = self::dayList($times === null ? $value : substr($value, 0, $lastSpace));
+
+        if ($days === []) {
+            return $unknown;
+        }
+        if ($times === null) {
+            return ['days' => $days, 'opens' => '', 'closes' => '', 'allDay' => true];
+        }
+
+        $parts = explode('-', $times);
+        $opens = self::clockTime($parts[0]);
+        // "24:00" closes at the end of the day: midnight
+        $closes = ($parts[1] ?? '') === '24:00' ? '00:00' : self::clockTime($parts[1] ?? '');
+
+        if (count($parts) !== 2 || $opens === null || $closes === null) {
+            return $unknown;
+        }
+
         return [
-            'days' => array_values(array_unique($days)),
-            'opens' => isset($matches[2]) ? str_pad($matches[2], 5, '0', STR_PAD_LEFT) : '',
-            'closes' => isset($matches[3]) ? ($matches[3] === '24:00' ? '00:00' : str_pad($matches[3], 5, '0', STR_PAD_LEFT)) : '',
-            'allDay' => $days !== [] && (!isset($matches[2]) || ($matches[2] === '00:00' && $matches[3] === '24:00')),
+            'days' => $days,
+            'opens' => $opens,
+            'closes' => $closes,
+            'allDay' => $opens === '00:00' && $parts[1] === '24:00',
         ];
     }
 

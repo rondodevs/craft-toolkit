@@ -9,6 +9,7 @@ use craft\elements\db\AssetQuery;
 use craft\helpers\Db;
 use DateTime;
 use rondodevs\toolkit\compat\Asset;
+use rondodevs\toolkit\fields\SeoField;
 use rondodevs\toolkit\streamingvideo\ConversionStatuses;
 use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
@@ -98,6 +99,7 @@ class UnusedAssetsService extends Component
             Craft::t('toolkit', 'It is related from any element, drafts, revisions and trashed entries included.'),
             Craft::t('toolkit', 'It is cited in rich text or a Link field (<code>{asset:ID}</code> reference tags).'),
             Craft::t('toolkit', 'It is a user photo, the Org Schema logo, or a video’s Streaming Video poster.'),
+            Craft::t('toolkit', 'It is the social image of an SEO field, picked on an entry or as the field’s default.'),
             Craft::t('toolkit', 'It was uploaded less than {hours} hours ago.', ['hours' => self::MIN_AGE_HOURS]),
         ];
     }
@@ -176,6 +178,8 @@ class UnusedAssetsService extends Component
             }
         });
 
+        array_push($ids, ...$this->seoImageIds());
+
         if (Craft::$app->getDb()->tableExists(ConversionStatuses::TABLE)) {
             array_push($ids, ...array_map('intval', (new Query())
                 ->select(['posterAssetId'])
@@ -185,5 +189,45 @@ class UnusedAssetsService extends Component
         }
 
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * Social images of SEO fields: kept in the field's value as `imageId`, with no relation.
+     * Every `imageId` in content counts, also from other SEO fields (Ether SEO keeps its images
+     * as `social.*.imageId`): an asset kept by mistake is better than one trashed while in use.
+     *
+     * @return int[]
+     */
+    private function seoImageIds(): array
+    {
+        $ids = [];
+
+        $contents = (new Query())
+            ->select(['content'])
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['like', 'content', '"imageId"'])
+            ->column();
+
+        foreach ($contents as $content) {
+            $values = json_decode((string)$content, true);
+            if (!is_array($values)) {
+                continue;
+            }
+
+            array_walk_recursive($values, static function($value, $key) use (&$ids) {
+                if ($key === 'imageId' && is_numeric($value)) {
+                    $ids[] = (int)$value;
+                }
+            });
+        }
+
+        // The image a field falls back on, in its settings
+        foreach (Craft::$app->getFields()->getAllFields() as $field) {
+            if ($field instanceof SeoField && $field->defaultImageId() !== null) {
+                $ids[] = $field->defaultImageId();
+            }
+        }
+
+        return $ids;
     }
 }

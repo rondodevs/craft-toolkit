@@ -1151,5 +1151,6 @@
   "Zero": "Zéro",
   "Zone ID": "Zone ID",
   "Zone ID and token can purge the cache.": "Le Zone ID et le jeton peuvent purger le cache.",
-  "Zone ID or API token is missing.": "Le Zone ID ou le jeton d’API est manquant."
+  "Zone ID or API token is missing.": "Le Zone ID ou le jeton d’API est manquant.",
+  "It is the social image of an SEO field, picked on an entry or as the field’s default.": "C’est l’image sociale d’un champ SEO, choisie dans une entrée ou comme image par défaut du champ."
 }

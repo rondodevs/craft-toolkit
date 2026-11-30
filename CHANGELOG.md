@@ -2,6 +2,7 @@
 
 ## 1.10.0
 
+- Unused Assets keeps the social images picked in SEO fields, on entries and as a field's default: they were listed as unused, since the field keeps them without a relation. Images that Ether SEO keeps in its old field values count as used too.
 - Redirects with a relative destination send visitors to the frontend's host that was asked, keeping the site's path. Before, they went to the Craft site's base URL, Craft's own host in development.
 - Live Preview: clicking another block closes the open card and drops its unsaved changes, as Craft's "Discard changes" does; clicking the open card again no longer opens it a second time. Archive blocks (cards mode) open their card.
 - Adding a block preset no longer flashes Craft's Paste button; the Toolkit says which preset was added.

@@ -1,0 +1,1 @@
+import{T as e,c as t,m as n,pt as r}from"./runtime-core.esm-bundler-zg90DjNK.js";var i=[`title`,`aria-label`],a=n({__name:`StatusDot`,props:{color:{},label:{}},setup(n){return(a,o)=>(e(),t(`span`,{class:r([`status`,n.color]),title:n.label,"aria-label":n.label},null,10,i))}});export{a as t};

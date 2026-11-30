@@ -1,0 +1,1 @@
+import{H as e}from"./runtime-core.esm-bundler-zg90DjNK.js";import{n as t,t as n}from"./action-DZC8ZeN2.js";function r(r,i){let a=e(!1);async function o(e){if(a.value)return;a.value=!0;let o=await n(r,e);return a.value=!1,t(o),o.ok&&o.data.props&&i(o.data.props),o}return{save:o,saving:a}}export{r as t};

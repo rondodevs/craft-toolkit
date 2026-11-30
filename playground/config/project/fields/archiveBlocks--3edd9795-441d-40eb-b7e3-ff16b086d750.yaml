@@ -1,0 +1,38 @@
+columnSuffix: null
+handle: archiveBlocks
+instructions: null
+name: 'Archive blocks'
+searchable: false
+settings:
+  createButtonLabel: 'New archive block'
+  defaultIndexViewMode: cards
+  enableVersioning: false
+  entryTypes:
+    -
+      __assoc__:
+        -
+          - uid
+          - 4d89c369-64cf-4f7b-92bd-c3ea6e52068b # Block Text
+    -
+      __assoc__:
+        -
+          - uid
+          - 96e83f56-cbc6-45c3-aba4-1f9a9ed57df2 # Block Media
+    -
+      __assoc__:
+        -
+          - uid
+          - 38410646-f61a-4549-83ae-64bbdb9e1746 # Block Grid
+  includeTableView: false
+  maxEntries: null
+  minEntries: null
+  pageSize: null
+  propagationKeyFormat: null
+  propagationMethod: all
+  showCardsInGrid: false
+  viewMode: cards
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\Matrix
+warning: null

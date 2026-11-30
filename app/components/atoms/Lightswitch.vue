@@ -4,6 +4,7 @@ interface LightswitchProps {
   name?: string
   small?: boolean
   label?: string
+  disabled?: boolean
 }
 
 defineProps<LightswitchProps>()
@@ -21,6 +22,7 @@ const on = defineModel<boolean>({ default: false })
     role="switch"
     :aria-checked="on"
     :aria-label="label"
+    :disabled
     @click="on = !on"
   >
     <div class="lightswitch-container">

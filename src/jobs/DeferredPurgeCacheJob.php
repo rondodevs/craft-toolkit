@@ -4,8 +4,8 @@ namespace rondodevs\toolkit\jobs;
 
 use Craft;
 use craft\elements\Entry;
-use craft\elements\Asset;
 use craft\queue\BaseJob;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\Toolkit;
 
 class DeferredPurgeCacheJob extends BaseJob
@@ -16,7 +16,7 @@ class DeferredPurgeCacheJob extends BaseJob
 
     protected function defaultDescription(): string
     {
-        return 'Deferred Nuxt cache purge';
+        return Craft::t('toolkit', 'Deferred Nuxt cache purge');
     }
 
     public function execute($queue): void

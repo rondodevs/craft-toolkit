@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\CloudflareScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -24,15 +25,15 @@ class CloudflareController extends ApiController
                 'cloudflareApiToken' => $this->body('cloudflareApiToken'),
             ]);
 
-            return $this->asSaved('Cloudflare settings saved.', CloudflareScreen::props());
-        }, 'Unable to save the Cloudflare settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Cloudflare settings saved.'), CloudflareScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the Cloudflare settings.'));
     }
 
     public function actionVerify(): Response
     {
         $this->requirePostRequest();
 
-        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->verifyCloudflare()), 'Cloudflare check failed.');
+        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->verifyCloudflare()), Craft::t('toolkit', 'Cloudflare check failed.'));
     }
 
     /**
@@ -49,7 +50,7 @@ class CloudflareController extends ApiController
                 'checks' => $report['checks'],
                 'ruleAction' => $report['ruleAction'],
             ]);
-        }, 'Edge cache check failed.');
+        }, Craft::t('toolkit', 'Edge cache check failed.'));
     }
 
     /**

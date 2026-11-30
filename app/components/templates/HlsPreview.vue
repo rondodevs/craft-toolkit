@@ -21,13 +21,13 @@ const video = useTemplateRef<HTMLVideoElement>('video')
       :playlist-url
       :original-url="url"
       start="auto"
-      class=":uno: text-white m-0 py-1 pl-2.5 pr-1 rounded-md bg-black/55 opacity-80 transition-opacity right-3 top-3 absolute focus-within:opacity-100 hover:opacity-100"
+      class=":uno: text-white m-0 py-1 pl-3 pr-1 rounded-md bg-black/55 opacity-80 transition-opacity right-3 top-3 absolute focus-within:opacity-100 hover:opacity-100"
     />
   </div>
   <div v-if="transcript" class="video-transcript" tabindex="0" style="height: 30%;">
     <div class="video-transcript__inner">
       <h2 class="video-transcript__heading">
-        Transcript
+        {{ t('Transcript') }}
       </h2>
       <p class=":uno: video-transcript__text whitespace-pre-line">
         {{ transcript }}

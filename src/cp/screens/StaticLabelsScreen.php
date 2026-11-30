@@ -19,6 +19,7 @@ final class StaticLabelsScreen implements Screen
                     'singleValue' => $label['singleValue'],
                     'zeroValue' => $label['zeroValue'],
                     'manyValue' => $label['manyValue'],
+                    'translationPending' => $label['translationPending'],
                 ], $site['labels']),
             ], Toolkit::getInstance()->staticLabels->getResolvedStaticLabels()['sites']),
         ];

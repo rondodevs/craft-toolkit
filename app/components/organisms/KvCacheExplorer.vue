@@ -17,37 +17,43 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 </script>
 
 <template>
-  <div class="field">
-    <p><strong>Cache Explorer</strong></p>
-    <p class="light">
-      Browses the entries currently reported by the frontend stats endpoint. Refreshed automatically when this page loads, even if invalidation is disabled.
-    </p>
+  <ScreenSection
+    :title="t('Cache Explorer')"
+    :description="t('The entries the frontend has in its cache right now, loaded with this page.')"
+  >
+    <template #actions>
+      <Btn :loading="explorer.loading.value" @click="explorer.refresh()">
+        {{ t('Refresh') }}
+      </Btn>
+    </template>
 
-    <div class=":uno: mb-2.5 flex flex-wrap gap-2 items-center">
+    <div class=":uno: mb-3 flex flex-wrap gap-2 items-center">
+      <label for="tk-kv-filter" class="visually-hidden">{{ t('Filter the entries') }}</label>
       <input
+        id="tk-kv-filter"
         v-model="explorer.filter.value"
-        type="text"
+        type="search"
         class=":uno: text flex-[1_1_auto] max-w-80"
-        placeholder="Filter keys, titles, urls, tags..."
+        :placeholder="t('Filter keys, titles, URLs, tags…')"
       >
-      <Btn small :disabled="!explorer.details.value" @click="showRaw = true">
-        View raw JSON
+      <Btn aria-haspopup="dialog" small :disabled="!explorer.details.value" @click="showRaw = true">
+        {{ t('View raw JSON') }}
       </Btn>
       <Btn small :disabled="!explorer.details.value" @click="copy(JSON.stringify(explorer.details.value, null, 2))">
-        {{ copied ? 'Copied!' : 'Copy JSON' }}
+        {{ copied ? t('Copied!') : t('Copy JSON') }}
       </Btn>
     </div>
 
-    <div class=":uno: mb-2.5">
+    <div>
       <Disclosure v-if="explorer.loading.value" :open="true" label="rows" badge="loading…">
         <Skeleton />
       </Disclosure>
-      <Note v-else-if="!explorer.details.value" :error="explorer.status.value.error">
-        {{ explorer.status.value.error ? explorer.status.value.message : 'No cache data returned by the endpoint.' }}
-      </Note>
-      <Note v-else-if="!sections.length">
-        No cache data returned by the endpoint.
-      </Note>
+      <Callout v-else-if="!explorer.details.value" :tone="explorer.status.value.error ? 'error' : 'neutral'">
+        {{ explorer.status.value.error ? `${explorer.status.value.message} ${t('Check the Frontend URL and token in Settings.')}` : t('The frontend returned no cache data.') }}
+      </Callout>
+      <Callout v-else-if="!sections.length" tone="neutral">
+        {{ t('The frontend returned no cache data.') }}
+      </Callout>
       <template v-else>
         <KvCacheSection
           v-for="key in sections"
@@ -58,11 +64,7 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
         />
       </template>
     </div>
+  </ScreenSection>
 
-    <Btn :loading="explorer.loading.value" @click="explorer.refresh()">
-      Refresh
-    </Btn>
-  </div>
-
-  <JsonModal v-model="showRaw" title="Raw JSON" :value="explorer.details.value" />
+  <JsonModal v-model="showRaw" :title="t('Raw JSON')" :value="explorer.details.value" />
 </template>

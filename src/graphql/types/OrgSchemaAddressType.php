@@ -45,12 +45,12 @@ class OrgSchemaAddressType
                     'priceRange' => [
                         'name' => 'priceRange',
                         'type' => Type::string(),
-                        'description' => 'e.g. "$$" or "€€-€€€". Only meaningful for LocalBusiness-like identity types.',
+                        'description' => 'e.g. "$$" or "€€-€€€". Applies to LocalBusiness and its subtypes.',
                     ],
                     'openingHours' => [
                         'name' => 'openingHours',
                         'type' => Type::listOf(Type::string()),
-                        'description' => 'e.g. ["Mo-Fr 09:00-18:00", "Sa 10:00-14:00"] for this specific location. Only meaningful for LocalBusiness-like identity types.',
+                        'description' => 'e.g. ["Mo-Fr 09:00-18:00", "Sa 10:00-14:00"] for this specific location. Applies to LocalBusiness and EducationalOrganization types and their subtypes.',
                     ],
                 ];
             },

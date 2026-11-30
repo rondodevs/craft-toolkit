@@ -3,7 +3,7 @@
 namespace rondodevs\toolkit\streamingvideo;
 
 use craft\base\AssetPreviewHandler;
-use craft\elements\Asset;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\web\Island;
 
 /**

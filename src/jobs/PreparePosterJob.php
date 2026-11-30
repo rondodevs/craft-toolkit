@@ -2,9 +2,10 @@
 
 namespace rondodevs\toolkit\jobs;
 
-use craft\elements\Asset;
+use Craft;
 use craft\queue\BaseJob;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\FFmpeg;
 use rondodevs\toolkit\Toolkit;
 
@@ -27,7 +28,7 @@ class PreparePosterJob extends BaseJob
         }
 
         if (!FFmpeg::isAvailable()) {
-            throw new Exception('FFmpeg/FFprobe not found where the queue worker runs: on craft-php, set ' . $service::ENV_VAR . '=true and redeploy');
+            throw new Exception(Craft::t('toolkit', 'FFmpeg/FFprobe not found where the queue worker runs: on craft-php, set {variable}=true and redeploy', ['variable' => $service::ENV_VAR]));
         }
 
         $service->ensurePoster($asset);
@@ -35,6 +36,6 @@ class PreparePosterJob extends BaseJob
 
     protected function defaultDescription(): ?string
     {
-        return 'Extracting video poster frame';
+        return Craft::t('toolkit', 'Extracting video poster frame');
     }
 }

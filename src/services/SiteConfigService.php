@@ -64,7 +64,7 @@ class SiteConfigService extends Component
         $siteUrl = Normalize::string($siteUrl);
 
         if ($siteUrl !== null && filter_var($siteUrl, FILTER_VALIDATE_URL) === false) {
-            throw new \InvalidArgumentException('Site URL must be a valid absolute URL.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Site URL must be a valid absolute URL.'));
         }
 
         $payload = [

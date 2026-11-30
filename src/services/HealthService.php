@@ -11,6 +11,7 @@ use craft\queue\Queue;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use rondodevs\toolkit\Toolkit;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\ToolkitSections;
 use yii\base\Component;
 
@@ -38,11 +39,11 @@ class HealthService extends Component
         $this->rememberReport($frontend);
 
         $groups = [
-            ['label' => 'Craft', 'checks' => $this->craftChecks()],
-            ['label' => 'Queue', 'checks' => $this->queueChecks()],
-            ['label' => 'Frontend', 'checks' => $this->frontendChecks($frontend)],
-            ['label' => 'Cache and purge', 'checks' => $this->cacheChecks($frontend)],
-            ['label' => 'Cloudflare', 'checks' => $this->cloudflareChecks($frontend)],
+            ['label' => Craft::t('toolkit', 'Craft'), 'checks' => $this->craftChecks()],
+            ['label' => Craft::t('toolkit', 'Queue'), 'checks' => $this->queueChecks()],
+            ['label' => Craft::t('toolkit', 'Frontend'), 'checks' => $this->frontendChecks($frontend)],
+            ['label' => Craft::t('toolkit', 'Cache and purge'), 'checks' => $this->cacheChecks($frontend)],
+            ['label' => Craft::t('toolkit', 'Cloudflare'), 'checks' => $this->cloudflareChecks($frontend)],
         ];
 
         $rows = array_merge(...array_column($groups, 'checks'));
@@ -51,9 +52,9 @@ class HealthService extends Component
 
         return [
             'message' => match (true) {
-                $failed > 0 => "$failed problem(s), $warned warning(s).",
-                $warned > 0 => "No problems, $warned warning(s).",
-                default => 'Everything is set up correctly.',
+                $failed > 0 => Craft::t('toolkit', '{failed, plural, one{# problem} other{# problems}}, {warned, plural, one{# warning} other{# warnings}}.', ['failed' => $failed, 'warned' => $warned]),
+                $warned > 0 => Craft::t('toolkit', 'No problems, {warned, plural, one{# warning} other{# warnings}}.', ['warned' => $warned]),
+                default => Craft::t('toolkit', 'Everything is set up correctly.'),
             },
             'groups' => $groups,
         ];
@@ -65,24 +66,24 @@ class HealthService extends Component
         $rows = [];
 
         $environment = App::env('CRAFT_ENVIRONMENT');
-        $rows[] = $this->row('Environment', 'ok', $environment ? "CRAFT_ENVIRONMENT is \"$environment\"." : 'CRAFT_ENVIRONMENT is not set.');
+        $rows[] = $this->row(Craft::t('toolkit', 'Environment'), 'ok', $environment ? Craft::t('toolkit', 'CRAFT_ENVIRONMENT is “{value}”.', ['value' => $environment]) : Craft::t('toolkit', 'CRAFT_ENVIRONMENT is not set.'));
 
         $rows[] = App::devMode()
-            ? $this->row('Dev mode', 'warn', 'On: fine locally, set CRAFT_DEV_MODE=false on staging and production. With dev mode on, frontend and Cloudflare purges are off unless switched on by hand.')
-            : $this->row('Dev mode', 'ok', 'Off.');
+            ? $this->row(Craft::t('toolkit', 'Dev mode'), 'warn', Craft::t('toolkit', 'On: fine locally, set {variable}=false on staging and production. With dev mode on, frontend and Cloudflare purges are off unless switched on by hand.', ['variable' => Compat::isCraft6() ? 'APP_DEBUG' : 'CRAFT_DEV_MODE']))
+            : $this->row(Craft::t('toolkit', 'Dev mode'), 'ok', Craft::t('toolkit', 'Off.'));
 
         $rows[] = $general->allowAdminChanges && !App::devMode()
-            ? $this->row('Admin changes', 'warn', 'Allowed outside dev mode: project config edited here is overwritten by the next deploy. Set CRAFT_ALLOW_ADMIN_CHANGES=false.')
-            : $this->row('Admin changes', 'ok', $general->allowAdminChanges ? 'Allowed (dev mode).' : 'Not allowed.');
+            ? $this->row(Craft::t('toolkit', 'Admin changes'), 'warn', Craft::t('toolkit', 'Allowed outside dev mode: project config edited here is overwritten by the next deploy. Set CRAFT_ALLOW_ADMIN_CHANGES=false.'))
+            : $this->row(Craft::t('toolkit', 'Admin changes'), 'ok', $general->allowAdminChanges ? Craft::t('toolkit', 'Allowed (dev mode).') : Craft::t('toolkit', 'Not allowed.'));
 
         $rows[] = $general->enableGraphqlCaching
-            ? $this->row('GraphQL cache', 'ok', 'On.')
-            : $this->row('GraphQL cache', 'warn', 'Off: every frontend cache miss runs the full query. Turn on enableGraphqlCaching in config/general.php.');
+            ? $this->row(Craft::t('toolkit', 'GraphQL cache'), 'ok', Craft::t('toolkit', 'On.'))
+            : $this->row(Craft::t('toolkit', 'GraphQL cache'), 'warn', Craft::t('toolkit', 'Off: every frontend cache miss runs the full query. Turn on enableGraphqlCaching in config/general.php.'));
 
         $backendUrl = $this->backendUrl();
         $rows[] = App::env('CRAFT_BACKEND_URL')
-            ? $this->row('Backend URL', 'ok', "CRAFT_BACKEND_URL is $backendUrl.")
-            : $this->row('Backend URL', 'warn', "CRAFT_BACKEND_URL is not set: compared with the frontend as $backendUrl, this request's host.");
+            ? $this->row(Craft::t('toolkit', 'Backend URL'), 'ok', Craft::t('toolkit', 'CRAFT_BACKEND_URL is {url}.', ['url' => $backendUrl]))
+            : $this->row(Craft::t('toolkit', 'Backend URL'), 'warn', Craft::t('toolkit', 'CRAFT_BACKEND_URL is not set: compared with the frontend as {url}, this request’s host.', ['url' => $backendUrl]));
 
         return $rows;
     }
@@ -90,46 +91,72 @@ class HealthService extends Component
     private function queueChecks(): array
     {
         $queue = Craft::$app->getQueue();
-        $link = ['url' => UrlHelper::cpUrl('utilities/queue-manager'), 'label' => 'Queue manager'];
+        $link = ['url' => UrlHelper::cpUrl('utilities/queue-manager'), 'label' => Craft::t('toolkit', 'Queue manager')];
         $rows = [];
 
         if (!$queue instanceof Queue) {
-            return [$this->row('Queue', 'skip', 'Not Craft\'s database queue: not checked.')];
+            return [$this->row(Craft::t('toolkit', 'Queue'), 'skip', Craft::t('toolkit', 'Not Craft\'s database queue: not checked.'))];
         }
 
         $failed = $queue->getTotalFailed();
         $rows[] = $failed > 0
-            ? $this->row('Failed jobs', 'fail', "$failed failed job(s): purges or encodes among them did not run. Retry them once the cause is fixed.", $link)
-            : $this->row('Failed jobs', 'ok', 'None.');
+            ? $this->row(Craft::t('toolkit', 'Failed jobs'), 'fail', Craft::t('toolkit', '{count, plural, one{# failed job} other{# failed jobs}}: purges or encodes among them did not run. Retry them once the cause is fixed.', ['count' => $failed]), $link)
+            : $this->row(Craft::t('toolkit', 'Failed jobs'), 'ok', Craft::t('toolkit', 'None.'));
 
-        $oldest = (new Query())
-            ->from(Table::QUEUE)
-            ->where(['fail' => false, 'dateReserved' => null])
-            ->min('[[timePushed]] + [[delay]]');
-
-        $late = $oldest ? time() - (int)$oldest : 0;
+        $oldest = $this->oldestWaitingJobTime();
+        $late = $oldest !== null ? time() - $oldest : 0;
         $rows[] = $late > self::QUEUE_STUCK_AFTER
-            ? $this->row('Worker', 'fail', 'A job has been waiting ' . round($late / 60) . ' minutes: the queue worker (the "worker" service) is probably not running, so purges are not sent.', $link)
-            : $this->row('Worker', 'ok', $queue->getTotalWaiting() . ' job(s) waiting, none stuck.');
+            ? $this->row(Craft::t('toolkit', 'Worker'), 'fail', Craft::t('toolkit', 'A job has been waiting {minutes} minutes: the queue worker (the “worker” service) is probably not running, so purges are not sent.', ['minutes' => round($late / 60)]), $link)
+            : $this->row(Craft::t('toolkit', 'Worker'), 'ok', Craft::t('toolkit', '{count, plural, =0{No jobs} one{# job} other{# jobs}} waiting, none stuck.', ['count' => $queue->getTotalWaiting()]));
 
         return $rows;
     }
 
-    private function frontendChecks(array $frontend): array
+    /**
+     * When the oldest job still waiting became due (a Unix time), or null.
+     * Craft 5 keeps jobs in its own `queue` table, Craft 6 in Laravel's
+     * `jobs` table (database queue connection).
+     */
+    private function oldestWaitingJobTime(): ?int
     {
-        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => 'KV Cache settings'];
+        if (!Compat::isCraft6()) {
+            $oldest = (new Query())
+                ->from(Table::QUEUE)
+                ->where(['fail' => false, 'dateReserved' => null])
+                ->min('[[timePushed]] + [[delay]]');
 
-        if ($frontend['url'] === null) {
-            return [$this->row('Frontend URL', 'fail', 'Not set: set CRAFT_FRONTEND_URL (the frontend\'s public URL), or the Frontend URL on the KV Cache screen.', $kvCacheLink)];
+            return $oldest ? (int)$oldest : null;
         }
 
-        $rows = [$this->row('Frontend URL', 'ok', $frontend['url'] . '.')];
+        $connection = (string)config('queue.default');
+
+        if (config("queue.connections.$connection.driver") !== 'database') {
+            return null;
+        }
+
+        $oldest = \Illuminate\Support\Facades\DB::connection(config("queue.connections.$connection.connection"))
+            ->table((string)config("queue.connections.$connection.table", 'jobs'))
+            ->whereNull('reserved_at')
+            ->min('available_at');
+
+        return $oldest ? (int)$oldest : null;
+    }
+
+    private function frontendChecks(array $frontend): array
+    {
+        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => Craft::t('toolkit', 'KV Cache settings')];
+
+        if ($frontend['url'] === null) {
+            return [$this->row(Craft::t('toolkit', 'Frontend URL'), 'fail', Craft::t('toolkit', 'Not set: set CRAFT_FRONTEND_URL (the frontend\'s public URL), or the Frontend URL on the KV Cache screen.'), $kvCacheLink)];
+        }
+
+        $rows = [$this->row(Craft::t('toolkit', 'Frontend URL'), 'ok', $frontend['url'] . '.')];
 
         $rows[] = match ($frontend['status']) {
-            'ok' => $this->row('Health endpoint', 'ok', 'Reachable, and it accepts Craft\'s requests.'),
-            'unauthorized' => $this->row('Health endpoint', 'fail', 'The frontend refuses Craft\'s requests: it could not check their signature (it fetches Craft\'s public key from NUXT_PUBLIC_BACKEND_URL, so that address must reach this Craft), and CACHE_API_TOKEN, if set, differs between the two services.'),
-            'missing' => $this->row('Health endpoint', 'warn', 'Not found (' . self::FRONTEND_HEALTH_PATH . '): the frontend runs an older @studio-fes/layer-craft. Update it to check its settings from here.'),
-            default => $this->row('Health endpoint', 'fail', 'Unreachable: ' . $frontend['error']),
+            'ok' => $this->row(Craft::t('toolkit', 'Health endpoint'), 'ok', Craft::t('toolkit', 'Reachable, and it accepts Craft\'s requests.')),
+            'unauthorized' => $this->row(Craft::t('toolkit', 'Health endpoint'), 'fail', Craft::t('toolkit', 'The frontend refuses Craft\'s requests: it could not check their signature (it fetches Craft\'s public key from NUXT_PUBLIC_BACKEND_URL, so that address must reach this Craft), and CACHE_API_TOKEN, if set, differs between the two services.')),
+            'missing' => $this->row(Craft::t('toolkit', 'Health endpoint'), 'warn', Craft::t('toolkit', 'Not found ({path}): the frontend runs an older @studio-fes/layer-craft. Update it to check its settings from here.', ['path' => self::FRONTEND_HEALTH_PATH])),
+            default => $this->row(Craft::t('toolkit', 'Health endpoint'), 'fail', Craft::t('toolkit', 'Unreachable: {error}', ['error' => $frontend['error']])),
         };
 
         if ($frontend['data'] === null) {
@@ -141,14 +168,14 @@ class HealthService extends Component
         $craftBackend = $this->host($this->backendUrl());
 
         $rows[] = match (true) {
-            $frontendBackend === null => $this->row('Backend used by the frontend', 'fail', 'The frontend has no NUXT_PUBLIC_BACKEND_URL.'),
-            $frontendBackend !== $craftBackend => $this->row('Backend used by the frontend', 'fail', "The frontend reads from $frontendBackend, not from this Craft ($craftBackend): check NUXT_PUBLIC_BACKEND_URL."),
-            default => $this->row('Backend used by the frontend', 'ok', "$frontendBackend, this Craft."),
+            $frontendBackend === null => $this->row(Craft::t('toolkit', 'Backend used by the frontend'), 'fail', Craft::t('toolkit', 'The frontend has no NUXT_PUBLIC_BACKEND_URL.')),
+            $frontendBackend !== $craftBackend => $this->row(Craft::t('toolkit', 'Backend used by the frontend'), 'fail', Craft::t('toolkit', 'The frontend reads from {frontend}, not from this Craft ({craft}): check NUXT_PUBLIC_BACKEND_URL.', ['frontend' => $frontendBackend, 'craft' => $craftBackend])),
+            default => $this->row(Craft::t('toolkit', 'Backend used by the frontend'), 'ok', Craft::t('toolkit', '{url}, this Craft.', ['url' => $frontendBackend])),
         };
 
         $frontendBase = $this->host($data['baseUrl'] ?? null);
         if ($frontendBase !== null && $frontendBase !== $this->host($frontend['url'])) {
-            $rows[] = $this->row('Frontend base URL', 'warn', "NUXT_PUBLIC_BASE_URL is $frontendBase, the Frontend URL here is " . $this->host($frontend['url']) . ': canonical URLs and purges point to different hosts.');
+            $rows[] = $this->row(Craft::t('toolkit', 'Frontend base URL'), 'warn', Craft::t('toolkit', 'NUXT_PUBLIC_BASE_URL is {frontend}, the Frontend URL here is {craft}: canonical URLs and purges point to different hosts.', ['frontend' => $frontendBase, 'craft' => $this->host($frontend['url'])]));
         }
 
         return $rows;
@@ -157,7 +184,7 @@ class HealthService extends Component
     private function cacheChecks(array $frontend): array
     {
         $kvCache = Toolkit::getInstance()->kvCache;
-        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => 'KV Cache settings'];
+        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => Craft::t('toolkit', 'KV Cache settings')];
         $rows = [];
 
         $data = $frontend['data'];
@@ -166,8 +193,8 @@ class HealthService extends Component
         if ($frontend['url'] !== null) {
             $stats = $kvCache->checkStats();
             $rows[] = $stats['success']
-                ? $this->row('Purge endpoint', 'ok', 'Craft can reach the frontend\'s purge API.')
-                : $this->row('Purge endpoint', 'fail', $stats['message'] . ' Purges on save do not reach the frontend.', $kvCacheLink);
+                ? $this->row(Craft::t('toolkit', 'Purge endpoint'), 'ok', Craft::t('toolkit', 'Craft can reach the frontend\'s purge API.'))
+                : $this->row(Craft::t('toolkit', 'Purge endpoint'), 'fail', $stats['message'] . ' ' . Craft::t('toolkit', 'Purges on save do not reach the frontend.'), $kvCacheLink);
         }
 
         if ($data === null) {
@@ -179,14 +206,14 @@ class HealthService extends Component
         $purging = $kvCache->isEnabled();
 
         $rows[] = $frontendCache
-            ? $this->row('Frontend data cache', 'ok', "On ($driver).")
-            : $this->row('Frontend data cache', 'warn', 'Off: every page asks Craft for its data. Set NUXT_CACHE_ENABLED=true (or NUXT_REDIS_URL) on the frontend.');
+            ? $this->row(Craft::t('toolkit', 'Frontend data cache'), 'ok', Craft::t('toolkit', 'On ({driver}).', ['driver' => $driver]))
+            : $this->row(Craft::t('toolkit', 'Frontend data cache'), 'warn', Craft::t('toolkit', 'Off: every page asks Craft for its data. Set NUXT_CACHE_ENABLED=true (or NUXT_REDIS_URL) on the frontend.'));
 
         $rows[] = match (true) {
-            $frontendCache && !$purging => $this->row('Purge on save', 'fail', 'The frontend caches with no expiry, but Craft does not purge it on save: edits never show up. Switch purging on (it is off in dev mode by default).', $kvCacheLink),
-            !$frontendCache && $purging => $this->row('Purge on save', 'warn', 'Craft purges on save, but the frontend caches nothing yet.'),
-            $purging => $this->row('Purge on save', 'ok', 'On, on both sides.'),
-            default => $this->row('Purge on save', 'skip', 'No cache, no purges.'),
+            $frontendCache && !$purging => $this->row(Craft::t('toolkit', 'Purge on save'), 'fail', Craft::t('toolkit', 'The frontend caches with no expiry, but Craft does not purge it on save: edits never show up. Switch purging on (it is off in dev mode by default).'), $kvCacheLink),
+            !$frontendCache && $purging => $this->row(Craft::t('toolkit', 'Purge on save'), 'warn', Craft::t('toolkit', 'Craft purges on save, but the frontend caches nothing yet.')),
+            $purging => $this->row(Craft::t('toolkit', 'Purge on save'), 'ok', Craft::t('toolkit', 'On, on both sides.')),
+            default => $this->row(Craft::t('toolkit', 'Purge on save'), 'skip', Craft::t('toolkit', 'No cache, no purges.')),
         };
 
         array_push($rows, ...$this->multiCacheChecks($data, $purging, $kvCacheLink));
@@ -212,40 +239,40 @@ class HealthService extends Component
         $major = $version ? (int)explode('.', (string)$version)[0] : null;
 
         $rows[] = match (true) {
-            $major === null => $this->row('nuxt-multi-cache', 'skip', 'The frontend did not report its version.'),
-            $major < 5 => $this->row('nuxt-multi-cache', 'warn', "Version $version: update @studio-fes/layer-craft, which brings nuxt-multi-cache 5 (synchronous purges, page cache, tag registry)."),
-            default => $this->row('nuxt-multi-cache', 'ok', "Version $version."),
+            $major === null => $this->row('nuxt-multi-cache', 'skip', Craft::t('toolkit', 'The frontend did not report its version.')),
+            $major < 5 => $this->row('nuxt-multi-cache', 'warn', Craft::t('toolkit', 'Version {version}: update @studio-fes/layer-craft, which brings nuxt-multi-cache 5 (synchronous purges, page cache, tag registry).', ['version' => $version])),
+            default => $this->row('nuxt-multi-cache', 'ok', Craft::t('toolkit', 'Version {version}.', ['version' => $version])),
         };
 
         if ($multiCache['moduleTokenSet'] ?? false) {
-            $rows[] = $this->row('Module token', 'fail', 'NUXT_MULTI_CACHE_API_AUTHORIZATION_TOKEN is set on the frontend: nuxt-multi-cache requires it on every purge, and Craft\'s signed requests don\'t send it, so purges get 401. Remove it: the layer already protects the cache API.');
+            $rows[] = $this->row(Craft::t('toolkit', 'Module token'), 'fail', Craft::t('toolkit', 'NUXT_MULTI_CACHE_API_AUTHORIZATION_TOKEN is set on the frontend: nuxt-multi-cache requires it on every purge, and Craft\'s signed requests don\'t send it, so purges get 401. Remove it: the layer already protects the cache API.'));
         }
 
         $delay = $multiCache['cacheTagInvalidationDelay'] ?? null;
         if (is_int($delay)) {
             $rows[] = $delay === 0
-                ? $this->row('Tag purges', 'ok', 'Applied during the request: Cloudflare is purged right after the frontend.')
-                : $this->row('Tag purges', 'warn', 'Applied ' . round($delay / 1000, 1) . 's after the request (cacheTagInvalidationDelay): Cloudflare waits for them. With the page cache on, set it to 0, as @studio-fes/layer-craft 1.2 does.');
+                ? $this->row(Craft::t('toolkit', 'Tag purges'), 'ok', Craft::t('toolkit', 'Applied during the request: Cloudflare is purged right after the frontend.'))
+                : $this->row(Craft::t('toolkit', 'Tag purges'), 'warn', Craft::t('toolkit', 'Applied {seconds}s after the request (cacheTagInvalidationDelay): Cloudflare waits for them. With the page cache on, set it to 0, as @studio-fes/layer-craft 1.2 does.', ['seconds' => round($delay / 1000, 1)]));
         }
 
         $routeCache = $data['routeCache'] ?? null;
         if (is_array($routeCache)) {
             $driver = $data['dataCache']['driver'] ?? 'none';
             $maxAge = $routeCache['maxAge'] ?? null;
-            $kept = $maxAge ? ' Pages are kept ' . round($maxAge / 3600, 1) . 'h at most.' : '';
+            $kept = $maxAge ? ' ' . Craft::t('toolkit', 'Pages are kept {hours}h at most.', ['hours' => round($maxAge / 3600, 1)]) : '';
 
             $rows[] = match (true) {
-                !($routeCache['enabled'] ?? false) => $this->row('Page cache', 'skip', 'Off: pages are rendered on every request, from cached data. NUXT_MULTI_CACHE_ROUTE=true on the frontend serves their HTML from the cache, purged on save like the data.'),
-                !$purging => $this->row('Page cache', 'fail', 'On, but Craft does not purge it on save: edits show up only when pages expire.' . $kept, $kvCacheLink),
-                $driver === 'fs' => $this->row('Page cache', 'warn', 'On, on the frontend\'s disk: fine for a single instance, emptied on every deploy. With more instances set NUXT_REDIS_URL, or purges reach one of them only.' . $kept),
-                default => $this->row('Page cache', 'ok', "On ($driver), purged on save." . $kept),
+                !($routeCache['enabled'] ?? false) => $this->row(Craft::t('toolkit', 'Page cache'), 'skip', Craft::t('toolkit', 'Off: pages are rendered on every request, from cached data. NUXT_MULTI_CACHE_ROUTE=true on the frontend serves their HTML from the cache, purged on save like the data.')),
+                !$purging => $this->row(Craft::t('toolkit', 'Page cache'), 'fail', Craft::t('toolkit', 'On, but Craft does not purge it on save: edits show up only when pages expire.') . $kept, $kvCacheLink),
+                $driver === 'fs' => $this->row(Craft::t('toolkit', 'Page cache'), 'warn', Craft::t('toolkit', 'On, on the frontend’s disk: fine for a single instance, emptied on every deploy. With more instances set NUXT_REDIS_URL, or purges reach one of them only.') . $kept),
+                default => $this->row(Craft::t('toolkit', 'Page cache'), 'ok', Craft::t('toolkit', 'On ({driver}), purged on save.', ['driver' => $driver]) . $kept),
             };
         }
 
         if (($data['dataCache']['driver'] ?? null) === 'redis') {
             $rows[] = ($data['cacheTagRegistry'] ?? false)
-                ? $this->row('Tag registry', 'ok', 'On Redis: a purge by tag only touches the items with that tag.')
-                : $this->row('Tag registry', 'warn', 'None: every purge by tag reads the whole cache, slower as it grows. Update @studio-fes/layer-craft.');
+                ? $this->row(Craft::t('toolkit', 'Tag registry'), 'ok', Craft::t('toolkit', 'On Redis: a purge by tag only touches the items with that tag.'))
+                : $this->row(Craft::t('toolkit', 'Tag registry'), 'warn', Craft::t('toolkit', 'None: every purge by tag reads the whole cache, slower as it grows. Update @studio-fes/layer-craft.'));
         }
 
         return $rows;
@@ -281,18 +308,18 @@ class HealthService extends Component
     private function cloudflareChecks(array $frontend): array
     {
         $kvCache = Toolkit::getInstance()->kvCache;
-        $cloudflareLink = ['url' => ToolkitSections::url('cloudflare'), 'label' => 'Cloudflare settings'];
+        $cloudflareLink = ['url' => ToolkitSections::url('cloudflare'), 'label' => Craft::t('toolkit', 'Cloudflare settings')];
         $hasCredentials = $kvCache->getCloudflareZoneId() !== null && $kvCache->getCloudflareApiToken() !== null;
         $purging = $kvCache->isCloudflareEnabled();
         $cdnHeaders = $frontend['data'] === null ? null : (bool)($frontend['data']['cdnCache'] ?? false);
         $rows = [];
 
         $rows[] = match (true) {
-            $cdnHeaders === null => $this->row('Edge cache', 'skip', 'The frontend\'s settings could not be read.'),
-            $cdnHeaders && !$purging => $this->row('Edge cache', 'fail', 'Cloudflare caches the pages (NUXT_CDN_CACHE_ENABLED), but Craft never purges it: set CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN on Craft, and switch purging on.', $cloudflareLink),
-            !$cdnHeaders && $purging => $this->row('Edge cache', 'warn', 'Craft purges Cloudflare, but the frontend sends no CDN headers, so nothing is cached at the edge: set NUXT_CDN_CACHE_ENABLED=true on the frontend.'),
-            $cdnHeaders => $this->row('Edge cache', 'ok', 'Cached at the edge and purged from Craft.'),
-            default => $this->row('Edge cache', 'skip', 'Not used (NUXT_CDN_CACHE_ENABLED off, no Cloudflare purging).'),
+            $cdnHeaders === null => $this->row(Craft::t('toolkit', 'Edge cache'), 'skip', Craft::t('toolkit', 'The frontend\'s settings could not be read.')),
+            $cdnHeaders && !$purging => $this->row(Craft::t('toolkit', 'Edge cache'), 'fail', Craft::t('toolkit', 'Cloudflare caches the pages (NUXT_CDN_CACHE_ENABLED), but Craft never purges it: set CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN on Craft, and switch purging on.'), $cloudflareLink),
+            !$cdnHeaders && $purging => $this->row(Craft::t('toolkit', 'Edge cache'), 'warn', Craft::t('toolkit', 'Craft purges Cloudflare, but the frontend sends no CDN headers, so nothing is cached at the edge: set NUXT_CDN_CACHE_ENABLED=true on the frontend.')),
+            $cdnHeaders => $this->row(Craft::t('toolkit', 'Edge cache'), 'ok', Craft::t('toolkit', 'Cached at the edge and purged from Craft.')),
+            default => $this->row(Craft::t('toolkit', 'Edge cache'), 'skip', Craft::t('toolkit', 'Not used (NUXT_CDN_CACHE_ENABLED off, no Cloudflare purging).')),
         };
 
         if (!$hasCredentials) {
@@ -301,8 +328,8 @@ class HealthService extends Component
 
         $verify = $kvCache->verifyCloudflare();
         $rows[] = $verify['success']
-            ? $this->row('Cloudflare API', 'ok', $verify['message'])
-            : $this->row('Cloudflare API', 'fail', $verify['message'] . ' Check CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN (Zone → Cache Purge).', $cloudflareLink);
+            ? $this->row(Craft::t('toolkit', 'Cloudflare API'), 'ok', $verify['message'])
+            : $this->row(Craft::t('toolkit', 'Cloudflare API'), 'fail', $verify['message'] . ' ' . Craft::t('toolkit', 'Check CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN (Zone → Cache Purge).'), $cloudflareLink);
 
         if ($cdnHeaders || $purging) {
             // proxy, edge hits, previews never cached, Cache Rule: the Cloudflare screen's check
@@ -321,7 +348,7 @@ class HealthService extends Component
     private function authChecks(?array $data): array
     {
         $kvCache = Toolkit::getInstance()->kvCache;
-        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => 'KV Cache settings'];
+        $kvCacheLink = ['url' => ToolkitSections::url('kv-cache'), 'label' => Craft::t('toolkit', 'KV Cache settings')];
         $env = KvCacheService::AUTH_TOKEN_ENV;
         $tokenSource = $kvCache->getAuthToken()['source'];
         $signatureError = $data['signature']['error'] ?? null;
@@ -332,21 +359,21 @@ class HealthService extends Component
         }
 
         $rows[] = match ($data['authorizedBy'] ?? null) {
-            'signature' => $this->row('Authentication', 'ok', 'Craft signs its requests and the frontend checks them with Craft\'s public key: no token to configure.'),
+            'signature' => $this->row(Craft::t('toolkit', 'Authentication'), 'ok', Craft::t('toolkit', 'Craft signs its requests and the frontend checks them with Craft\'s public key: no token to configure.')),
             'token' => $signatureError
-                ? $this->row('Authentication', 'warn', "With $env, since the frontend can't check signatures: $signatureError")
-                : $this->row('Authentication', 'ok', "With $env."),
-            'legacy-token' => $this->row('Authentication', 'warn', "With the old public default token, since the frontend can't check signatures: " . ($signatureError ?? 'unknown error.')),
-            default => $this->row('Authentication', 'warn', "With a token: the frontend runs @studio-fes/layer-craft before 1.2, which can't check Craft's signatures. Update it, or give both services the same $env."),
+                ? $this->row(Craft::t('toolkit', 'Authentication'), 'warn', Craft::t('toolkit', 'With {variable}, since the frontend can’t check signatures: {error}', ['variable' => $env, 'error' => $signatureError]))
+                : $this->row(Craft::t('toolkit', 'Authentication'), 'ok', Craft::t('toolkit', 'With {variable}.', ['variable' => $env])),
+            'legacy-token' => $this->row(Craft::t('toolkit', 'Authentication'), 'warn', Craft::t('toolkit', 'With the old public default token, since the frontend can’t check signatures: {error}', ['error' => $signatureError ?? Craft::t('toolkit', 'unknown error.')])),
+            default => $this->row(Craft::t('toolkit', 'Authentication'), 'warn', Craft::t('toolkit', 'With a token: the frontend runs @studio-fes/layer-craft before 1.2, which can’t check Craft’s signatures. Update it, or give both services the same {variable}.', ['variable' => $env])),
         };
 
         if ($tokenSource === 'setting') {
-            $rows[] = $this->row('Token (Craft)', 'warn', "Saved on the KV Cache screen, which overrides $env: clear the field unless the frontend needs that token.", $kvCacheLink);
+            $rows[] = $this->row(Craft::t('toolkit', 'Token (Craft)'), 'warn', Craft::t('toolkit', 'Saved on the KV Cache screen, which overrides {variable}: clear the field unless the frontend needs that token.', ['variable' => $env]), $kvCacheLink);
         }
 
         // before 1.2 the frontend only has the token, and accepts the public default without one
         if (!isset($data['authorizedBy']) && !($data['cacheApiToken']['fromEnv'] ?? false)) {
-            $rows[] = $this->row('Token (frontend)', 'warn', "$env is not set on the frontend: it accepts the old public default token, anyone can empty its cache.");
+            $rows[] = $this->row(Craft::t('toolkit', 'Token (frontend)'), 'warn', Craft::t('toolkit', '{variable} is not set on the frontend: it accepts the old public default token, anyone can empty its cache.', ['variable' => $env]));
         }
 
         return $rows;

@@ -2,6 +2,8 @@
 
 namespace rondodevs\toolkit\streamingvideo;
 
+use Craft;
+
 /**
  * Where a video is in the encoding pipeline (MP4, plus HLS when switched
  * on): queued on save, processing in the worker, then completed or failed.
@@ -18,11 +20,11 @@ enum ConversionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Queued',
-            self::Processing => 'Processing',
-            self::Completed => 'Ready',
-            self::Failed => 'Failed',
-            self::Off => 'Off',
+            self::Pending => Craft::t('toolkit', 'Queued'),
+            self::Processing => Craft::t('toolkit', 'Processing'),
+            self::Completed => Craft::t('toolkit', 'Ready'),
+            self::Failed => Craft::t('toolkit', 'Failed'),
+            self::Off => Craft::t('toolkit', 'Off'),
         };
     }
 

@@ -5,11 +5,12 @@ namespace rondodevs\toolkit\services;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
-use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\helpers\Db;
 use DateTime;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\ConversionStatuses;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Component;
 
@@ -26,6 +27,7 @@ class UnusedAssetsService extends Component
 
     // Rows shown and trashed in one go
     public const LIMIT = 500;
+    public const PAGE_SIZE = 25;
 
     /**
      * Unused assets of the volume, oldest first.
@@ -44,6 +46,21 @@ class UnusedAssetsService extends Component
     public function count(int $volumeId): int
     {
         return (int)$this->query($volumeId)->count();
+    }
+
+    /** @return array{total: int, page: int, assets: Asset[]} */
+    public function scan(int $volumeId, int $page = 1): array
+    {
+        $query = $this->query($volumeId);
+
+        $total = (int)(clone $query)->count();
+        $page = max(1, min($page, (int)ceil($total / self::PAGE_SIZE)));
+
+        return [
+            'total' => $total,
+            'page' => $page,
+            'assets' => $query->offset(($page - 1) * self::PAGE_SIZE)->limit(self::PAGE_SIZE)->all(),
+        ];
     }
 
     /**
@@ -78,10 +95,10 @@ class UnusedAssetsService extends Component
     public static function usedWhen(): array
     {
         return [
-            'It is related from any element, drafts, revisions and trashed entries included.',
-            'It is cited in rich text or a Link field (<code>{asset:ID}</code> reference tags).',
-            "It is a user photo, the Org Schema logo, or a video's Streaming Video poster.",
-            'It was uploaded less than ' . self::MIN_AGE_HOURS . ' hours ago.',
+            Craft::t('toolkit', 'It is related from any element, drafts, revisions and trashed entries included.'),
+            Craft::t('toolkit', 'It is cited in rich text or a Link field (<code>{asset:ID}</code> reference tags).'),
+            Craft::t('toolkit', 'It is a user photo, the Org Schema logo, or a video’s Streaming Video poster.'),
+            Craft::t('toolkit', 'It was uploaded less than {hours} hours ago.', ['hours' => self::MIN_AGE_HOURS]),
         ];
     }
 
@@ -89,15 +106,30 @@ class UnusedAssetsService extends Component
     {
         $query = Asset::find()
             ->volumeId($volumeId)
+            ->site('*')
+            ->unique()
             ->status(null)
-            ->dateCreated('< ' . Db::prepareDateForDb(new DateTime('-' . self::MIN_AGE_HOURS . ' hours')))
-            ->andWhere(['not in', 'elements.id', (new Query())->select(['targetId'])->from(Table::RELATIONS)])
-            ->orderBy(['elements.dateCreated' => SORT_ASC]);
+            ->dateCreated('< ' . Db::prepareDateForDb(new DateTime('-' . self::MIN_AGE_HOURS . ' hours')));
 
         $referenced = $this->referencedIds();
 
-        if ($referenced !== []) {
-            $query->andWhere(['not in', 'elements.id', $referenced]);
+        // Craft 6 element queries are Laravel query builders: no Yii array conditions
+        if (Compat::isCraft6()) {
+            $query
+                ->whereNotIn('elements.id', static fn($relations) => $relations->select('targetId')->from('relations'))
+                ->orderBy('elements.dateCreated')->orderBy('elements.id');
+
+            if ($referenced !== []) {
+                $query->whereNotIn('elements.id', $referenced);
+            }
+        } else {
+            $query
+                ->andWhere(['not in', 'elements.id', (new Query())->select(['targetId'])->from(Table::RELATIONS)])
+                ->orderBy(['elements.dateCreated' => SORT_ASC, 'elements.id' => SORT_ASC]);
+
+            if ($referenced !== []) {
+                $query->andWhere(['not in', 'elements.id', $referenced]);
+            }
         }
 
         if ($onlyIds !== null) {

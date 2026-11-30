@@ -3,8 +3,8 @@
 namespace rondodevs\toolkit\controllers;
 
 use Craft;
-use craft\elements\Asset;
 use craft\web\UploadedFile;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\cp\screens\StreamingVideoScreen;
 use rondodevs\toolkit\streamingvideo\Poster;
 use rondodevs\toolkit\Toolkit;
@@ -30,8 +30,8 @@ class StreamingVideoController extends ApiController
                 'aboveHd' => (bool)$this->body('aboveHd', false),
             ] + $service->getSettings());
 
-            return $this->asSaved('Streaming video settings saved. Queue the videos to apply them to existing ones.', StreamingVideoScreen::props());
-        }, 'Unable to save the streaming video settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Streaming video settings saved. Queue the videos to apply them to existing ones.'), StreamingVideoScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the streaming video settings.'));
     }
 
     public function actionQueue(): Response
@@ -40,13 +40,13 @@ class StreamingVideoController extends ApiController
         $service = Toolkit::getInstance()->streamingVideo;
 
         if (!$service->isEnabled()) {
-            return $this->asFailure('Streaming video is switched off: set ' . $service::ENV_VAR . '=true.');
+            return $this->asFailure(Craft::t('toolkit', 'Streaming video is switched off: set {variable}=true.', ['variable' => $service::ENV_VAR]));
         }
 
         $queued = $service->queueAll();
 
         return $this->asSaved($queued === 0
-            ? 'Every video is already encoded with the current settings.'
+            ? Craft::t('toolkit', 'Every video is already encoded with the current settings.')
             : "$queued videos queued for encoding.", StreamingVideoScreen::props());
     }
 
@@ -65,12 +65,12 @@ class StreamingVideoController extends ApiController
         $target = $this->request->getBodyParam('target', 'all');
 
         if (!in_array($target, ['all', 'mp4', 'hls'], true)) {
-            throw new BadRequestHttpException('Invalid target');
+            throw new BadRequestHttpException(Craft::t('toolkit', 'Invalid target'));
         }
 
         $service->reprocess($asset, $target);
 
-        return $this->asJson(['message' => 'Queued. The status updates when the page reloads.']);
+        return $this->asJson(['message' => Craft::t('toolkit', 'Queued. The status updates when the page reloads.')]);
     }
 
     /**
@@ -83,10 +83,12 @@ class StreamingVideoController extends ApiController
         $image = Asset::find()->id((int)$this->request->getRequiredQueryParam('imageId'))->kind(Asset::KIND_IMAGE)->status(null)->one();
 
         if (!$image) {
-            return $this->asFailure('Choose an image.');
+            return $this->asFailure(Craft::t('toolkit', 'Choose an image.'));
         }
 
-        $this->requirePermission('viewAssets:' . $image->getVolume()->uid);
+        if (!Craft::$app->getElements()->canView($image)) {
+            throw new ForbiddenHttpException(Craft::t('toolkit', 'You can\'t view this image.'));
+        }
 
         return $this->asJson($this->imageData($image));
     }
@@ -105,13 +107,13 @@ class StreamingVideoController extends ApiController
         $extension = strtolower((string)$upload?->getExtension());
 
         if (!$upload || $upload->getHasError() || !in_array($extension, Poster::EXTENSIONS, true)) {
-            return $this->asFailure('Upload a ' . strtoupper(implode(', ', Poster::EXTENSIONS)) . ' image.');
+            return $this->asFailure(Craft::t('toolkit', 'Upload a {formats} image.', ['formats' => strtoupper(implode(', ', Poster::EXTENSIONS))]));
         }
 
         $path = $upload->saveAsTempFile();
 
         if (!$path) {
-            return $this->asFailure('Could not read the uploaded image.');
+            return $this->asFailure(Craft::t('toolkit', 'Could not read the uploaded image.'));
         }
 
         try {
@@ -119,7 +121,7 @@ class StreamingVideoController extends ApiController
         } catch (Throwable $e) {
             Craft::error('Poster upload failed: ' . $e->getMessage(), __METHOD__);
 
-            return $this->asFailure('Could not save the poster: ' . $e->getMessage());
+            return $this->asFailure(Craft::t('toolkit', 'Could not save the poster: {error}', ['error' => $e->getMessage()]));
         } finally {
             if (file_exists($path)) {
                 @unlink($path);
@@ -165,8 +167,8 @@ class StreamingVideoController extends ApiController
             'time' => $poster && !$service->isCustomPoster($asset) ? $service->getPosterTime($asset) : null,
             'kind' => match (true) {
                 $poster === null => '',
-                $service->isCustomPoster($asset) => 'Custom image',
-                default => 'Frame at ' . number_format($service->getPosterTime($asset), 1) . 's',
+                $service->isCustomPoster($asset) => 'Custom image', // i18n-exempt: the kind the CP app compares, not shown
+                default => 'Frame at ' . number_format($service->getPosterTime($asset), 1) . 's', // i18n-exempt: the kind the CP app compares, not shown
             },
         ];
     }
@@ -177,15 +179,15 @@ class StreamingVideoController extends ApiController
         $asset = Asset::find()->id($assetId)->status(null)->one();
 
         if (!$asset || !$service->isVideo($asset)) {
-            throw new NotFoundHttpException('Video not found.');
+            throw new NotFoundHttpException(Craft::t('toolkit', 'Video not found.'));
         }
 
         if (!Craft::$app->getElements()->canSave($asset)) {
-            throw new ForbiddenHttpException('You can\'t edit this video.');
+            throw new ForbiddenHttpException(Craft::t('toolkit', 'You can\'t edit this video.'));
         }
 
         if (!$service->isEnabled()) {
-            throw new BadRequestHttpException('Streaming video is switched off: set ' . $service::ENV_VAR . '=true.');
+            throw new BadRequestHttpException(Craft::t('toolkit', 'Streaming video is switched off: set {variable}=true.', ['variable' => $service::ENV_VAR]));
         }
 
         return $asset;

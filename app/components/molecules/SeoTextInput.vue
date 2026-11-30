@@ -35,7 +35,7 @@ const automatic = computed(() => props.autoValue !== undefined ? isAuto.value : 
 </script>
 
 <template>
-  <div class=":uno: flex gap-1.5 items-start">
+  <div class=":uno: flex gap-2 items-start">
     <textarea
       v-if="multiline"
       :id
@@ -57,9 +57,9 @@ const automatic = computed(() => props.autoValue !== undefined ? isAuto.value : 
       @input="onInput(($event.target as HTMLInputElement).value)"
     >
     <template v-if="autoValue !== undefined">
-      <HiddenInput :name="`${name.replace(/\]$/, '')}Auto]`" :value="isAuto ? '1' : '0'" />
+      <HiddenInput :name="`${name.replace(/\]$/, '')}Auto]` /* i18n-exempt: an input name */" :value="isAuto ? '1' : '0'" />
       <Btn v-if="!isAuto" small :title="resetLabel" @click="reset">
-        Reset
+        {{ t('Reset') }}
       </Btn>
     </template>
   </div>

@@ -13,6 +13,7 @@ declare global {
   const allTags: typeof import('../utils/kvCache').allTags
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
+  const canInsert: typeof import('../utils/blockPresets').canInsert
   const collectTags: typeof import('../utils/kvCache').collectTags
   const computed: typeof import('vue').computed
   const computedAsync: typeof import('@vueuse/core').computedAsync
@@ -23,6 +24,7 @@ declare global {
   const controlledRef: typeof import('@vueuse/core').controlledRef
   const countLabel: typeof import('../utils/kvCache').countLabel
   const countedList: typeof import('../utils/kvCache').countedList
+  const cpLanguage: typeof import('../utils/i18n').cpLanguage
   const createApp: typeof import('vue').createApp
   const createDisposableDirective: typeof import('@vueuse/core').createDisposableDirective
   const createEventHook: typeof import('@vueuse/core').createEventHook
@@ -47,19 +49,23 @@ declare global {
   const escapeHtml: typeof import('../utils/text').escapeHtml
   const extendRef: typeof import('@vueuse/core').extendRef
   const filesize: typeof import('../utils/text').filesize
+  const formatDate: typeof import('../utils/i18n').formatDate
   const formatScalar: typeof import('../utils/kvCache').formatScalar
   const formatSuffix: typeof import('../utils/mailto').formatSuffix
   const formatTime: typeof import('../utils/time').formatTime
+  const frontendVersion: typeof import('../utils/previewChannel').frontendVersion
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
+  const initBlockPreview: typeof import('../utils/blockPreview').initBlockPreview
   const initLivePreview: typeof import('../utils/livePreview').initLivePreview
   const inject: typeof import('vue').inject
   const injectLocal: typeof import('@vueuse/core').injectLocal
   const inlineMarkdown: typeof import('../utils/text').inlineMarkdown
   const inputName: typeof import('../utils/text').inputName
+  const insertPreset: typeof import('../utils/blockPresets').insertPreset
   const isDefined: typeof import('@vueuse/core').isDefined
   const isObject: typeof import('../utils/kvCache').isObject
   const isProxy: typeof import('vue').isProxy
@@ -68,8 +74,11 @@ declare global {
   const isRef: typeof import('vue').isRef
   const isShallow: typeof import('vue').isShallow
   const kvCacheExplorerKey: typeof import('../composables/useKvCacheExplorer').kvCacheExplorerKey
+  const loadTranslations: typeof import('../utils/i18n').loadTranslations
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const markRaw: typeof import('vue').markRaw
+  const matrixInputOf: typeof import('../utils/blockPresets').matrixInputOf
+  const nestedInputOf: typeof import('../utils/blockPresets').nestedInputOf
   const nextTick: typeof import('vue').nextTick
   const notify: typeof import('../utils/action').notify
   const onActivated: typeof import('vue').onActivated
@@ -83,6 +92,7 @@ declare global {
   const onKeyStroke: typeof import('@vueuse/core').onKeyStroke
   const onLongPress: typeof import('@vueuse/core').onLongPress
   const onMounted: typeof import('vue').onMounted
+  const onPreviewMessage: typeof import('../utils/previewChannel').onPreviewMessage
   const onRenderTracked: typeof import('vue').onRenderTracked
   const onRenderTriggered: typeof import('vue').onRenderTriggered
   const onScopeDispose: typeof import('vue').onScopeDispose
@@ -95,6 +105,7 @@ declare global {
   const parseTime: typeof import('../utils/time').parseTime
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
   const plural: typeof import('../utils/text').plural
+  const postToPage: typeof import('../utils/previewChannel').postToPage
   const provide: typeof import('vue').provide
   const provideLocal: typeof import('@vueuse/core').provideLocal
   const provideSeoField: typeof import('../composables/useSeoField').provideSeoField
@@ -115,11 +126,14 @@ declare global {
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const resolveComponent: typeof import('vue').resolveComponent
   const runQueue: typeof import('../utils/action').runQueue
+  const sectionHeadingLevelKey: typeof import('../utils/headings').sectionHeadingLevelKey
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
+  const t: typeof import('../utils/i18n').t
+  const tc: typeof import('../utils/i18n').tc
   const throttledRef: typeof import('@vueuse/core').throttledRef
   const throttledWatch: typeof import('@vueuse/core').throttledWatch
   const toRaw: typeof import('vue').toRaw
@@ -221,6 +235,7 @@ declare global {
   const useKeyModifier: typeof import('@vueuse/core').useKeyModifier
   const useKvCacheExplorer: typeof import('../composables/useKvCacheExplorer').useKvCacheExplorer
   const useLastChanged: typeof import('@vueuse/core').useLastChanged
+  const useListPagination: typeof import('../composables/useListPagination').useListPagination
   const useLiveAnnouncer: typeof import('@vueuse/core').useLiveAnnouncer
   const useLocalStorage: typeof import('@vueuse/core').useLocalStorage
   const useMagicKeys: typeof import('@vueuse/core').useMagicKeys
@@ -338,6 +353,9 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
+  export type { ActionStatus } from '../composables/useAsyncAction'
+  import('../composables/useAsyncAction')
+  // @ts-ignore
   export type { PickedAsset } from '../composables/useElementSelector'
   import('../composables/useElementSelector')
   // @ts-ignore
@@ -352,6 +370,9 @@ declare global {
   // @ts-ignore
   export type { ActionResult } from '../utils/action'
   import('../utils/action')
+  // @ts-ignore
+  export type { ClipboardItem, BlockPreset, NestedInput } from '../utils/blockPresets'
+  import('../utils/blockPresets')
   // @ts-ignore
   export type { Json, JsonObject, EntryInfo } from '../utils/kvCache'
   import('../utils/kvCache')
@@ -380,6 +401,7 @@ declare module 'vue' {
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
     readonly countLabel: UnwrapRef<typeof import('../utils/kvCache')['countLabel']>
     readonly countedList: UnwrapRef<typeof import('../utils/kvCache')['countedList']>
+    readonly cpLanguage: UnwrapRef<typeof import('../utils/i18n')['cpLanguage']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createDisposableDirective: UnwrapRef<typeof import('@vueuse/core')['createDisposableDirective']>
     readonly createEventHook: UnwrapRef<typeof import('@vueuse/core')['createEventHook']>
@@ -404,19 +426,23 @@ declare module 'vue' {
     readonly escapeHtml: UnwrapRef<typeof import('../utils/text')['escapeHtml']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
     readonly filesize: UnwrapRef<typeof import('../utils/text')['filesize']>
+    readonly formatDate: UnwrapRef<typeof import('../utils/i18n')['formatDate']>
     readonly formatScalar: UnwrapRef<typeof import('../utils/kvCache')['formatScalar']>
     readonly formatSuffix: UnwrapRef<typeof import('../utils/mailto')['formatSuffix']>
     readonly formatTime: UnwrapRef<typeof import('../utils/time')['formatTime']>
+    readonly frontendVersion: UnwrapRef<typeof import('../utils/previewChannel')['frontendVersion']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
+    readonly initBlockPreview: UnwrapRef<typeof import('../utils/blockPreview')['initBlockPreview']>
     readonly initLivePreview: UnwrapRef<typeof import('../utils/livePreview')['initLivePreview']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
     readonly inlineMarkdown: UnwrapRef<typeof import('../utils/text')['inlineMarkdown']>
     readonly inputName: UnwrapRef<typeof import('../utils/text')['inputName']>
+    readonly insertPreset: UnwrapRef<typeof import('../utils/blockPresets')['insertPreset']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isObject: UnwrapRef<typeof import('../utils/kvCache')['isObject']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
@@ -425,8 +451,10 @@ declare module 'vue' {
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
     readonly kvCacheExplorerKey: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['kvCacheExplorerKey']>
+    readonly loadTranslations: UnwrapRef<typeof import('../utils/i18n')['loadTranslations']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly nestedInputOf: UnwrapRef<typeof import('../utils/blockPresets')['nestedInputOf']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly notify: UnwrapRef<typeof import('../utils/action')['notify']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
@@ -440,6 +468,7 @@ declare module 'vue' {
     readonly onKeyStroke: UnwrapRef<typeof import('@vueuse/core')['onKeyStroke']>
     readonly onLongPress: UnwrapRef<typeof import('@vueuse/core')['onLongPress']>
     readonly onMounted: UnwrapRef<typeof import('vue')['onMounted']>
+    readonly onPreviewMessage: UnwrapRef<typeof import('../utils/previewChannel')['onPreviewMessage']>
     readonly onRenderTracked: UnwrapRef<typeof import('vue')['onRenderTracked']>
     readonly onRenderTriggered: UnwrapRef<typeof import('vue')['onRenderTriggered']>
     readonly onScopeDispose: UnwrapRef<typeof import('vue')['onScopeDispose']>
@@ -452,6 +481,7 @@ declare module 'vue' {
     readonly parseTime: UnwrapRef<typeof import('../utils/time')['parseTime']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly plural: UnwrapRef<typeof import('../utils/text')['plural']>
+    readonly postToPage: UnwrapRef<typeof import('../utils/previewChannel')['postToPage']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>
     readonly provideSeoField: UnwrapRef<typeof import('../composables/useSeoField')['provideSeoField']>
@@ -471,11 +501,14 @@ declare module 'vue' {
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly runQueue: UnwrapRef<typeof import('../utils/action')['runQueue']>
+    readonly sectionHeadingLevelKey: UnwrapRef<typeof import('../utils/headings')['sectionHeadingLevelKey']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly t: UnwrapRef<typeof import('../utils/i18n')['t']>
+    readonly tc: UnwrapRef<typeof import('../utils/i18n')['tc']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>
@@ -577,6 +610,7 @@ declare module 'vue' {
     readonly useKeyModifier: UnwrapRef<typeof import('@vueuse/core')['useKeyModifier']>
     readonly useKvCacheExplorer: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['useKvCacheExplorer']>
     readonly useLastChanged: UnwrapRef<typeof import('@vueuse/core')['useLastChanged']>
+    readonly useListPagination: UnwrapRef<typeof import('../composables/useListPagination')['useListPagination']>
     readonly useLiveAnnouncer: UnwrapRef<typeof import('@vueuse/core')['useLiveAnnouncer']>
     readonly useLocalStorage: UnwrapRef<typeof import('@vueuse/core')['useLocalStorage']>
     readonly useMagicKeys: UnwrapRef<typeof import('@vueuse/core')['useMagicKeys']>

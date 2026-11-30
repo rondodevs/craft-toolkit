@@ -22,8 +22,12 @@
     ],
     "require": {
         "php": ">=8.4",
-        "craftcms/cms": "^5.0.0",
-        "humanmade/schema-org-validator": "0.1.0"
+        "craftcms/cms": "^5.0.0 || ^6.0.0-beta.1",
+        "humanmade/schema-org-validator": "0.1.0",
+        "james-heinrich/getid3": "^1.9"
+    },
+    "suggest": {
+        "craftcms/yii2-adapter": "Required on Craft 6: the Toolkit is a Yii plugin and runs there through the adapter (the Craft 6 upgrade tool adds it to the project)."
     },
     "autoload": {
         "psr-4": {

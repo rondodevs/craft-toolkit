@@ -5,6 +5,7 @@ namespace rondodevs\toolkit\graphql\types;
 use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
+use rondodevs\toolkit\seo\OrgIdentityNodes;
 
 class OrgSchemaType
 {
@@ -71,6 +72,12 @@ class OrgSchemaType
                         'name' => 'addresses',
                         'type' => Type::listOf(OrgSchemaAddressType::getType()),
                         'description' => 'One or more addresses/locations for this identity (e.g. multiple clinics for a multi-location business). Each address carries its own priceRange/openingHours, since those are place-specific.',
+                    ],
+                    'jsonLd' => [
+                        'name' => 'jsonLd',
+                        'type' => Type::string(),
+                        'description' => 'JSON array of Schema.org identity nodes resolved by Craft.',
+                        'resolve' => static fn(array $source): string => json_encode(OrgIdentityNodes::build($source), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
                     ],
                     'latestOrgSchemaUpdate' => [
                         'name' => 'latestOrgSchemaUpdate',

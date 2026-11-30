@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\jobs;
 
+use Craft;
 use craft\queue\BaseJob;
 use rondodevs\toolkit\Toolkit;
 
@@ -16,7 +17,7 @@ class PurgeCloudflareCacheJob extends BaseJob
 
     protected function defaultDescription(): string
     {
-        return 'Cloudflare cache purge';
+        return Craft::t('toolkit', 'Cloudflare cache purge');
     }
 
     public function execute($queue): void

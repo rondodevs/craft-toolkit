@@ -15,6 +15,8 @@ use yii\base\InvalidArgumentException;
  */
 class PurgeService extends Component
 {
+    public const LAYERS = ['craft', 'frontend', 'cloudflare'];
+
     /**
      * Clears every cache listed in Craft's "Caches" utility (data, GraphQL, compiled templates,
      * asset indexes, CP resources, temp files and any added by plugins), like `craft clear-caches/all`.
@@ -45,7 +47,7 @@ class PurgeService extends Component
         if ($failed !== []) {
             return [
                 'success' => false,
-                'message' => 'Craft caches cleared, except: ' . implode(', ', $failed) . '.',
+                'message' => Craft::t('toolkit', 'Craft caches cleared, except: {caches}.', ['caches' => implode(', ', $failed)]),
             ];
         }
 
@@ -53,7 +55,7 @@ class PurgeService extends Component
 
         return [
             'success' => true,
-            'message' => 'Craft caches cleared.',
+            'message' => Craft::t('toolkit', 'Craft caches cleared.'),
         ];
     }
 
@@ -64,28 +66,44 @@ class PurgeService extends Component
      */
     public function purgeAll(): array
     {
-        $craft = $this->clearCraftCaches();
+        return $this->purgeSelected(self::LAYERS);
+    }
+
+    /** @param string[] $layers */
+    public function purgeSelected(array $layers): array
+    {
+        $results = [];
+        if (in_array('craft', $layers, true)) {
+            $results[] = $this->clearCraftCaches();
+        }
+
+        $kv = in_array('frontend', $layers, true);
+        $cloudflare = in_array('cloudflare', $layers, true);
+        $service = Toolkit::getInstance()->kvCache;
 
         try {
-            $edge = Toolkit::getInstance()->kvCache->purgeEverything();
+            if ($kv && $cloudflare) {
+                $results[] = $service->purgeEverything();
+            } elseif ($kv) {
+                $results[] = $service->flushKv();
+            } elseif ($cloudflare) {
+                $results[] = $service->purgeCloudflareEverything();
+            }
         } catch (Throwable $e) {
-            Craft::error('PurgeService: KV cache flush failed - ' . $e->getMessage(), __METHOD__);
-            $edge = [
+            Craft::error('PurgeService: frontend cache purge failed - ' . $e->getMessage(), __METHOD__);
+            $results[] = [
                 'success' => false,
-                'message' => 'KV cache flush failed, Cloudflare not purged.',
+                'message' => $cloudflare && $kv ? Craft::t('toolkit', 'KV cache flush failed, Cloudflare not purged.') : Craft::t('toolkit', 'Cache purge failed.'),
             ];
         }
 
-        if ($craft['success'] && $edge['success']) {
-            return [
-                'success' => true,
-                'message' => 'Craft, KV and Cloudflare caches purged.',
-            ];
-        }
+        $success = !in_array(false, array_column($results, 'success'), true);
 
         return [
-            'success' => false,
-            'message' => $craft['message'] . ' ' . $edge['message'],
+            'success' => $success,
+            'message' => $success && array_diff(self::LAYERS, $layers) === []
+                ? Craft::t('toolkit', 'Craft, KV and Cloudflare caches purged.')
+                : implode(' ', array_column($results, 'message')),
         ];
     }
 }

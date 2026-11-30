@@ -4,27 +4,28 @@ namespace rondodevs\toolkit\handlers;
 
 use Craft;
 use craft\base\Element;
-use craft\elements\Asset;
-use craft\events\AssetPreviewEvent;
 use craft\base\Model;
+use craft\events\AssetPreviewEvent;
 use craft\events\CreateFieldLayoutFormEvent;
 use craft\events\DefineAssetThumbUrlEvent;
 use craft\events\DefineBehaviorsEvent;
-use craft\events\DefineRulesEvent;
-use craft\models\FieldLayout;
 use craft\events\DefineGqlTypeFieldsEvent;
 use craft\events\DefineMetadataEvent;
+use craft\events\DefineRulesEvent;
 use craft\events\ModelEvent;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
 use craft\gql\TypeManager;
+use craft\models\FieldLayout;
 use craft\services\Assets;
 use GraphQL\Type\Definition\Type;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\streamingvideo\ConversionStatus;
 use rondodevs\toolkit\streamingvideo\HlsPreview;
 use rondodevs\toolkit\streamingvideo\StreamingVideoBehavior;
 use rondodevs\toolkit\streamingvideo\StreamingVideoFormElement;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
+use rondodevs\toolkit\support\Compat;
 
 class StreamingVideoHandlers
 {
@@ -45,21 +46,21 @@ class StreamingVideoHandlers
                 $event->fields['hlsPlaylistUrl'] = [
                     'name' => 'hlsPlaylistUrl',
                     'type' => Type::string(),
-                    'description' => 'HLS master playlist URL, null until the video is encoded: play `url` meanwhile.',
+                    'description' => 'HLS master playlist URL, null until the video is encoded: play `url` meanwhile.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset ? $service->getPlaylistUrl($source) : null,
                 ];
 
                 $event->fields['mp4ProgressiveUrl'] = [
                     'name' => 'mp4ProgressiveUrl',
                     'type' => Type::string(),
-                    'description' => 'Progressive MP4 (H.264/AAC, up to 1080p, fast start) of every video, HLS on or off: null until encoded. For players without HLS, downloads, social embeds.',
+                    'description' => 'Progressive MP4 (H.264/AAC, up to 1080p, fast start) of every video, HLS on or off: null until encoded. For players without HLS, downloads, social embeds.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset ? $service->getMp4ProgressiveUrl($source) : null,
                 ];
 
                 $event->fields['videoPoster'] = [
                     'name' => 'videoPoster',
                     'type' => AssetInterface::getType(),
-                    'description' => 'Image asset shown before the video plays: a frame of the video (up to 1920px wide), or an image uploaded or chosen instead. Null until the first frame is extracted.',
+                    'description' => 'Image asset shown before the video plays: a frame of the video (up to 1920px wide), or an image uploaded or chosen instead. Null until the first frame is extracted.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset && $service->isEnabled() ? $service->getPoster($source) : null,
                 ];
             }
@@ -78,7 +79,7 @@ class StreamingVideoHandlers
 
         // HLS files go with their asset, even if streaming was switched off since
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_AFTER_DELETE,
             static fn(Event $event) => $service->deleteHls($event->sender)
         );
@@ -110,7 +111,7 @@ class StreamingVideoHandlers
 
         // Its values reach the asset like a native attribute
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Model::EVENT_DEFINE_BEHAVIORS,
             static function (DefineBehaviorsEvent $event): void {
                 $event->behaviors['toolkitStreaming'] = StreamingVideoBehavior::class;
@@ -118,7 +119,7 @@ class StreamingVideoHandlers
         );
 
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Model::EVENT_DEFINE_RULES,
             static function (DefineRulesEvent $event): void {
                 $event->rules[] = [[StreamingVideoFormElement::ATTRIBUTE], 'safe'];
@@ -126,14 +127,14 @@ class StreamingVideoHandlers
         );
 
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_AFTER_SAVE,
             static fn(ModelEvent $event) => $service->handleSave($event->sender)
         );
 
         // Conversion status in the asset sidebar
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Element::EVENT_DEFINE_METADATA,
             static function (DefineMetadataEvent $event) use ($service): void {
                 /** @var Asset $asset */

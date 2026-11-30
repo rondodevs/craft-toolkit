@@ -11,8 +11,9 @@ const explorer = useKvCacheExplorer()
 <template>
   <Chip
     :label="tag"
+    toggle
     :selected="explorer.selectedTags.value.includes(tag)"
-    :title="explorer.selectedTags.value.includes(tag) ? 'Remove from the purge picker' : 'Add to the purge picker on the &quot;Purge Cache&quot; tab'"
+    :title="explorer.selectedTags.value.includes(tag) ? t('Remove from the purge picker') : t('Add to the purge picker on the “Purge Cache” tab')"
     @click="explorer.toggleTag(tag)"
   />
 </template>

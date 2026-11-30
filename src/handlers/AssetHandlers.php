@@ -2,8 +2,9 @@
 
 namespace rondodevs\toolkit\handlers;
 
-use craft\elements\Asset;
 use craft\events\ModelEvent;
+use rondodevs\toolkit\compat\Asset;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 use yii\base\Event;
 
@@ -12,7 +13,7 @@ class AssetHandlers
     public static function register(): void
     {
         Event::on(
-            Asset::class,
+            Compat::eventClass(Asset::class),
             Asset::EVENT_BEFORE_SAVE,
             static function (ModelEvent $event): void {
                 /** @var Asset $asset */
@@ -28,16 +29,28 @@ class AssetHandlers
                     return;
                 }
 
-                // Skip if not a new asset and file hasn't changed
-                if (!empty($asset->getFieldValue('averageColor'))) {
+                // A replacement has a temporary source even if the old asset already had a color.
+                if ($asset->tempFilePath === null && !empty($asset->getFieldValue('averageColor'))) {
                     return;
                 }
 
                 $color = $averageColor->calculate($asset);
 
-                if ($color !== null) {
+                if ($color !== null || $asset->tempFilePath !== null) {
                     $asset->setFieldValue('averageColor', $color);
                 }
+            }
+        );
+
+        // Video width/height (and duration, into `vduVideoDuration` when the
+        // layout has it): replaces the Video Dimensions Universal plugin
+        Event::on(
+            Compat::eventClass(Asset::class),
+            Asset::EVENT_AFTER_SAVE,
+            static function (ModelEvent $event): void {
+                /** @var Asset $asset */
+                $asset = $event->sender;
+                Toolkit::getInstance()->videoDimensions->handleAfterSave($asset);
             }
         );
     }

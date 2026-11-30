@@ -111,7 +111,7 @@ class FrontendConfigService extends Component
         $maxAge = $settings['routeCacheMaxAge'] ?? null;
 
         if (Normalize::string($maxAge) !== null && Normalize::positiveInt($maxAge) === null) {
-            throw new \InvalidArgumentException('Page cache max age must be a positive number of seconds.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Page cache max age must be a positive number of seconds.'));
         }
 
         $internalUrl = Normalize::string($settings['internalUrl'] ?? null);
@@ -121,7 +121,7 @@ class FrontendConfigService extends Component
             'routeCacheExclude' => Normalize::string(implode("\n", $this->parseExclude($settings['routeCacheExclude'] ?? null))),
             // `$VAR` or an absolute URL
             'internalUrl' => $internalUrl !== null && !str_starts_with($internalUrl, '$')
-                ? Normalize::url($internalUrl, 'Internal URL')
+                ? Normalize::url($internalUrl, Craft::t('toolkit', 'Internal URL'))
                 : $internalUrl,
         ]);
 

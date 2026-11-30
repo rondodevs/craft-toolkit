@@ -27,12 +27,12 @@ interface SeoSocialPreviewsProps {
 const props = defineProps<SeoSocialPreviewsProps>()
 
 const tabs = [
-  { id: 'google', label: 'Google' },
-  { id: 'facebook', label: 'Facebook' },
+  { id: 'google', label: t('Google') },
+  { id: 'facebook', label: t('Facebook') },
   { id: 'x', label: 'X' },
-  { id: 'linkedin', label: 'LinkedIn' },
-  { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'slack', label: 'Slack' },
+  { id: 'linkedin', label: t('LinkedIn') },
+  { id: 'whatsapp', label: t('WhatsApp') },
+  { id: 'slack', label: t('Slack') },
 ]
 const tab = ref('google')
 const networkOptions = tabs.map(({ id, label }) => ({ label, value: id }))
@@ -44,32 +44,40 @@ const checks = computed<Check[]>(() => {
   const list: Check[] = []
 
   if (!title)
-    list.push(['error', 'No title.'])
+    list.push(['error', t('No title.')])
   else if (title.length > 60)
-    list.push(['warning', `Title is ${title.length} characters: Google cuts it at about 60.`])
+    list.push(['warning', t('Title is {count} characters: Google cuts it at about 60.', { count: title.length })])
 
   if (!description)
-    list.push(['warning', 'No description: Google and social networks pick some text from the page.'])
+    list.push(['warning', t('No description: Google and social networks pick some text from the page.')])
   else if (description.length > 160)
-    list.push(['warning', `Description is ${description.length} characters: Google cuts it at about 160.`])
+    list.push(['warning', t('Description is {count} characters: Google cuts it at about 160.', { count: description.length })])
 
   if (!image)
-    list.push(['warning', 'No social image: links are shared without a picture, or with the site fallback.'])
+    list.push(['warning', t('No social image: links are shared without a picture, or with the site fallback.')])
   else if (image.width && image.height && (image.width < 1200 || image.height < 630))
-    list.push(['warning', `Image is ${image.width} × ${image.height}: at least 1200 × 630 looks sharp everywhere.`])
+    list.push(['warning', t('Image is {width} × {height}: at least 1200 × 630 looks sharp everywhere.', { width: image.width, height: image.height })])
   else if (image.width && image.height && Math.abs(image.width / image.height - 1.91) > 0.3)
-    list.push(['notice', `Image is ${image.width} × ${image.height}: networks crop it to 1.91:1, check the previews.`])
+    list.push(['notice', t('Image is {width} × {height}: networks crop it to 1.91:1, check the previews.', { width: image.width, height: image.height })])
 
-  return list.length ? list : [['ok', 'Title, description and image look good.']]
+  return list.length ? list : [['ok', t('Title, description and image look good.')]]
 })
+
+// Ties the tabs to the preview below: several of these can be on one page
+const panels = `tk-social-${useId()}`
 </script>
 
 <template>
   <div :class="compact ? ':uno: min-w-0' : ':uno: mb-5 px-4 pb-4 pt-3 border border-hairline rounded-2 bg-gray-050'">
-    <SelectInput v-if="compact" v-model="tab" :options="networkOptions" small fullwidth class=":uno: mb-3" aria-label="Network" />
-    <TabGroup v-else v-model="tab" :tabs label="Previews" small class=":uno: mb-3 flex-wrap" />
+    <SelectInput v-if="compact" v-model="tab" :options="networkOptions" small fullwidth class=":uno: mb-3" :aria-label="t('Network')" />
+    <TabGroup v-else v-model="tab" :tabs :label="t('Previews')" small class=":uno: mb-3 flex-wrap" :panels="panels" />
 
-    <div class="panel">
+    <div
+      :id="compact ? undefined : `${panels}-panel-${tab}`"
+      class="panel"
+      :role="compact ? undefined : 'tabpanel'"
+      :aria-labelledby="compact ? undefined : `${panels}-tab-${tab}`"
+    >
       <div v-if="tab === 'google'" class="google">
         <div class="google-site">
           <span class="google-favicon" aria-hidden="true" />
@@ -109,7 +117,7 @@ const checks = computed<Check[]>(() => {
           </div>
         </div>
         <div class="x-from">
-          From {{ values.domain }}
+          {{ t('From {domain}', { domain: values.domain }) }}
         </div>
       </div>
 
@@ -170,6 +178,7 @@ const checks = computed<Check[]>(() => {
 </template>
 
 <style scoped>
+/* spacing-exempt-file: each preview copies the spacing of the network it imitates */
 .panel {
   min-width: 0;
   max-width: 520px;

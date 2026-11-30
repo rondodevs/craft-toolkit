@@ -13,6 +13,7 @@ use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\web\View;
 use rondodevs\toolkit\fields\SeoField;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 use rondodevs\toolkit\web\Island;
 use Throwable;
@@ -70,52 +71,57 @@ class SeoHandlers
             }
         );
 
-        // Saves the rules on "Apply" and takes them out of the request: Craft
-        // merges the posted settings into the layout element config, where an
-        // unknown key would be an error
-        Event::on(
-            FieldsController::class,
-            FieldsController::EVENT_BEFORE_ACTION,
-            static function (ActionEvent $event): void {
-                if ($event->action->id !== 'apply-layout-element-settings') {
-                    return;
+        // Craft 6's field layout designer is built from Ui nodes, with no hook for
+        // extra settings: the rules are edited there from Craft 5 only (they are
+        // still applied on Craft 6, from the project config)
+        if (!Compat::isCraft6()) {
+            // Saves the rules on "Apply" and takes them out of the request: Craft
+            // merges the posted settings into the layout element config, where an
+            // unknown key would be an error
+            Event::on(
+                FieldsController::class,
+                FieldsController::EVENT_BEFORE_ACTION,
+                static function (ActionEvent $event): void {
+                    if ($event->action->id !== 'apply-layout-element-settings') {
+                        return;
+                    }
+
+                    $request = Craft::$app->getRequest();
+                    $settingsStr = $request->getBodyParam('settings');
+                    $namespace = $request->getBodyParam('settingsNamespace');
+                    $uid = $request->getBodyParam('uid');
+
+                    if (!is_string($settingsStr) || !is_string($namespace) || !is_string($uid)) {
+                        return;
+                    }
+
+                    // This event fires before FieldsController's own checks (login, CSRF, admin,
+                    // allowAdminChanges): the same ones here, or anyone could write the project
+                    // config. Otherwise the request goes on untouched and Craft rejects it
+                    if (!Craft::$app->getUser()->getIsAdmin()
+                        || !Craft::$app->getConfig()->getGeneral()->allowAdminChanges
+                        || !$request->validateCsrfToken()
+                        || !StringHelper::isUUID($uid)
+                    ) {
+                        return;
+                    }
+
+                    parse_str($settingsStr, $posted);
+                    $settings = ArrayHelper::getValue($posted, $namespace);
+
+                    if (!is_array($settings) || !is_array($settings[self::POST_PARAM] ?? null)) {
+                        return;
+                    }
+
+                    Toolkit::getInstance()->seo->saveRulesForLayoutElement($uid, $settings[self::POST_PARAM]);
+
+                    unset($settings[self::POST_PARAM]);
+                    ArrayHelper::setValue($posted, $namespace, $settings);
+
+                    $request->setBodyParams(['settings' => http_build_query($posted)] + $request->getBodyParams());
                 }
-
-                $request = Craft::$app->getRequest();
-                $settingsStr = $request->getBodyParam('settings');
-                $namespace = $request->getBodyParam('settingsNamespace');
-                $uid = $request->getBodyParam('uid');
-
-                if (!is_string($settingsStr) || !is_string($namespace) || !is_string($uid)) {
-                    return;
-                }
-
-                // This event fires before FieldsController's own checks (login, CSRF, admin,
-                // allowAdminChanges): the same ones here, or anyone could write the project
-                // config. Otherwise the request goes on untouched and Craft rejects it
-                if (!Craft::$app->getUser()->getIsAdmin()
-                    || !Craft::$app->getConfig()->getGeneral()->allowAdminChanges
-                    || !$request->validateCsrfToken()
-                    || !StringHelper::isUUID($uid)
-                ) {
-                    return;
-                }
-
-                parse_str($settingsStr, $posted);
-                $settings = ArrayHelper::getValue($posted, $namespace);
-
-                if (!is_array($settings) || !is_array($settings[self::POST_PARAM] ?? null)) {
-                    return;
-                }
-
-                Toolkit::getInstance()->seo->saveRulesForLayoutElement($uid, $settings[self::POST_PARAM]);
-
-                unset($settings[self::POST_PARAM]);
-                ArrayHelper::setValue($posted, $namespace, $settings);
-
-                $request->setBodyParams(['settings' => http_build_query($posted)] + $request->getBodyParams());
-            }
-        );
+            );
+        }
 
         // Always in sight while editing, whatever tab the SEO field is on; the field's input feeds it
         Event::on(

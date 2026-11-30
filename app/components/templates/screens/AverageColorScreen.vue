@@ -50,28 +50,23 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
 </script>
 
 <template>
-  <p class="light">
-    Automatically calculates and stores an average color for image assets on save, using the "averageColor" field on the asset's volume field layout. Videos get their poster's color once Streaming Video has a poster for them (it needs FFmpeg in the queue worker).
-  </p>
-
   <form @submit.prevent="save(form)">
-    <Field
+    <ToggleField
       id="tk-average-color-enabled"
-      label="Enable automatic average color calculation"
-      instructions="When disabled, no average color is calculated or written on asset save, regardless of the volumes selected below."
-    >
-      <Lightswitch id="tk-average-color-enabled" v-model="form.enabled" />
-    </Field>
+      v-model="form.enabled"
+      :label="t('Calculate the average color on save')"
+      :instructions="t('Off: no color is calculated or written when an asset is saved, whatever volumes are selected below.')"
+    />
 
     <Field
-      label="Volumes"
-      instructions="Select the volumes on which the average color should be calculated automatically. The &quot;media&quot; volume is selected by default if it exists, but you can change the selection. Only volumes whose field layout already includes an &quot;averageColor&quot; field can actually store the calculated value."
+      :label="t('Volumes')"
+      :instructions="t('The volumes whose images get an average color. Only a volume with an `averageColor` field in its field layout can store it: **Create field** adds one. The `media` volume is selected by default.')"
     >
       <p v-if="!volumes.length" class="light">
-        No volumes found.
+        {{ t('No volumes found.') }}
       </p>
       <template v-else>
-        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-1.5">
+        <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-2">
           <Chip
             v-for="volume in selected"
             :key="volume.id"
@@ -81,16 +76,16 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
           >
             <template v-if="!hasField(volume)">
               <Badge tone="missing">
-                Missing field
+                {{ t('Missing field') }}
               </Badge>
               <Btn
                 v-if="allowAdminChanges"
                 small
                 :loading="creating === volume.id"
-                title="Add the &quot;averageColor&quot; field to this volume's field layout"
+                :title="t('Add the “averageColor” field to this volume’s field layout')"
                 @click="createField(volume.id)"
               >
-                Create field
+                {{ t('Create field') }}
               </Btn>
             </template>
           </Chip>
@@ -100,26 +95,24 @@ function hasField(volume: { id: string, hasAverageColorField: boolean }) {
           v-model="form.volumeIds"
           :options
           :text="volume => `${volume.name} (${volume.handle})`"
-          placeholder="Search volumes..."
-          empty-text="No matching volumes."
+          :placeholder="t('Search volumes…')"
+          :empty-text="t('No matching volumes.')"
         >
           <template #option="{ option }">
             <span>{{ option.name }} ({{ option.handle }})</span>
             <Badge :tone="hasField(option) ? 'ok' : 'missing'">
-              {{ hasField(option) ? 'Found' : 'Missing' }}
+              {{ hasField(option) ? t('Found') : t('Missing') }}
             </Badge>
           </template>
         </Combobox>
 
-        <p v-if="fieldStatus" class=":uno: mt-2">
-          <strong :class="{ error: fieldStatus.error }">{{ fieldStatus.message }}</strong>
-        </p>
+        <StatusLine v-if="fieldStatus" class=":uno: mt-2" :message="fieldStatus.message" :error="fieldStatus.error" tone="success" />
       </template>
     </Field>
 
-    <div class="buttons">
+    <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
+        {{ t('Save settings') }}
       </Btn>
     </div>
   </form>

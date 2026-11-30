@@ -33,7 +33,7 @@ const markers = computed<FrameMarker[]>(() => {
   const list: FrameMarker[] = suggested.map((time, index) => ({ time, label: String(index + 1) }))
 
   if (props.currentTime !== null)
-    list.push({ time: props.currentTime, label: 'Poster', current: true })
+    list.push({ time: props.currentTime, label: t('Poster'), current: true })
 
   return list
 })
@@ -73,7 +73,7 @@ function onMetadata() {
 
 <template>
   <div class=":uno: flex flex-col gap-3 max-w-160">
-    <span class=":uno: font-600">Pick a frame</span>
+    <span class=":uno: font-600">{{ t('Pick a frame') }}</span>
 
     <template v-if="url">
       <div class=":uno: rounded-2 bg-black aspect-video relative overflow-hidden">
@@ -90,7 +90,7 @@ function onMetadata() {
           {{ formatTime(position) }}<span class=":uno: opacity-60"> / {{ formatTime(duration) }}</span>
         </span>
         <span v-if="isCurrent" class=":uno: text-3 text-white font-600 px-2 py-1 rounded-md bg-[#1f9d55] right-3 top-3 absolute">
-          Current poster
+          {{ t('Current poster') }}
         </span>
       </div>
 
@@ -99,16 +99,16 @@ function onMetadata() {
 
     <div class=":uno: flex flex-wrap gap-2 items-center">
       <div class="btngroup">
-        <Btn title="Back 1 second" @click="step(-1)">
+        <Btn :title="t('Back 1 second')" @click="step(-1)">
           −1s
         </Btn>
-        <Btn title="Back 0.1 seconds" @click="step(-0.1)">
+        <Btn :title="t('Back 0.1 seconds')" @click="step(-0.1)">
           ‹
         </Btn>
-        <Btn title="Forward 0.1 seconds" @click="step(0.1)">
+        <Btn :title="t('Forward 0.1 seconds')" @click="step(0.1)">
           ›
         </Btn>
-        <Btn title="Forward 1 second" @click="step(1)">
+        <Btn :title="t('Forward 1 second')" @click="step(1)">
           +1s
         </Btn>
       </div>
@@ -118,13 +118,13 @@ function onMetadata() {
         type="text"
         class=":uno: text w-6em tabular-nums"
         inputmode="decimal"
-        aria-label="Timestamp, as 83.4 or 1:23.4"
+        :aria-label="t('Timestamp, as 83.4 or 1:23.4')"
         placeholder="0:00.0"
         @keydown.enter.prevent="applyTyped"
         @change="applyTyped"
       >
       <Btn v-if="canUse && !isCurrent" variant="submit" @click="use">
-        Use this frame
+        {{ t('Use this frame') }}
       </Btn>
     </div>
   </div>

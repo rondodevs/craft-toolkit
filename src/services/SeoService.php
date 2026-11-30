@@ -4,18 +4,19 @@ namespace rondodevs\toolkit\services;
 
 use Craft;
 use craft\base\ElementInterface;
-use craft\base\FieldInterface;
+use rondodevs\toolkit\compat\FieldInterface;
 use craft\db\Query;
 use craft\db\Table;
 use craft\fieldlayoutelements\CustomField;
-use craft\fields\Assets;
-use craft\fields\MissingField;
-use craft\models\EntryType;
 use craft\helpers\Json;
+use craft\models\EntryType;
 use craft\models\FieldLayout;
+use rondodevs\toolkit\compat\fields\Assets;
+use rondodevs\toolkit\compat\fields\MissingField;
 use rondodevs\toolkit\fields\OrgSchemaField;
 use rondodevs\toolkit\fields\SeoField;
 use rondodevs\toolkit\seo\EtherLegacy;
+use rondodevs\toolkit\support\Compat;
 use RuntimeException;
 use Throwable;
 use yii\base\Component;
@@ -93,9 +94,9 @@ class SeoService extends Component
         $projectConfig = Craft::$app->getProjectConfig();
 
         if ($rules === []) {
-            $projectConfig->remove($path, 'Remove SEO field rules');
+            $projectConfig->remove($path, 'Remove SEO field rules'); // i18n-exempt: a project config message
         } else {
-            $projectConfig->set($path, $rules, 'Save SEO field rules');
+            $projectConfig->set($path, $rules, 'Save SEO field rules'); // i18n-exempt: a project config message
         }
 
         $this->layoutRules = null;
@@ -230,7 +231,7 @@ class SeoService extends Component
     public function migrateFromEther(bool $uninstall = true): array
     {
         if (!$this->canMigrate()) {
-            throw new RuntimeException('Admin changes are disabled here (allowAdminChanges). Migrate in development and deploy the project config.');
+            throw new RuntimeException(Craft::t('toolkit', 'Admin changes are disabled here (allowAdminChanges). Migrate in development and deploy the project config.'));
         }
 
         // Read before uninstalling: Ether's settings go with it
@@ -248,7 +249,7 @@ class SeoService extends Component
             $uninstalled = Craft::$app->getPlugins()->uninstallPlugin(EtherLegacy::PLUGIN_HANDLE);
 
             if (!$uninstalled) {
-                throw new RuntimeException('The fields were converted, but Ether SEO could not be uninstalled. Uninstall it from Settings → Plugins: until then, queries on Ether_SeoData fail.');
+                throw new RuntimeException(Craft::t('toolkit', 'The fields were converted, but Ether SEO could not be uninstalled. Uninstall it from Settings → Plugins: until then, queries on Ether_SeoData fail.'));
             }
         }
 
@@ -449,9 +450,9 @@ class SeoService extends Component
             ->typeId(array_keys($byType))
             ->status('live')
             ->uri(':notempty:')
-            ->orderBy(['elements_sites.uri' => SORT_ASC]);
+            ->orderBy('elements_sites.uri');
 
-        foreach ($entries->each() as $entry) {
+        foreach (Compat::eachElement($entries) as $entry) {
             $seo = $entry->getFieldValue($byType[$entry->typeId]);
 
             if (!$seo instanceof \rondodevs\toolkit\seo\SeoData || $seo->aiExclude || in_array('noindex', $seo->getRobots(), true)) {

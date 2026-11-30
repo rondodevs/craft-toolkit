@@ -4,7 +4,6 @@ namespace rondodevs\toolkit\cp\screens;
 
 use craft\helpers\App;
 use rondodevs\toolkit\Toolkit;
-use rondodevs\toolkit\ToolkitSections;
 
 final class FrontendScreen implements Screen
 {
@@ -33,8 +32,6 @@ final class FrontendScreen implements Screen
             ],
             // what the frontend gets right now, after env vars and the container's hostname
             'resolvedInternalUrl' => $service->internalUrl(),
-            'kvCacheUrl' => ToolkitSections::url('kv-cache'),
-            'healthUrl' => ToolkitSections::url('health'),
         ];
     }
 }

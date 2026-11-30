@@ -5,12 +5,12 @@ namespace rondodevs\toolkit\fields;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
-use craft\elements\Asset;
-use craft\fields\Assets;
-use craft\fields\PlainText;
 use craft\helpers\Html;
 use craft\helpers\Json as JsonHelper;
 use GraphQL\Type\Definition\Type;
+use rondodevs\toolkit\compat\Asset;
+use rondodevs\toolkit\compat\fields\Assets;
+use rondodevs\toolkit\compat\fields\PlainText;
 use rondodevs\toolkit\graphql\types\SeoType;
 use rondodevs\toolkit\seo\EtherLegacy;
 use rondodevs\toolkit\seo\SchemaPieces;
@@ -209,11 +209,11 @@ class SeoField extends Field
                     $value = $element->getFieldValue($this->handle);
 
                     if ($value instanceof SeoData && $value->canonical !== '' && !preg_match('#^(https?://|/)#i', $value->canonical)) {
-                        $element->addError("field:$this->handle", Craft::t('app', 'The canonical URL must start with https://, http:// or /.'));
+                        $element->addError("field:$this->handle", Craft::t('toolkit', 'The canonical URL must start with https://, http:// or /.'));
                     }
 
-                    if ($value instanceof SeoData && ($error = SchemaPieces::error($value->schema)) !== null) {
-                        $element->addError("field:$this->handle", $this->getUiLabel() . ' ' . $error);
+                    if ($value instanceof SeoData && ($error = SchemaPieces::error($value->schema, $this->getUiLabel())) !== null) {
+                        $element->addError("field:$this->handle", $error);
                     }
                 },
             ],
@@ -377,7 +377,7 @@ class SeoField extends Field
         }
 
         if ($source === 'template') {
-            return Craft::t('app', 'template');
+            return Craft::t('toolkit', 'template');
         }
 
         $handle = str_starts_with($source, 'field:') ? substr($source, 6) : $source;

@@ -1,5 +1,7 @@
 <?php
 
+// i18n-exempt-file: GraphQL definitions, read by the frontend's developers
+
 namespace rondodevs\toolkit\handlers;
 
 

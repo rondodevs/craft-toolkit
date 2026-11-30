@@ -21,8 +21,8 @@ const emit = defineEmits<{
 }>()
 
 const tabs = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'overview', label: t('Overview') },
+  { id: 'settings', label: t('Settings') },
 ]
 const tab = ref('overview')
 const guideOpen = ref(false)
@@ -34,71 +34,79 @@ const queue = useScreenSave<StreamingVideoScreenProps>('toolkit/streaming-video/
 async function queueVideos() {
   const result = await queue.save({})
 
-  if (result.ok)
+  if (result?.ok)
     runQueue()
 }
 
-const aboveHdInstructions = computed(() => `A 1440p source also gets 1440p (${props.aboveHdBitrates['1440']} kbps), a 4K source 1440p and 2160p (${props.aboveHdBitrates['2160']} kbps), so players step up gradually. Sizes in between get the nearest quality below them. A 4K video takes about 190 MB more per minute, and encoding 4K with H.264 on a small server is several times slower than real time. Viewers only get these on large, high-density screens when the frontend caps the quality to the player size.`)
+const aboveHdInstructions = computed(() => t('A 1440p source also gets 1440p ({bitrate1440} kbps), a 4K source 1440p and 2160p ({bitrate2160} kbps), so players step up gradually. Sizes in between get the nearest quality below them. A 4K video takes about 190 MB more per minute, and encoding 4K with H.264 on a small server is several times slower than real time. Viewers only get these on large, high-density screens when the frontend caps the quality to the player size.', { bitrate1440: props.aboveHdBitrates['1440'], bitrate2160: props.aboveHdBitrates['2160'] }))
 </script>
 
 <template>
-  <p class="light">
-    Encodes every video to a progressive MP4 (up to 1080p) and the ones you switch on to HLS (adaptive streaming, several qualities) in the queue, next to the original file in the same volume, and adds <code>hlsPlaylistUrl</code>, <code>mp4ProgressiveUrl</code> and <code>videoPoster</code> to assets in GraphQL. The frontend plays it with hls.js and falls back to the original file while a video is encoding.
-  </p>
-
   <div class=":uno: field flex gap-2 items-center justify-between">
-    <TabGroup v-model="tab" :tabs label="Streaming Video sections" hash />
-    <Btn @click="guideOpen = true">
-      Frontend, help and costs
+    <TabGroup v-model="tab" :tabs :label="t('Streaming Video sections')" hash panels="tk-sv" />
+    <Btn aria-haspopup="dialog" @click="guideOpen = true">
+      {{ t('Frontend, help and costs') }}
     </Btn>
   </div>
 
-  <div v-show="tab === 'overview'" role="tabpanel">
-    <div class=":uno: mb-4 px-3.5 py-2.5 rounded-md bg-gray-050 flex gap-2 items-center">
-      <template v-if="!enabled">
-        <StatusDot color="grey" />
-        <div>
-          <strong>Switched off.</strong>
-          Set <code>{{ envVar }}=true</code> on the app and redeploy: on the craft-php image the same variable installs FFmpeg in the worker. Until then nothing is encoded and <code>hlsPlaylistUrl</code> is always <code>null</code>, so the frontend plays the original files.
-        </div>
-      </template>
-      <template v-else>
-        <StatusDot color="green" />
-        <div>
-          <strong>On</strong> (<code>{{ envVar }}=true</code>). New and replaced videos are encoded in the queue. FFmpeg runs in the queue worker: if it's missing there, videos fail with "FFmpeg/FFprobe not found".
-        </div>
-      </template>
-    </div>
+  <TabPanel id="overview" panels="tk-sv" :active="tab">
+    <Callout v-if="!enabled" tone="neutral" :title="t('Switched off')">
+      <p>
+        <Translate text="Set {variable} on the app and redeploy: on the craft-php image the same variable installs FFmpeg in the worker. Until then nothing is encoded and {field} is always {null}, so the frontend plays the original files.">
+          <template #variable>
+            <code>{{ envVar }}=true</code>
+          </template>
+          <template #field>
+            <code>hlsPlaylistUrl</code>
+          </template>
+          <template #null>
+            <code>null</code>
+          </template>
+        </Translate>
+      </p>
+    </Callout>
+    <Callout v-else tone="success" :title="t('On')">
+      <p>
+        <Translate text="{variable}: new and replaced videos are encoded in the queue. FFmpeg runs in the queue worker: if it’s missing there, videos fail with “FFmpeg/FFprobe not found”.">
+          <template #variable>
+            <code>{{ envVar }}=true</code>
+          </template>
+        </Translate>
+      </p>
+    </Callout>
 
     <template v-if="enabled">
-      <div class=":uno: mb-4 gap-2 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
-        <div v-for="status in statuses" :key="status.value" class=":uno: px-3.5 py-2.5 border border-hairline rounded-md">
-          <strong class=":uno: text-5 block tabular-nums">{{ status.count }}</strong>
-          <StatusDot :color="status.color" /> {{ status.label }}
-        </div>
-      </div>
+      <ScreenSection :title="t('Videos')">
+        <dl class=":uno: m-0 gap-2 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
+          <div v-for="status in statuses" :key="status.value" class=":uno: px-4 py-3 border border-hairline rounded-md flex flex-col-reverse">
+            <dt><StatusDot :color="status.color" aria-hidden="true" /> {{ status.label }}</dt>
+            <dd class=":uno: text-5 font-700 m-0 tabular-nums">
+              {{ status.count }}
+            </dd>
+          </div>
+        </dl>
+      </ScreenSection>
 
-      <div class="field">
+      <ScreenSection
+        :title="t('Encode')"
+        :description="t('Queues only the videos switched on that need it: never encoded, replaced, failed, or encoded with other settings. Each video is encoded once per quality, so many or long videos keep the worker busy for a long time and use a lot of disk.')"
+      >
         <Btn variant="submit" :loading="queue.saving.value" @click="queueVideos">
-          Queue videos
+          {{ t('Queue videos') }}
         </Btn>
-        <p class="light">
-          Queues only the videos switched on that need it: never encoded, replaced, failed, or encoded with other settings. Each video is encoded once per quality, so many or long videos keep the worker busy for a long time and use a lot of disk.
-        </p>
-      </div>
+      </ScreenSection>
 
-      <template v-if="failures.length">
-        <hr>
-        <h3>Failed videos</h3>
-        <p class="light">
-          Fix the cause, then queue the videos again. Files that aren't MP4/MOV, MKV/WebM or MPEG-TS are refused on purpose: convert them to MP4.
-        </p>
+      <ScreenSection
+        v-if="failures.length"
+        :title="t('Failed videos')"
+        :description="t('Fix the cause, then queue the videos again. Files that aren\'t MP4/MOV, MKV/WebM or MPEG-TS are refused on purpose: convert them to MP4.')"
+      >
         <table class="data fullwidth">
           <thead>
             <tr>
-              <th>Video</th>
-              <th>Error</th>
-              <th>When</th>
+              <th>{{ t('Video') }}</th>
+              <th>{{ t('Error') }}</th>
+              <th>{{ t('When') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -111,7 +119,7 @@ const aboveHdInstructions = computed(() => `A 1440p source also gets 1440p (${pr
               </td>
               <td>
                 <div class=":uno: text-2.75 text-error font-mono whitespace-pre-wrap break-words">
-                  {{ failure.error ?? 'No error recorded.' }}
+                  {{ failure.error ?? t('No error recorded.') }}
                 </div>
               </td>
               <td class="nowrap">
@@ -120,35 +128,42 @@ const aboveHdInstructions = computed(() => `A 1440p source also gets 1440p (${pr
             </tr>
           </tbody>
         </table>
-      </template>
+      </ScreenSection>
     </template>
-  </div>
+  </TabPanel>
 
-  <form v-show="tab === 'settings'" role="tabpanel" @submit.prevent="save(form)">
-    <Field
-      label="Qualities"
-      instructions="Only qualities up to the source height are encoded, never upscaled. Fewer qualities take less disk and less encoding time; dropping 1080p also caps the traffic of desktop viewers. A source smaller than every selected quality gets one stream at its own size."
-    >
-      <CheckboxGroup v-model="form.qualities" :options="qualityOptions as { label: string, value: number }[]" />
-    </Field>
+  <TabPanel id="settings" panels="tk-sv" :active="tab">
+    <form @submit.prevent="save(form)">
+      <Field
+        :label="t('Qualities')"
+        :instructions="t('Only qualities up to the source height are encoded, never upscaled. Fewer qualities take less disk and less encoding time; dropping 1080p also caps the traffic of desktop viewers. A source smaller than every selected quality gets one stream at its own size.')"
+      >
+        <CheckboxGroup v-model="form.qualities" :options="qualityOptions as { label: string, value: number }[]" />
+      </Field>
 
-    <Field id="tk-sv-above-hd" label="Above 1080p, up to the source" :instructions="aboveHdInstructions">
-      <Lightswitch id="tk-sv-above-hd" v-model="form.aboveHd" />
-    </Field>
+      <ToggleField id="tk-sv-above-hd" v-model="form.aboveHd" :label="t('Above 1080p, up to the source')" :instructions="aboveHdInstructions" />
 
-    <p class="light">
-      H.264 video, stereo AAC 48 kHz audio, {{ segmentDuration }}-second segments with keyframes aligned across qualities. Each quality's peak bitrate is 7% above its target. All default qualities of a 1080p video take about 80 MB per minute, on top of the original.
-    </p>
-    <p class="light">
-      Changing the qualities doesn't touch the videos already encoded: save, then <strong>Queue videos</strong> on the Overview tab to re-encode them with the new settings.
-    </p>
+      <Callout tone="info">
+        <p>
+          <Translate text="Changing the qualities doesn’t touch the videos already encoded: save, then {queue} on the Overview tab to re-encode them.">
+            <template #queue>
+              <strong>{{ t('Queue videos') }}</strong>
+            </template>
+          </Translate>
+        </p>
+      </Callout>
 
-    <div class="buttons">
-      <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
-      </Btn>
-    </div>
-  </form>
+      <p class="light">
+        {{ t('H.264 video, stereo AAC 48 kHz audio, {seconds}-second segments with keyframes aligned across qualities. Each quality’s peak bitrate is 7% above its target. All default qualities of a 1080p video take about 80 MB per minute, on top of the original.', { seconds: segmentDuration }) }}
+      </p>
+
+      <div class="buttons toolkitActionBar">
+        <Btn type="submit" variant="submit" :loading="saving">
+          {{ t('Save settings') }}
+        </Btn>
+      </div>
+    </form>
+  </TabPanel>
 
   <StreamingVideoGuide v-model="guideOpen" :env-var />
 </template>

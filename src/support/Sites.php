@@ -29,6 +29,6 @@ final class Sites
     public static function requireEnabled(string $handle, string $what): Site
     {
         return self::enabled()[trim($handle)]
-            ?? throw new \InvalidArgumentException("A valid site handle is required for $what.");
+            ?? throw new \InvalidArgumentException("A valid site handle is required for $what."); // i18n-exempt: an error for the frontend's developers
     }
 }

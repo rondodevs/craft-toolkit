@@ -1,0 +1,467 @@
+/* spacing-exempt-file: mirrors the rules Craft 6 uses on its legacy screens */
+/*
+ * Craft 6 only: the toolkit's islands (and their modals) get `.tk-c6` there, from
+ * Island::render() and Modal.vue. On Craft 5 nothing here matches and the CP's own
+ * stylesheet styles the same classes as before.
+ *
+ * The CP app is built on Craft 5's CP classes (btn, field, lightswitch…) and CSS
+ * variables (--gray-050, --hairline-color…). Craft 6's CP has neither: it styles a
+ * few legacy classes only inside its bridged screens (`@scope(.cp-legacy-screen)`),
+ * and nothing in element editors, slideouts or modals. This brings them back with
+ * Craft 6's own tokens, so the look (and dark mode) follows the new CP. The button,
+ * input and status rules mirror the ones Craft 6 uses on its legacy screens.
+ */
+
+/*
+ * Selectors go through :where(.tk-c6), which adds no specificity: a `.btn` here weighs
+ * what Craft 5's own `.btn` did, and the UnoCSS utilities (imported after this file)
+ * still win over these defaults, as they do on Craft 5.
+ */
+
+/* Craft 5 variables, used by the UnoCSS theme and a few inline styles */
+.tk-c6 {
+  --text-color: var(--c-text-default);
+  --light-text-color: var(--c-text-quiet);
+  --link-color: var(--c-text-link);
+  --primary-color: var(--c-color-accent-fill-loud);
+  --error-color: var(--c-color-danger-on-quiet);
+  --success-color: var(--c-color-success-on-quiet);
+  --hairline-color: var(--c-color-neutral-border-quiet);
+  --white: var(--c-surface-raised);
+  --gray-050: var(--c-color-neutral-fill-quiet);
+  --gray-100: var(--c-color-neutral-fill-normal);
+  --gray-200: var(--c-color-neutral-border-normal);
+  --gray-300: var(--c-color-neutral-border-loud);
+  --gray-500: var(--c-text-quiet);
+  --gray-600: var(--c-text-quiet);
+  --gray-800: var(--c-text-default);
+  --radius-sm: var(--c-radius-sm);
+  --radius-md: var(--c-radius-md);
+  --neg-padding: calc(var(--c-spacing-lg) * -1);
+
+  color: var(--c-text-default);
+}
+
+/* Text */
+:where(.tk-c6) :is(h2, h3, h4) {
+  margin-block: var(--c-spacing-lg) var(--c-spacing-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+:where(.tk-c6) h2 {
+  font-size: var(--c-text-lg);
+}
+:where(.tk-c6) :is(h3, h4) {
+  font-size: var(--c-text-md);
+}
+:where(.tk-c6) p {
+  margin-block: var(--c-spacing-sm);
+}
+:where(.tk-c6) hr {
+  margin-block: var(--c-spacing-lg);
+  border: 0;
+  border-top: 1px solid var(--c-color-neutral-border-quiet);
+}
+:where(.tk-c6) :is(code, .code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+:where(.tk-c6) .light {
+  color: var(--c-text-quiet);
+}
+:where(.tk-c6) .error {
+  color: var(--c-color-danger-on-quiet);
+}
+:where(.tk-c6) .nowrap {
+  white-space: nowrap;
+}
+:where(.tk-c6) .ltr {
+  direction: ltr;
+}
+:where(.tk-c6) .fullwidth {
+  width: 100%;
+}
+:where(.tk-c6) .flex {
+  display: flex;
+  align-items: center;
+  gap: var(--c-spacing-sm);
+  flex-wrap: wrap;
+}
+:where(.tk-c6) ul.bullets {
+  padding-inline-start: 1.5em;
+  list-style: disc;
+}
+:where(.tk-c6) ul.bullets > li {
+  margin-block: var(--c-spacing-xs);
+}
+:where(.tk-c6) .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Fields */
+:where(.tk-c6) .field {
+  margin-block: var(--c-spacing-lg);
+}
+:where(.tk-c6) .field > .heading {
+  margin-block-end: var(--c-spacing-xs);
+}
+:where(.tk-c6) .field > .heading > label {
+  font-weight: 600;
+}
+:where(.tk-c6) .field > .instructions {
+  margin-block-end: var(--c-spacing-sm);
+  color: var(--c-text-quiet);
+}
+:where(.tk-c6) .field > .instructions p {
+  margin: 0;
+}
+:where(.tk-c6) .flex-fields {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--c-spacing-lg);
+}
+:where(.tk-c6) .flex-fields > .field {
+  flex: 1 1 100%;
+  margin-block: var(--c-spacing-sm);
+}
+:where(.tk-c6) .flex-fields > .field.width-50 {
+  flex-basis: calc(50% - var(--c-spacing-lg));
+}
+:where(.tk-c6) :is(.notice, .warning).has-icon,
+:where(.tk-c6) p:is(.notice, .warning) {
+  margin-block: var(--c-spacing-xs);
+  font-size: var(--c-text-sm);
+}
+:where(.tk-c6) .notice {
+  color: var(--c-text-quiet);
+}
+:where(.tk-c6) .warning {
+  color: var(--c-color-warning-on-quiet);
+}
+:where(.tk-c6) .has-icon > .icon {
+  display: none;
+}
+:where(.tk-c6) ul.errors {
+  margin-block: var(--c-spacing-xs);
+  padding: 0;
+  list-style: none;
+  color: var(--c-color-danger-on-quiet);
+  font-size: var(--c-text-sm);
+}
+:where(.tk-c6) .pane {
+  padding: var(--c-spacing-lg);
+  border-radius: var(--c-radius-lg);
+  background: var(--c-surface-sunken);
+}
+
+/* Buttons */
+:where(.tk-c6) .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--c-spacing-sm);
+  margin-block: var(--c-spacing-lg);
+}
+:where(.tk-c6) .btn {
+  --_tk-btn-fill: var(--c-color-neutral-fill-normal);
+  --_tk-btn-text: var(--c-color-neutral-on-normal);
+
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: var(--c-spacing-sm);
+  min-width: var(--c-size-control-md);
+  max-width: 100%;
+  min-height: var(--c-size-control-md);
+  padding-block: 0;
+  padding-inline: var(--c-form-control-spacing-inline);
+  border: 1px solid transparent;
+  border-radius: var(--c-form-control-radius);
+  appearance: none;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  color: var(--_tk-btn-text);
+  background-color: var(--_tk-btn-fill);
+}
+:where(.tk-c6) .btn.submit {
+  --_tk-btn-fill: var(--c-color-accent-fill-loud);
+  --_tk-btn-text: var(--c-color-accent-on-loud);
+}
+:where(.tk-c6) .btn.small {
+  min-width: var(--c-size-control-sm);
+  min-height: var(--c-size-control-sm);
+  padding-inline: var(--c-spacing-sm);
+  font-size: var(--c-text-sm);
+}
+:where(.tk-c6) .btn.dashed {
+  --_tk-btn-fill: transparent;
+
+  border: 1px dashed var(--c-color-neutral-border-loud);
+}
+:where(.tk-c6) .btn.add.icon::before {
+  content: '+';
+  font-weight: 600;
+}
+:where(.tk-c6) .btn:not(:disabled, .disabled, .loading):hover {
+  background-color: hsl(from var(--_tk-btn-fill) h s calc(l - 5));
+}
+:where(.tk-c6) .btn.dashed:not(:disabled, .disabled, .loading):hover {
+  background-color: var(--c-color-neutral-fill-quiet);
+}
+:where(.tk-c6) .btn:not(:disabled, .disabled, .loading):is(:active, .active) {
+  background-color: hsl(from var(--_tk-btn-fill) h s calc(l - 10));
+}
+:where(.tk-c6) .btn:is(:disabled, .disabled) {
+  cursor: not-allowed;
+  color: var(--c-text-quiet);
+  background-color: var(--c-color-neutral-fill-quiet);
+}
+:where(.tk-c6) .btn:focus-visible {
+  outline: var(--c-focus-outline-width) var(--c-focus-outline-style) var(--c-color-accent-border-loud);
+  outline-offset: var(--c-focus-outline-offset);
+}
+:where(.tk-c6) .btn.loading {
+  cursor: wait;
+}
+:where(.tk-c6) .btn.loading > .label {
+  visibility: hidden;
+}
+
+/* Button groups (the toolkit's tabs): one control, the selected one pressed */
+:where(.tk-c6) .btngroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+:where(.tk-c6) .btngroup > .btn {
+  border-radius: 0;
+}
+:where(.tk-c6) .btngroup > .btn + .btn {
+  border-inline-start-color: var(--c-color-neutral-border-normal);
+}
+:where(.tk-c6) .btngroup > .btn:first-child {
+  border-start-start-radius: var(--c-form-control-radius);
+  border-end-start-radius: var(--c-form-control-radius);
+}
+:where(.tk-c6) .btngroup > .btn:last-child {
+  border-start-end-radius: var(--c-form-control-radius);
+  border-end-end-radius: var(--c-form-control-radius);
+}
+:where(.tk-c6) .btngroup > .btn.active {
+  --_tk-btn-fill: var(--c-color-accent-fill-quiet);
+  --_tk-btn-text: var(--c-color-accent-on-quiet);
+}
+
+/* Remove buttons (the asset picker) */
+:where(.tk-c6) button.delete.icon {
+  width: var(--c-size-control-xs);
+  height: var(--c-size-control-xs);
+  padding: 0;
+  border: 0;
+  border-radius: var(--c-radius-full);
+  cursor: pointer;
+  color: var(--c-text-quiet);
+  background: transparent;
+}
+:where(.tk-c6) button.delete.icon::before {
+  content: '×';
+  font-size: 1.2em;
+  line-height: 1;
+}
+:where(.tk-c6) button.delete.icon:hover {
+  color: var(--c-color-danger-on-quiet);
+  background: var(--c-color-danger-fill-quiet);
+}
+
+/* Spinner (loading buttons) */
+:where(.tk-c6) .spinner {
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--c-size-icon-sm);
+  height: var(--c-size-icon-sm);
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: var(--c-radius-full);
+  animation: tk-c6-spin 0.7s linear infinite;
+}
+:where(.tk-c6) .spinner.spinner-absolute {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+@keyframes tk-c6-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Inputs */
+:where(.tk-c6) .text {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--c-size-control-md);
+  padding-block: var(--c-spacing-xs);
+  padding-inline: var(--c-input-spacing-inline);
+  border: var(--c-input-border-width) var(--c-input-border-style) var(--c-form-control-border-color);
+  border-radius: var(--c-input-radius);
+  box-shadow: var(--c-input-shadow);
+  font: inherit;
+  color: var(--c-input-text);
+  background-color: var(--c-input-fill);
+}
+:where(.tk-c6) .text::placeholder {
+  color: var(--c-form-control-placeholder);
+}
+:where(.tk-c6) textarea.text {
+  display: block;
+  resize: vertical;
+}
+:where(.tk-c6) .text:is(.error, [aria-invalid='true']),
+:where(.tk-c6) .has-errors .text {
+  border-color: var(--c-color-danger-border-loud);
+}
+:where(.tk-c6) .text:disabled {
+  cursor: not-allowed;
+  color: var(--c-text-quiet);
+  background-color: var(--c-color-neutral-fill-quiet);
+}
+:where(.tk-c6) .text:focus-visible,
+:where(.tk-c6) .select > select:focus-visible {
+  outline: var(--c-focus-outline-width) var(--c-focus-outline-style) var(--c-color-accent-border-loud);
+  outline-offset: 0;
+}
+:where(.tk-c6) .select {
+  display: inline-block;
+  max-width: 100%;
+}
+:where(.tk-c6) .select > select {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--c-size-control-md);
+  padding-inline: var(--c-input-spacing-inline);
+  border: var(--c-input-border-width) var(--c-input-border-style) var(--c-form-control-border-color);
+  border-radius: var(--c-input-radius);
+  font: inherit;
+  color: var(--c-input-text);
+  background-color: var(--c-input-fill);
+}
+:where(.tk-c6) .select.small > select {
+  min-height: var(--c-size-control-sm);
+  font-size: var(--c-text-sm);
+}
+
+/* Checkboxes: the native box, next to its label */
+:where(.tk-c6) input.checkbox {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  margin-inline-end: var(--c-spacing-xs);
+  vertical-align: -0.125em;
+  accent-color: var(--c-color-accent-fill-loud);
+}
+:where(.tk-c6) .checkbox-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(.tk-c6) .checkbox-group > div {
+  margin-block: var(--c-spacing-xs);
+}
+
+/* Lightswitch: Craft 5's markup, drawn as a switch */
+:where(.tk-c6) .lightswitch {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--c-radius-full);
+  cursor: pointer;
+  background: var(--c-color-neutral-border-loud);
+  transition: background-color 0.15s;
+}
+:where(.tk-c6) .lightswitch.small {
+  width: 28px;
+  height: 16px;
+}
+:where(.tk-c6) .lightswitch.on {
+  background: var(--c-color-success-fill-loud);
+}
+:where(.tk-c6) .lightswitch .lightswitch-container {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+:where(.tk-c6) .lightswitch .handle {
+  aspect-ratio: 1;
+  height: 100%;
+  border-radius: var(--c-radius-full);
+  background: var(--c-surface-white);
+  box-shadow: var(--c-shadow-xs);
+}
+:where(.tk-c6) .lightswitch.on .handle {
+  margin-inline-start: auto;
+}
+:where(.tk-c6) .lightswitch:focus-visible {
+  outline: var(--c-focus-outline-width) var(--c-focus-outline-style) var(--c-color-accent-border-loud);
+  outline-offset: var(--c-focus-outline-offset);
+}
+
+/* Tables */
+:where(.tk-c6) table.data {
+  border-collapse: collapse;
+}
+:where(.tk-c6) table.data :is(th, td) {
+  padding: var(--c-spacing-xs) var(--c-spacing-sm);
+  border-bottom: 1px solid var(--c-color-neutral-border-quiet);
+  text-align: start;
+  vertical-align: top;
+}
+:where(.tk-c6) table.data thead th {
+  font-weight: 600;
+  color: var(--c-text-quiet);
+  background: var(--c-color-neutral-fill-quiet);
+}
+:where(.tk-c6) table.data .checkbox-cell {
+  width: 1%;
+}
+
+/* Status dots */
+:where(.tk-c6) .status {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--c-size-icon-xs);
+  aspect-ratio: 1;
+  vertical-align: middle;
+  border: 1px solid var(--_tk-status-fill, var(--c-color-neutral-border-loud));
+  border-radius: var(--c-radius-full);
+  background: var(--_tk-status-fill, transparent);
+}
+:where(.tk-c6) .status:is(.on, .live, .active, .enabled, .green) {
+  --_tk-status-fill: var(--c-color-success-fill-loud);
+}
+:where(.tk-c6) .status:is(.pending, .orange, .warning) {
+  --_tk-status-fill: var(--c-color-warning-fill-loud);
+}
+:where(.tk-c6) .status:is(.off, .red, .error) {
+  --_tk-status-fill: var(--c-color-danger-fill-loud);
+}
+:where(.tk-c6) .status:is(.disabled, .inactive, .gray, .light) {
+  --_tk-status-fill: var(--c-color-neutral-fill-loud);
+}

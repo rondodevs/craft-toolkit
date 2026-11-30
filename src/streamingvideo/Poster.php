@@ -3,9 +3,9 @@
 namespace rondodevs\toolkit\streamingvideo;
 
 use Craft;
-use craft\elements\Asset;
 use craft\helpers\Assets as AssetsHelper;
 use Exception;
+use rondodevs\toolkit\compat\Asset;
 
 /**
  * The video's poster, an image asset in `video-posters/` of its volume: in
@@ -110,7 +110,7 @@ final class Poster
         $poster->setScenario(Asset::SCENARIO_CREATE);
 
         if (!Craft::$app->getElements()->saveElement($poster)) {
-            throw new Exception('Could not save the poster asset: ' . implode(' ', $poster->getFirstErrors()));
+            throw new Exception('Could not save the poster asset: ' . implode(' ', $poster->getFirstErrors())); // i18n-exempt: internal error, logged by the job
         }
 
         return $poster;

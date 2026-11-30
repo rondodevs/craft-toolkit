@@ -1,0 +1,69 @@
+columnSuffix: null
+handle: mediaRatio
+instructions: null
+name: 'Media ratio'
+searchable: false
+settings:
+  customOptions: false
+  iconsOnly: false
+  options:
+    -
+      __assoc__:
+        -
+          - label
+          - Original
+        -
+          - value
+          - original
+        -
+          - default
+          - true
+    -
+      __assoc__:
+        -
+          - label
+          - Square
+        -
+          - value
+          - '1:1'
+        -
+          - default
+          - false
+    -
+      __assoc__:
+        -
+          - label
+          - '4:5'
+        -
+          - value
+          - '4:5'
+        -
+          - default
+          - false
+    -
+      __assoc__:
+        -
+          - label
+          - '16:9'
+        -
+          - value
+          - '16:9'
+        -
+          - default
+          - false
+    -
+      __assoc__:
+        -
+          - label
+          - Custom
+        -
+          - value
+          - custom
+        -
+          - default
+          - false
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: craft\fields\ButtonGroup
+warning: null

@@ -16,6 +16,9 @@ abstract class ApiController extends Controller
     /** @var string[] Actions any CP user can call: each checks its own permissions */
     protected array $editorActions = [];
 
+    /** @var array<string, string> Delegated action ID => Craft permission */
+    protected array $actionPermissions = [];
+
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -24,7 +27,9 @@ abstract class ApiController extends Controller
 
         $this->requireCpRequest();
 
-        if (!in_array($action->id, $this->editorActions, true)) {
+        if (isset($this->actionPermissions[$action->id])) {
+            $this->requirePermission($this->actionPermissions[$action->id]);
+        } elseif (!in_array($action->id, $this->editorActions, true)) {
             $this->requireAdmin(false);
         }
 

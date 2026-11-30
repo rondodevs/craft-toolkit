@@ -2,9 +2,11 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use craft\web\Response;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\ToolkitSections;
 use rondodevs\toolkit\web\Island;
 use yii\web\NotFoundHttpException;
@@ -21,18 +23,56 @@ class ToolkitController extends Controller
         }
 
         $this->requireCpRequest();
-        $this->requireAdmin(false);
 
         return true;
     }
 
     public function actionIndex(): Response
     {
+        $this->requireAdmin(false);
+
         return $this->redirect('toolkit/site-config');
+    }
+
+    public function actionEditorScreen(string $section): Response
+    {
+        $permission = ToolkitSections::EDITOR_PERMISSIONS[$section] ?? throw new NotFoundHttpException();
+        $this->requirePermission($permission);
+
+        $title = ToolkitSections::all()[$section]['label'];
+
+        $response = $this->asCpScreen()->title($title);
+        $helpInHeader = $response->hasMethod('additionalButtonsHtml');
+
+        if ($helpInHeader) {
+            $response->additionalButtonsHtml(Island::render('help', ['section' => $section, 'title' => $title]));
+        }
+
+        return $response->contentHtml(Island::render('screen', [
+            'section' => $section,
+            'navId' => $section,
+            'title' => $title,
+            'nav' => [],
+            'helpInHeader' => $helpInHeader,
+            'tabs' => [],
+            'props' => ToolkitSections::props($section),
+        ], ['data-tk-layout' => 'flat']));
     }
 
     public function actionScreen(string $section): Response
     {
+        if (isset(ToolkitSections::EDITOR_PERMISSIONS[$section])) {
+            $this->requirePermission(ToolkitSections::EDITOR_PERMISSIONS[$section]);
+
+            return $this->redirect(ToolkitSections::url($section));
+        }
+
+        $this->requireAdmin(false);
+
+        if ($section === 'advanced' && !Compat::isCraft6()) {
+            return $this->redirect(ToolkitSections::url('advanced'));
+        }
+
         $sections = ToolkitSections::all();
         $navItems = ToolkitSections::nav();
 
@@ -42,7 +82,20 @@ class ToolkitController extends Controller
         }
 
         if (!isset($sections[$section])) {
-            throw new NotFoundHttpException('Toolkit section not found.');
+            throw new NotFoundHttpException(Craft::t('toolkit', 'Toolkit section not found.'));
+        }
+
+        $navId = ToolkitSections::navId($section);
+        $screen = [
+            'section' => $section,
+            'navId' => $navId,
+            'title' => $navItems[$navId]['label'],
+            'tabs' => ToolkitSections::tabs($section),
+            'props' => ToolkitSections::props($section),
+        ];
+
+        if ($this->request->getIsAjax() && $this->request->getAcceptsJson()) {
+            return $this->asJson($screen);
         }
 
         $nav = [];
@@ -56,18 +109,9 @@ class ToolkitController extends Controller
             ];
         }
 
-        $navId = ToolkitSections::navId($section);
-
         return $this->asCpScreen()
             ->title('Toolkit')
             ->selectedSubnavItem($navId)
-            ->contentHtml(Island::render('screen', [
-                'section' => $section,
-                'navId' => $navId,
-                'title' => $navItems[$navId]['label'],
-                'nav' => $nav,
-                'tabs' => ToolkitSections::tabs($section),
-                'props' => ToolkitSections::props($section),
-            ]));
+            ->contentHtml(Island::render('screen', $screen + ['nav' => $nav]));
     }
 }

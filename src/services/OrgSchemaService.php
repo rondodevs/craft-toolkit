@@ -3,7 +3,10 @@
 namespace rondodevs\toolkit\services;
 
 use Craft;
+use DateTimeImmutable;
 use craft\models\Site;
+use rondodevs\toolkit\seo\OrgIdentityNodes;
+use rondodevs\toolkit\seo\OrgIdentityVocabulary;
 use rondodevs\toolkit\support\SettingsTable;
 use rondodevs\toolkit\support\Sites;
 use yii\base\Component;
@@ -83,7 +86,7 @@ class OrgSchemaService extends Component
 
     private function table(): SettingsTable
     {
-        return $this->table ??= new SettingsTable('{{%toolkit_org_schema}}', [
+        return $this->table ??= new SettingsTable(self::TABLE, [
             'siteHandle' => Schema::TYPE_STRING . ' NOT NULL',
             'dataJson' => Schema::TYPE_TEXT,
             'latestOrgSchemaUpdate' => Schema::TYPE_DATETIME,
@@ -102,6 +105,8 @@ class OrgSchemaService extends Component
             'email' => '',
             'telephone' => '',
             'sameAs' => [],
+            'contactPoints' => [],
+            'additionalProperties' => '',
             'addresses' => [],
         ];
     }
@@ -129,7 +134,7 @@ class OrgSchemaService extends Component
      * schema.org openingHours string, e.g. ['Mo','Tu','We'] + 09:00 + 18:00
      * => "Mo-We 09:00-18:00". Contiguous days are compressed into ranges.
      */
-    public static function compileOpeningHours(array $days, string $opens, string $closes): string
+    public static function compileOpeningHours(array $days, string $opens, string $closes, bool $allDay = false): string
     {
         $opens = trim($opens);
         $closes = trim($closes);
@@ -146,7 +151,7 @@ class OrgSchemaService extends Component
         $indices = array_keys($indices);
         sort($indices);
 
-        if ($indices === [] || $opens === '' || $closes === '') {
+        if ($indices === [] || (!$allDay && (!self::isClockTime($opens) || !self::isClockTime($closes) || $opens === $closes))) {
             return '';
         }
 
@@ -172,44 +177,79 @@ class OrgSchemaService extends Component
             return $start === $end ? self::DAY_ORDER[$start] : self::DAY_ORDER[$start] . '-' . self::DAY_ORDER[$end];
         }, $ranges);
 
-        return implode(',', $dayParts) . ' ' . $opens . '-' . $closes;
+        $dayList = implode(',', $dayParts);
+
+        return $allDay ? $dayList : $dayList . ' ' . $opens . '-' . $closes;
     }
 
-    /**
-     * Reverses compileOpeningHours() for redisplay in the CP picker.
-     */
-    public static function parseOpeningHoursString(string $value): array
+    /** "9:00" or "09:00" → "09:00"; null when it isn't a time of day, from 00:00 to 23:59 */
+    private static function clockTime(string $value): ?string
     {
-        $default = ['days' => [], 'opens' => '', 'closes' => ''];
+        $time = DateTimeImmutable::createFromFormat('!G:i', trim($value));
 
-        if (!preg_match('/^(.+?)\s+(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/', trim($value), $matches)) {
-            return $default;
-        }
+        // A time out of range ("25:00", "09:60") is read with a warning, as one on the next hour or day
+        return $time && DateTimeImmutable::getLastErrors() === false ? $time->format('H:i') : null;
+    }
 
+    private static function isClockTime(string $value): bool
+    {
+        return self::clockTime($value) === $value;
+    }
+
+    /** "Mo-We,Fr" → Mo, Tu, We, Fr. Spaces don't count, unknown days are skipped. */
+    private static function dayList(string $value): array
+    {
         $days = [];
 
-        foreach (explode(',', $matches[1]) as $part) {
-            $part = trim($part);
+        foreach (explode(',', str_replace(' ', '', $value)) as $part) {
+            // "Mo-We" is a range, "Fr" a range of one day
+            [$from, $to] = array_pad(explode('-', $part, 2), 2, $part);
+            $first = array_search($from, self::DAY_ORDER, true);
+            $last = array_search($to, self::DAY_ORDER, true);
 
-            if (str_contains($part, '-')) {
-                [$from, $to] = array_pad(explode('-', $part, 2), 2, '');
-                $fromIndex = array_search($from, self::DAY_ORDER, true);
-                $toIndex = array_search($to, self::DAY_ORDER, true);
-
-                if ($fromIndex !== false && $toIndex !== false && $fromIndex <= $toIndex) {
-                    for ($i = $fromIndex; $i <= $toIndex; $i++) {
-                        $days[] = self::DAY_ORDER[$i];
-                    }
-                }
-            } elseif (in_array($part, self::DAY_ORDER, true)) {
-                $days[] = $part;
+            if ($first !== false && $last !== false && $first <= $last) {
+                array_push($days, ...array_slice(self::DAY_ORDER, $first, $last - $first + 1));
             }
         }
 
+        return array_values(array_unique($days));
+    }
+
+    /**
+     * Reverses compileOpeningHours() for redisplay in the CP picker: "Mo-We 09:00-18:00" is
+     * Monday to Wednesday from 09:00 to 18:00, days alone ("Sa,Su") are open all day.
+     */
+    public static function parseOpeningHoursString(string $value): array
+    {
+        $unknown = ['days' => [], 'opens' => '', 'closes' => '', 'allDay' => false];
+        $value = trim($value);
+
+        // The times are the last word, when there are any
+        $lastSpace = strrpos($value, ' ');
+        $times = $lastSpace !== false && str_contains(substr($value, $lastSpace), ':') ? substr($value, $lastSpace + 1) : null;
+        $days = self::dayList($times === null ? $value : substr($value, 0, $lastSpace));
+
+        if ($days === []) {
+            return $unknown;
+        }
+        if ($times === null) {
+            return ['days' => $days, 'opens' => '', 'closes' => '', 'allDay' => true];
+        }
+
+        $parts = explode('-', $times);
+        $opens = self::clockTime($parts[0]);
+        // "24:00" closes at the end of the day: midnight
+        $closes = ($parts[1] ?? '') === '24:00' ? '00:00' : self::clockTime($parts[1] ?? '');
+
+        if (count($parts) !== 2 || $opens === null || $closes === null) {
+            return $unknown;
+        }
+
         return [
-            'days' => array_values(array_unique($days)),
-            'opens' => $matches[2],
-            'closes' => $matches[3],
+            'days' => $days,
+            'opens' => $opens,
+            'closes' => $closes,
+            'allDay' => $opens === '00:00' && $parts[1] === '24:00',
         ];
     }
 
@@ -229,7 +269,7 @@ class OrgSchemaService extends Component
         ];
     }
 
-    private function normalizeAddress(array $raw): array
+    private function normalizeAddress(array $raw, bool $validateHours): array
     {
         $address = $this->defaultAddress();
 
@@ -258,10 +298,15 @@ class OrgSchemaService extends Component
             }
 
             $days = is_array($rawRow['days'] ?? null) ? $rawRow['days'] : [];
-            $compiled = self::compileOpeningHours($days, (string)($rawRow['opens'] ?? ''), (string)($rawRow['closes'] ?? ''));
+            $opens = trim((string)($rawRow['opens'] ?? ''));
+            $closes = trim((string)($rawRow['closes'] ?? ''));
+            $allDay = ($rawRow['allDay'] ?? false) === true;
+            $compiled = self::compileOpeningHours($days, $opens, $closes, $allDay);
 
             if ($compiled !== '') {
                 $openingHours[] = $compiled;
+            } elseif ($validateHours && ($days !== [] || $opens !== '' || $closes !== '' || $allDay)) {
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Choose at least one day and enter different opening and closing times, or choose Open all day.'));
             }
         }
 
@@ -289,12 +334,20 @@ class OrgSchemaService extends Component
         return true;
     }
 
-    private function normalizeEntry(array $raw): array
+    private function normalizeEntry(array $raw, bool $validate = false): array
     {
         $entry = $this->defaultEntry();
 
         $type = trim((string)($raw['type'] ?? ''));
-        $entry['type'] = in_array($type, self::TYPES, true) ? $type : 'Organization';
+        if ($validate && $type !== '' && !OrgIdentityVocabulary::supports($type)) {
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Choose a supported identity type.'));
+        }
+
+        $entry['type'] = OrgIdentityVocabulary::supports($type) ? $type : 'Organization';
+        $entry['additionalProperties'] = trim((string)($raw['additionalProperties'] ?? ''));
+        if ($validate) {
+            OrgIdentityNodes::extraProperties($entry['type'], $entry['additionalProperties']);
+        }
 
         foreach (['name', 'legalName', 'url', 'description', 'email', 'telephone'] as $key) {
             $entry[$key] = trim((string)($raw[$key] ?? ''));
@@ -307,6 +360,24 @@ class OrgSchemaService extends Component
         $sameAs = is_array($raw['sameAs'] ?? null) ? $raw['sameAs'] : [];
         $entry['sameAs'] = array_values(array_filter(array_map(static fn($url) => trim((string)$url), $sameAs), static fn($url) => $url !== ''));
 
+        $contacts = is_array($raw['contactPoints'] ?? null) ? $raw['contactPoints'] : [];
+        foreach ($contacts as $contact) {
+            if (!is_array($contact)) {
+                continue;
+            }
+
+            $point = [];
+            foreach (['contactType', 'email', 'telephone'] as $key) {
+                $point[$key] = is_string($contact[$key] ?? null) ? trim($contact[$key]) : '';
+            }
+
+            if ($point['email'] !== '' || $point['telephone'] !== '') {
+                $entry['contactPoints'][] = $point;
+            } elseif ($validate && $point['contactType'] !== '' && OrgIdentityVocabulary::applies('contactPoint', $entry['type'])) {
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Enter an email address or telephone number for each contact.'));
+            }
+        }
+
         $rawAddresses = is_array($raw['addresses'] ?? null) ? $raw['addresses'] : [];
         $addresses = [];
 
@@ -315,7 +386,7 @@ class OrgSchemaService extends Component
                 continue;
             }
 
-            $address = $this->normalizeAddress($rawAddress);
+            $address = $this->normalizeAddress($rawAddress, $validate && OrgIdentityVocabulary::applies('openingHoursSpecification', $entry['type']));
 
             if (!$this->isAddressEmpty($address)) {
                 $addresses[] = $address;
@@ -329,11 +400,11 @@ class OrgSchemaService extends Component
 
     private function isEntryEmpty(array $entry): bool
     {
-        if ($entry['name'] !== '' || $entry['legalName'] !== '' || $entry['url'] !== '' || $entry['logoAssetId'] !== null || $entry['description'] !== '' || $entry['email'] !== '' || $entry['telephone'] !== '') {
+        if ($entry['type'] !== 'Organization' || $entry['name'] !== '' || $entry['legalName'] !== '' || $entry['url'] !== '' || $entry['logoAssetId'] !== null || $entry['description'] !== '' || $entry['email'] !== '' || $entry['telephone'] !== '') {
             return false;
         }
 
-        return $entry['sameAs'] === [] && $entry['addresses'] === [];
+        return $entry['sameAs'] === [] && $entry['contactPoints'] === [] && $entry['addresses'] === [] && $entry['additionalProperties'] === '';
     }
 
     /**
@@ -383,9 +454,17 @@ class OrgSchemaService extends Component
 
     public function getResolvedForSite(string $siteHandle): array
     {
-        $site = Sites::requireEnabled($siteHandle, 'org schema');
+        $site = Sites::requireEnabled($siteHandle, 'org schema'); // i18n-exempt: names the API in an exception
 
         return $this->resolve($site, $this->getOverrides()[$site->handle]);
+    }
+
+    public function preview(array $draft): array
+    {
+        $entry = $this->normalizeEntry($draft, true);
+        $entry['logoUrl'] = self::resolveLogoUrl($entry['logoAssetId']);
+
+        return OrgIdentityNodes::build($entry);
     }
 
     private function resolve(Site $site, array $override): array
@@ -407,31 +486,45 @@ class OrgSchemaService extends Component
         $timestamp = SettingsTable::now();
         $entries = [];
 
-        foreach (Sites::enabled() as $handle => $site) {
-            $entry = $this->normalizeEntry(is_array($entriesBySite[$handle] ?? null) ? $entriesBySite[$handle] : []);
-            $entries[$handle] = $this->isEntryEmpty($entry) ? null : $entry;
+        $sites = Sites::enabled();
+        foreach (array_intersect_key($entriesBySite, $sites) as $handle => $raw) {
+            if (!is_array($raw)) {
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Invalid identity for this site.'));
+            }
+
+            $entry = $this->normalizeEntry($raw, true);
+            $entries[$handle] = [
+                'entry' => $entry,
+                'latestOrgSchemaUpdate' => $this->isEntryEmpty($entry) ? null : $timestamp,
+            ];
         }
 
-        if (!$this->table()->isAvailable()) {
-            $this->table()->writeFile(['sites' => array_map(static fn(array $entry) => [
-                'entry' => $entry,
-                'latestOrgSchemaUpdate' => $timestamp,
-            ], array_filter($entries))]);
+        if ($entries === []) {
+            return $this->getResolvedOrgSchema();
+        }
+
+        $table = $this->table();
+        if (!$table->isAvailable()) {
+            $table->updateFile(static function() use ($table, $entries): array {
+                $file = $table->readFile() ?? [];
+
+                return ['sites' => array_replace($file['sites'] ?? $file, $entries)];
+            });
 
             return $this->getResolvedOrgSchema();
         }
 
-        foreach ($entries as $handle => $entry) {
-            if ($entry === null) {
-                $this->table()->delete(['siteHandle' => $handle]);
-                continue;
+        $table->saveRows('siteHandle', function() use ($table, $entries): array {
+            // Carry over legacy file settings before the first database write.
+            if ($table->rows() === [] && $table->readFile() !== null) {
+                $entries += $this->getOverrides();
             }
 
-            $this->table()->save([
-                'dataJson' => json_encode($entry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                'latestOrgSchemaUpdate' => $timestamp,
-            ], ['siteHandle' => $handle]);
-        }
+            return array_map(static fn(array $data): array => [
+                'dataJson' => json_encode($data['entry'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                'latestOrgSchemaUpdate' => $data['latestOrgSchemaUpdate'],
+            ], $entries);
+        });
 
         return $this->getResolvedOrgSchema();
     }

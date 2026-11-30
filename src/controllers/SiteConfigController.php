@@ -18,7 +18,7 @@ class SiteConfigController extends ApiController
             Craft::$app->getGql()->flushCaches();
             Toolkit::getInstance()->kvCache->purgeAfterSave(['SiteConfig']);
 
-            return $this->asSaved('Site Config overrides saved.', SiteConfigScreen::props());
-        }, 'Unable to save the Site Config.');
+            return $this->asSaved(Craft::t('toolkit', 'Site Config overrides saved.'), SiteConfigScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the Site Config.'));
     }
 }

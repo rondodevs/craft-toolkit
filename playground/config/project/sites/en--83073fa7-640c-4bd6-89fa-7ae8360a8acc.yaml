@@ -1,0 +1,9 @@
+baseUrl: $PRIMARY_SITE_URL
+enabled: true
+handle: en
+hasUrls: true
+language: en-GB
+name: English
+primary: true
+siteGroup: dc130b5a-47b2-4315-8645-1c82b2778ae0 # Toolkit Playground
+sortOrder: 1

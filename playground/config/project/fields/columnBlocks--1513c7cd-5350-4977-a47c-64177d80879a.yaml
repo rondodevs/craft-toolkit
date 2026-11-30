@@ -1,0 +1,33 @@
+columnSuffix: null
+handle: columnBlocks
+instructions: null
+name: 'Column Blocks'
+searchable: false
+settings:
+  createButtonLabel: 'New column block'
+  defaultIndexViewMode: cards
+  enableVersioning: false
+  entryTypes:
+    -
+      __assoc__:
+        -
+          - uid
+          - 013db838-f932-45de-bdf9-c94885d12edf # Column Block Text
+    -
+      __assoc__:
+        -
+          - uid
+          - 6e265aca-4c76-498f-a336-47899e977502 # Column Block Media
+  includeTableView: false
+  maxEntries: null
+  minEntries: null
+  pageSize: null
+  propagationKeyFormat: null
+  propagationMethod: all
+  showCardsInGrid: false
+  viewMode: blocks
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\Matrix
+warning: null

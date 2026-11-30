@@ -18,7 +18,10 @@ use rondodevs\toolkit\handlers\RedirectsHandlers;
 use rondodevs\toolkit\handlers\SeoHandlers;
 use rondodevs\toolkit\handlers\StreamingVideoHandlers;
 use rondodevs\toolkit\seo\EtherLegacy;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\services\AverageColorService;
+use rondodevs\toolkit\services\BlockPresetsService;
+use rondodevs\toolkit\services\BlockPreviewService;
 use rondodevs\toolkit\services\CloudflareCacheRuleService;
 use rondodevs\toolkit\services\FrontendConfigService;
 use rondodevs\toolkit\services\HealthService;
@@ -32,6 +35,7 @@ use rondodevs\toolkit\services\SiteConfigService;
 use rondodevs\toolkit\services\StaticLabelsService;
 use rondodevs\toolkit\services\StreamingVideoService;
 use rondodevs\toolkit\services\UnusedAssetsService;
+use rondodevs\toolkit\services\VideoDimensionsService;
 use rondodevs\toolkit\web\ToolkitAsset;
 use yii\base\Event;
 
@@ -39,6 +43,9 @@ use yii\base\Event;
  * Toolkit plugin
  *
  * @method static Toolkit getInstance()
+ * @property-read BlockPresetsService $blockPresets
+ * @property-read BlockPreviewService $blockPreview
+ * @property-read VideoDimensionsService $videoDimensions
  */
 class Toolkit extends Plugin
 {
@@ -53,12 +60,17 @@ class Toolkit extends Plugin
 
     public function init(): void
     {
+        // Before anything else: type hints on these aliases need them loaded
+        Compat::loadAliases();
+
         parent::init();
 
         Craft::setAlias('@rondodevs/toolkit', __DIR__);
 
         $this->setComponents([
             'averageColor' => AverageColorService::class,
+            'blockPresets' => BlockPresetsService::class,
+            'blockPreview' => BlockPreviewService::class,
             'cloudflareCacheRule' => CloudflareCacheRuleService::class,
             'frontendConfig' => FrontendConfigService::class,
             'health' => HealthService::class,
@@ -72,6 +84,7 @@ class Toolkit extends Plugin
             'staticLabels' => StaticLabelsService::class,
             'streamingVideo' => StreamingVideoService::class,
             'unusedAssets' => UnusedAssetsService::class,
+            'videoDimensions' => VideoDimensionsService::class,
         ]);
 
         // Defer most setup tasks until Craft is fully initialized
@@ -96,7 +109,10 @@ class Toolkit extends Plugin
             return;
         }
 
-        Craft::$app->getView()->registerAssetBundle(ToolkitAsset::class);
+        $view = Craft::$app->getView();
+        $view->registerAssetBundle(ToolkitAsset::class);
+        // Read by app/utils/blockPreview.ts on every CP page (Live Preview opens from any element editor)
+        $view->registerJsVar('toolkitBlockPreview', $this->blockPreview->getResolvedSettings());
     }
 
     private function attachEventHandlers(): void
@@ -106,6 +122,7 @@ class Toolkit extends Plugin
                 UrlManager::class,
                 UrlManager::EVENT_REGISTER_CP_URL_RULES,
                 static function (RegisterUrlRulesEvent $event): void {
+                    $event->rules['toolkit-<section:redirects|static-labels|org-schema>'] = 'toolkit/toolkit/editor-screen';
                     $event->rules['toolkit'] = 'toolkit/toolkit/index';
                     $event->rules['toolkit/<section:[a-z-]+>'] = 'toolkit/toolkit/screen';
                 }
@@ -116,7 +133,10 @@ class Toolkit extends Plugin
                 UrlManager::EVENT_REGISTER_SITE_URL_RULES,
                 static function (RegisterUrlRulesEvent $event): void {
                     $event->rules[''] = 'toolkit/site-redirect/index';
-                    $event->rules['graphql'] = 'graphql/api';
+
+                    if (!Compat::isCraft6()) {
+                        $event->rules['graphql'] = 'graphql/api';
+                    }
                 }
             );
 
@@ -127,22 +147,26 @@ class Toolkit extends Plugin
                     $kvCache = Toolkit::getInstance()->kvCache;
 
                     if ($kvCache->isEnabled() && $kvCache->isEndpointUnreachable()) {
-                        $event->alerts[] = Craft::t('app', 'Toolkit: the Nuxt frontend cache endpoint is unreachable. Cache purges are being skipped until it comes back online.') .
-                            ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/kv-cache') . '">' . Craft::t('app', 'Review settings') . '</a>';
+                        $event->alerts[] = Craft::t('toolkit', 'Toolkit: the Nuxt frontend cache endpoint is unreachable. Cache purges are being skipped until it comes back online.') .
+                            ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/kv-cache') . '">' . Craft::t('toolkit', 'Review settings') . '</a>';
                     }
 
                     if (Craft::$app->getUser()->getIsAdmin()) {
                         $seo = Toolkit::getInstance()->seo;
 
                         if (EtherLegacy::isPluginEnabled() || $seo->getEtherFields() !== []) {
-                            $event->alerts[] = Craft::t('app', 'Toolkit now has its own SEO field: Ether SEO can be uninstalled. The existing GraphQL queries keep working, but they are deprecated and will be removed soon.') .
-                                ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/seo') . '">' . Craft::t('app', 'Migrate') . '</a>';
+                            $event->alerts[] = Craft::t('toolkit', 'Toolkit now has its own SEO field: Ether SEO can be uninstalled. The existing GraphQL queries keep working, but they are deprecated and will be removed soon.') .
+                                ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/seo') . '">' . Craft::t('toolkit', 'Migrate') . '</a>';
                         } elseif ($seo->isEtherInComposer() && !$seo->isEtherInstalled()) {
-                            $event->alerts[] = Craft::t('app', 'Ether SEO is uninstalled: remove ether/seo from composer.json.');
+                            $event->alerts[] = Craft::t('toolkit', 'Ether SEO is uninstalled: remove ether/seo from composer.json.');
                         }
                     }
                 }
             );
+        }
+
+        if (Compat::isCraft6()) {
+            Compat::registerCraft6Routes();
         }
 
         // Register event handlers

@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\services;
 
+use Craft;
 use rondodevs\toolkit\support\SettingsTable;
 use rondodevs\toolkit\support\Sites;
 use yii\base\Component;
@@ -9,7 +10,7 @@ use yii\db\Schema;
 
 /**
  * Translation labels per site, edited in the CP and read by the frontend through GraphQL.
- * Every site has the same keys: a key added on one site is added, empty, to the others.
+ * Every site has the same keys: a key added on one site is seeded from that site's value on the others.
  */
 class StaticLabelsService extends Component
 {
@@ -51,6 +52,7 @@ class StaticLabelsService extends Component
             'singleValue' => $singleValue,
             'zeroValue' => $zeroValue,
             'manyValue' => $manyValue,
+            'translationPending' => ($row['translationPending'] ?? false) === true,
         ];
     }
 
@@ -58,7 +60,7 @@ class StaticLabelsService extends Component
      * @param array<string, array> $labelsBySite Site handle => label rows
      * @return array<string, array> Site handle => labels, every enabled site, the same keys on each
      */
-    private function normalizeLabels(array $labelsBySite): array
+    private function normalizeLabels(array $labelsBySite, bool $validate = false): array
     {
         $bySite = [];
         $seeds = [];
@@ -70,6 +72,10 @@ class StaticLabelsService extends Component
                 $label = is_array($row) ? $this->normalizeLabel($row) : null;
 
                 if ($label !== null) {
+                    if ($validate && isset($bySite[$handle][$label['key']])) {
+                        throw new \InvalidArgumentException("Duplicate label key \"{$label['key']}\" on {$site->name}.");
+                    }
+
                     $bySite[$handle][$label['key']] = $label;
                     // A key missing on another site starts from the first site's label
                     $seeds[$label['key']] ??= $label;
@@ -78,7 +84,7 @@ class StaticLabelsService extends Component
         }
 
         return array_map(
-            static fn(array $labels) => array_values(array_map(static fn(array $seed) => $labels[$seed['key']] ?? $seed, $seeds)),
+            static fn(array $labels) => array_values(array_map(static fn(array $seed) => $labels[$seed['key']] ?? array_replace($seed, ['translationPending' => true]), $seeds)),
             $bySite,
         );
     }
@@ -126,7 +132,7 @@ class StaticLabelsService extends Component
 
     public function getResolvedLabelsForSite(string $siteHandle): array
     {
-        $site = Sites::requireEnabled($siteHandle, 'static labels');
+        $site = Sites::requireEnabled($siteHandle, 'static labels'); // i18n-exempt: names the API in an exception
 
         return [
             'siteHandle' => $site->handle,
@@ -140,29 +146,37 @@ class StaticLabelsService extends Component
      */
     public function saveOverrides(array $labelsBySite): array
     {
-        $labels = $this->normalizeLabels($labelsBySite);
+        $sites = Sites::enabled();
+        foreach ($sites as $handle => $site) {
+            if (!is_array($labelsBySite[$handle] ?? null)) {
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Provide the labels for every enabled site.'));
+            }
+        }
+
+        $labels = $this->normalizeLabels($labelsBySite, true);
         $timestamp = SettingsTable::now();
 
         if (!$this->table()->isAvailable()) {
-            $this->table()->writeFile(['sites' => array_map(static fn(array $siteLabels) => [
-                'labels' => $siteLabels,
-                'latestStaticLabelsUpdate' => $timestamp,
-            ], array_filter($labels))]);
+            $this->table()->updateFile(function() use ($labels, $timestamp): array {
+                $file = $this->table()->readFile() ?? [];
+                $stored = $file['sites'] ?? $file;
+                foreach ($labels as $handle => $siteLabels) {
+                    $stored[$handle] = [
+                        'labels' => $siteLabels,
+                        'latestStaticLabelsUpdate' => $siteLabels === [] ? null : $timestamp,
+                    ];
+                }
+
+                return ['sites' => $stored];
+            });
 
             return $this->getResolvedStaticLabels();
         }
 
-        foreach ($labels as $handle => $siteLabels) {
-            if ($siteLabels === []) {
-                $this->table()->delete(['siteHandle' => $handle]);
-                continue;
-            }
-
-            $this->table()->save([
-                'labelsJson' => json_encode($siteLabels, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                'latestStaticLabelsUpdate' => $timestamp,
-            ], ['siteHandle' => $handle]);
-        }
+        $this->table()->saveRows('siteHandle', static fn() => array_map(static fn(array $siteLabels) => [
+            'labelsJson' => json_encode($siteLabels, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'latestStaticLabelsUpdate' => $siteLabels === [] ? null : $timestamp,
+        ], $labels));
 
         return $this->getResolvedStaticLabels();
     }

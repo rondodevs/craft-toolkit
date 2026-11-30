@@ -4,9 +4,9 @@ namespace rondodevs\toolkit\seo;
 
 use Craft;
 use craft\base\ElementInterface;
-use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\web\View;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\fields\SeoField;
 use rondodevs\toolkit\Toolkit;
 use Throwable;

@@ -1,15 +1,19 @@
 import type { Component } from 'vue'
 import { createApp, h, nextTick } from 'vue'
+import { loadTranslations } from './utils/i18n'
 
 // The PHP side renders `<div data-tk-app="name" data-props="{…}">` (Island::render)
 const islands: Record<string, () => Promise<{ default: Component }>> = {
+  'help': () => import('./components/organisms/ToolkitHelp/ToolkitHelp.vue'),
   'screen': () => import('./components/templates/ToolkitScreen.vue'),
+  'purge-caches': () => import('./components/templates/screens/AdvancedScreen.vue'),
   'seo-field': () => import('./components/templates/SeoFieldInput.vue'),
   'seo-sidebar': () => import('./components/templates/SeoSidebarPreview.vue'),
   'org-schema-field': () => import('./components/organisms/SchemaPiecesInput.vue'),
   'streaming-video': () => import('./components/templates/StreamingVideoBlock.vue'),
   'hls-preview': () => import('./components/templates/HlsPreview.vue'),
   'email-link': () => import('./components/templates/EmailLinkMessage.vue'),
+  'block-presets': () => import('./components/templates/BlockPresetsButton.vue'),
 }
 
 let count = 0
@@ -43,9 +47,12 @@ async function keepFormsClean(el: HTMLElement, mount: () => void) {
 export async function mountIsland(el: HTMLElement): Promise<() => void> {
   const load = islands[el.dataset.tkApp ?? '']
 
-  if (!load)
+  // One app per element: a second mount would replace the first one's DOM under it
+  if (!load || (el as HTMLElement & { __vue_app__?: unknown }).__vue_app__)
     return () => {}
 
+  // Before the component: its module-level labels are translated when it's imported
+  await loadTranslations()
   const { default: component } = await load()
   const props = JSON.parse(el.dataset.props || '{}')
   const app = createApp({ render: () => h(component, props) })

@@ -1,0 +1,43 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  b527726c-2a14-41f6-805e-5a729da4273f:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: 56157e20-835c-43ad-a4a3-c28026c44f16 # Text
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: b698908b-eb7c-473b-95c8-028c276b562b
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: d05426b6-2e70-4b3a-ba95-11bfad870a3c
+        userCondition: null
+    thumbFieldKey: null
+handle: columnBlockText
+hasTitleField: false
+icon: paragraph
+name: 'Column Block Text'
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: null
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

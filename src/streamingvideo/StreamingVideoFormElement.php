@@ -4,8 +4,8 @@ namespace rondodevs\toolkit\streamingvideo;
 
 use Craft;
 use craft\base\ElementInterface;
-use craft\elements\Asset;
 use craft\fieldlayoutelements\BaseNativeField;
+use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\Toolkit;
 use rondodevs\toolkit\web\Island;
 
@@ -24,7 +24,7 @@ class StreamingVideoFormElement extends BaseNativeField
 
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        return 'Streaming';
+        return Craft::t('toolkit', 'Streaming');
     }
 
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string

@@ -1,0 +1,26 @@
+defaultPlacement: end
+enableVersioning: true
+entryTypes:
+  -
+    uid: a54b1589-08ef-4668-98cc-db8eceb6f853 # Block preset
+handle: toolkitBlockPresets
+maxAuthors: 1
+minAuthors: 1
+name: 'Block presets'
+previewTargets:
+  -
+    label: 'Primary entry page'
+    urlFormat: '{url}'
+propagationMethod: all
+siteSettings:
+  3a1fbf06-2c69-4154-91b5-3147bc0d72d9: # Italiano
+    enabledByDefault: true
+    hasUrls: false
+    template: null
+    uriFormat: null
+  83073fa7-640c-4bd6-89fa-7ae8360a8acc: # English
+    enabledByDefault: true
+    hasUrls: false
+    template: null
+    uriFormat: null
+type: channel

@@ -3,10 +3,10 @@
 namespace rondodevs\toolkit\cp\screens;
 
 use Craft;
-use craft\fields\MissingField;
 use craft\helpers\UrlHelper;
+use rondodevs\toolkit\compat\fields\MissingField;
 use rondodevs\toolkit\fields\OrgSchemaField;
-use rondodevs\toolkit\seo\EtherLegacy;
+use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
 
 final class SeoScreen implements Screen
@@ -24,6 +24,8 @@ final class SeoScreen implements Screen
                 'missing' => $field instanceof MissingField,
             ], $seo->getEtherFields()),
             'etherRedirectCount' => $seo->getEtherRedirectCount(),
+            // Craft 6's field layout designer has no place for them yet (see SeoHandlers)
+            'layoutRulesEditable' => !Compat::isCraft6(),
             'toolkitFields' => array_map(static fn($field) => [
                 'name' => $field->name,
                 'handle' => $field->handle,
@@ -45,8 +47,6 @@ final class SeoScreen implements Screen
                 'cpEditUrl' => $field->getCpEditUrl(),
             ], array_filter(Craft::$app->getFields()->getAllFields(), static fn($field) => $field instanceof OrgSchemaField))),
             'canMigrate' => $seo->canMigrate(),
-            'compatEnabled' => EtherLegacy::isGraphqlCompatEnabled(),
-            'deprecationsUrl' => UrlHelper::cpUrl('utilities/deprecation-errors'),
             'fieldsUrl' => UrlHelper::cpUrl('settings/fields'),
         ];
     }

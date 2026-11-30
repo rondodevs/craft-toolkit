@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\jobs;
 
+use Craft;
 use craft\queue\BaseJob;
 use rondodevs\toolkit\Toolkit;
 
@@ -14,7 +15,7 @@ class PurgeKvCacheJob extends BaseJob
 {
     protected function defaultDescription(): string
     {
-        return 'Nuxt cache purge';
+        return Craft::t('toolkit', 'Nuxt cache purge');
     }
 
     public function execute($queue): void

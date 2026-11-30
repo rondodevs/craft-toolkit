@@ -93,7 +93,7 @@ const previews = computed(() => {
 })
 
 function sourceNote(source: string, fallback: string) {
-  return source ? `Empty: taken from ${source}.` : fallback
+  return source ? t('Empty: taken from {source}.', { source }) : fallback
 }
 
 const robotsOptions = computed(() => props.robotsOptions
@@ -115,11 +115,11 @@ const { inSidebar } = provideSeoField(props.previewKey, {
 
 // Robots and canonical live in the sidebar box when the element editor has one
 const tabs = computed(() => [
-  { id: 'general', label: 'General' },
-  { id: 'social', label: 'Social sharing' },
-  ...(inSidebar.value ? [] : [{ id: 'search', label: 'Search engines' }]),
-  { id: 'ai', label: 'AI assistants' },
-  { id: 'schema', label: 'Structured data' },
+  { id: 'general', label: t('General') },
+  { id: 'social', label: t('Social sharing') },
+  ...(inSidebar.value ? [] : [{ id: 'search', label: t('Search engines') }]),
+  { id: 'ai', label: t('AI assistants') },
+  { id: 'schema', label: t('Structured data') },
 ])
 const tab = ref('general')
 
@@ -129,28 +129,28 @@ watch(inSidebar, (value) => {
 })
 
 const imageInstructions = computed(() => props.auto.imageFilename
-  ? `Empty: ${props.auto.imageFilename}. Best at 1200 × 630.`
-  : 'Empty: no image, unless the rules name a source or the field a default. Best at 1200 × 630.')
+  ? t('Empty: {filename}. Best at 1200 × 630.', { filename: props.auto.imageFilename })
+  : t('Empty: no image, unless the rules name a source or the field a default. Best at 1200 × 630.'))
 </script>
 
 <template>
   <div>
     <div class=":uno: field flex flex-wrap gap-2 items-center justify-between">
-      <TabGroup v-model="tab" :tabs label="SEO sections" />
-      <Btn @click="previewOpen = true">
-        Preview
+      <TabGroup v-model="tab" :tabs :label="t('SEO sections')" :panels="`tk-seo-${id}`" />
+      <Btn aria-haspopup="dialog" @click="previewOpen = true">
+        {{ t('Preview') }}
       </Btn>
     </div>
 
     <!-- Follows what's typed, whatever tab is open -->
-    <Modal v-model="previewOpen" title="Search and social previews">
+    <Modal v-model="previewOpen" :title="t('Search and social previews')">
       <SeoSocialPreviews :values="previews" />
     </Modal>
 
-    <div v-show="tab === 'general'" role="tabpanel">
-      <Field :id="`${id}-title`" label="Title">
+    <TabPanel id="general" :panels="`tk-seo-${id}`" :active="tab">
+      <Field :id="`${id}-title`" :label="t('Title')">
         <template #instructions>
-          <p>{{ sourceNote(auto.titleSource, 'Automatic: the entry title.') }} Edit it freely, site name included: once changed it stays as typed.</p>
+          <p>{{ sourceNote(auto.titleSource, t('Automatic: the entry title.')) }} {{ t('Edit it freely, site name included: once changed it stays as typed.') }}</p>
         </template>
         <SeoTextInput
           :id="`${id}-title`"
@@ -159,13 +159,13 @@ const imageInstructions = computed(() => props.auto.imageFilename
           :name="fieldName('title')"
           :auto-value="auto.title"
           :limit="60"
-          reset-label="Back to the automatic title"
+          :reset-label="t('Back to the automatic title')"
         />
       </Field>
 
-      <Field :id="`${id}-description`" label="Description">
+      <Field :id="`${id}-description`" :label="t('Description')">
         <template #instructions>
-          <p>{{ sourceNote(auto.descriptionSource, 'Automatic: none, unless the rules name a source.') }} Once changed it stays as typed.</p>
+          <p>{{ sourceNote(auto.descriptionSource, t('Automatic: none, unless the rules name a source.')) }} {{ t('Once changed it stays as typed.') }}</p>
         </template>
         <SeoTextInput
           :id="`${id}-description`"
@@ -176,17 +176,17 @@ const imageInstructions = computed(() => props.auto.imageFilename
           :limit="descriptionMaxLength"
           multiline
           :rows="3"
-          reset-label="Back to the automatic description"
+          :reset-label="t('Back to the automatic description')"
         />
       </Field>
-    </div>
+    </TabPanel>
 
-    <div v-show="tab === 'social'" role="tabpanel">
-      <Field :id="`${id}-ogTitle`" label="Social title" instructions="Empty: the title.">
+    <TabPanel id="social" :panels="`tk-seo-${id}`" :active="tab">
+      <Field :id="`${id}-ogTitle`" :label="t('Social title')" :instructions="t('Empty: the title.')">
         <SeoTextInput :id="`${id}-ogTitle`" v-model="form.ogTitle" :name="fieldName('ogTitle')" :placeholder="previews.title" :limit="60" />
       </Field>
 
-      <Field :id="`${id}-ogDescription`" label="Social description" instructions="Empty: the description.">
+      <Field :id="`${id}-ogDescription`" :label="t('Social description')" :instructions="t('Empty: the description.')">
         <SeoTextInput
           :id="`${id}-ogDescription`"
           v-model="form.ogDescription"
@@ -198,46 +198,48 @@ const imageInstructions = computed(() => props.auto.imageFilename
         />
       </Field>
 
-      <Field label="Social image" :instructions="imageInstructions">
-        <AssetPicker v-model="image" :name="fieldName('imageId')" :resolve="resolveImage" label="Choose an image" />
+      <Field :label="t('Social image')" :instructions="imageInstructions">
+        <AssetPicker v-model="image" :name="fieldName('imageId')" :resolve="resolveImage" :label="t('Choose an image')" />
       </Field>
-    </div>
+    </TabPanel>
 
     <!-- v-if: the inputs are in one place only, here or in the sidebar -->
     <SeoSearchSettings
       v-if="!inSidebar"
       v-show="tab === 'search'"
+      :id="`tk-seo-${id}-panel-search`"
       v-model:robots="form.robots"
       v-model:canonical="form.canonical"
       role="tabpanel"
+      :aria-labelledby="`tk-seo-${id}-tab-search`"
       :name
       :default-robots
       :robots-options
     />
 
-    <div v-show="tab === 'ai'" role="tabpanel">
+    <TabPanel id="ai" :panels="`tk-seo-${id}`" :active="tab">
       <Field
         :id="`${id}-aiSummary`"
-        label="AI summary"
-        instructions="A short, factual summary for ChatGPT, Perplexity, Gemini and the like: what the page is about, for whom, the key facts. Used for llms.txt. Empty: the description."
+        :label="t('AI summary')"
+        :instructions="t('A short, factual summary for ChatGPT, Perplexity, Gemini and the like: what the page is about, for whom, the key facts. Used for llms.txt. Empty: the description.')"
       >
         <TextArea :id="`${id}-aiSummary`" v-model="form.aiSummary" :name="fieldName('aiSummary')" :placeholder="previews.description" />
       </Field>
 
-      <Field
+      <ToggleField
         :id="`${id}-aiExclude`"
-        label="Exclude from AI"
-        instructions="Leaves the page out of llms.txt and adds noai, noimageai to the robots directives."
-      >
-        <Lightswitch :id="`${id}-aiExclude`" v-model="form.aiExclude" :name="fieldName('aiExclude')" />
-      </Field>
-    </div>
+        v-model="form.aiExclude"
+        :name="fieldName('aiExclude')"
+        :label="t('Exclude from AI')"
+        :instructions="t('Leaves the page out of llms.txt and adds noai, noimageai to the robots directives.')"
+      />
+    </TabPanel>
 
-    <div v-show="tab === 'schema'" role="tabpanel">
+    <TabPanel id="schema" :panels="`tk-seo-${id}`" :active="tab">
       <p class="light">
-        schema.org pieces for this page (Article, Product, Event, FAQPage, a clinic's address and hours…), on top of the site's identity from Toolkit → Org Schema.
+        {{ t('schema.org pieces for this page (Article, Product, Event, FAQPage, a clinic’s address and hours…), on top of the site’s identity from Toolkit → Org Schema.') }}
       </p>
       <SchemaPiecesInput v-bind="schema" :test-url />
-    </div>
+    </TabPanel>
   </div>
 </template>

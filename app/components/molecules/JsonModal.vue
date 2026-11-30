@@ -12,6 +12,6 @@ const json = computed(() => JSON.stringify(props.value, null, 2))
 
 <template>
   <Modal v-model="open" :title>
-    <pre class=":uno: text-3 m-0 p-2.5 rounded-sm bg-gray-050 whitespace-pre-wrap break-words">{{ json }}</pre>
+    <pre class=":uno: text-3 m-0 p-3 rounded-sm bg-gray-050 whitespace-pre-wrap break-words">{{ json }}</pre>
   </Modal>
 </template>

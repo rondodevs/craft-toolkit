@@ -64,6 +64,22 @@ final class SettingsTable
      */
     public function save(array $payload, array $condition = []): void
     {
+        $this->withLock(fn() => $this->saveRow($payload, $condition));
+    }
+
+    public function saveRows(string $key, callable $rows): void
+    {
+        $this->withLock(function() use ($key, $rows): void {
+            Craft::$app->getDb()->transaction(function() use ($key, $rows): void {
+                foreach ($rows() as $value => $payload) {
+                    $this->saveRow($payload, [$key => $value]);
+                }
+            });
+        });
+    }
+
+    private function saveRow(array $payload, array $condition): void
+    {
         $db = Craft::$app->getDb();
         $exists = (new Query())->from($this->table)->where($condition)->exists();
 
@@ -88,7 +104,9 @@ final class SettingsTable
 
     public function delete(array $condition): void
     {
-        Craft::$app->getDb()->createCommand()->delete($this->table, $condition)->execute();
+        $this->withLock(function() use ($condition): void {
+            Craft::$app->getDb()->createCommand()->delete($this->table, $condition)->execute();
+        });
     }
 
     public function readFile(): ?array
@@ -106,9 +124,30 @@ final class SettingsTable
 
     public function writeFile(array $data): void
     {
-        $path = $this->filePath();
-        FileHelper::createDirectory(dirname($path));
-        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        $this->updateFile(static fn(): array => $data);
+    }
+
+    public function updateFile(callable $update): void
+    {
+        $this->withLock(function() use ($update): void {
+            $path = $this->filePath();
+            FileHelper::createDirectory(dirname($path));
+            $json = json_encode($update(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $tempPath = tempnam(dirname($path), '.toolkit-');
+            if ($tempPath === false) {
+                throw new \RuntimeException('Could not create a temporary settings file.'); // i18n-exempt: internal error
+            }
+
+            try {
+                if (file_put_contents($tempPath, $json) !== strlen($json) || !rename($tempPath, $path)) {
+                    throw new \RuntimeException('Could not write the settings file.'); // i18n-exempt: internal error
+                }
+            } finally {
+                if (is_file($tempPath)) {
+                    unlink($tempPath);
+                }
+            }
+        });
     }
 
     private function filePath(): string
@@ -125,27 +164,39 @@ final class SettingsTable
         }
 
         try {
-            $db->createCommand()->createTable($this->table, [
-                'id' => Schema::TYPE_PK,
-                ...$this->columns,
-                ...$this->laterColumns,
-                'dateCreated' => Schema::TYPE_DATETIME . ' NOT NULL',
-                'dateUpdated' => Schema::TYPE_DATETIME . ' NOT NULL',
-                'uid' => Schema::TYPE_CHAR . '(36) DEFAULT NULL',
-            ])->execute();
+            return $this->withLock(function() use ($db): bool {
+                if ($db->tableExists($this->table, true)) {
+                    return true;
+                }
 
-            $db->createCommand()->createIndex('idx_' . $this->rawName() . '_uid', $this->table, 'uid', true)->execute();
-
-            foreach ($this->uniqueIndexes as $column => $name) {
-                $db->createCommand()->createIndex($name, $this->table, $column, true)->execute();
-            }
-
-            return true;
+                return $this->createTable();
+            });
         } catch (\Throwable $e) {
             Craft::warning("Toolkit table {$this->rawName()} could not be created automatically: " . $e->getMessage(), __METHOD__);
 
             return false;
         }
+    }
+
+    private function createTable(): bool
+    {
+        $db = Craft::$app->getDb();
+        $db->createCommand()->createTable($this->table, [
+            'id' => Schema::TYPE_PK,
+            ...$this->columns,
+            ...$this->laterColumns,
+            'dateCreated' => Schema::TYPE_DATETIME . ' NOT NULL',
+            'dateUpdated' => Schema::TYPE_DATETIME . ' NOT NULL',
+            'uid' => Schema::TYPE_CHAR . '(36) DEFAULT NULL',
+        ])->execute();
+
+        $db->createCommand()->createIndex('idx_' . $this->rawName() . '_uid', $this->table, 'uid', true)->execute();
+
+        foreach ($this->uniqueIndexes as $column => $name) {
+            $db->createCommand()->createIndex($name, $this->table, $column, true)->execute();
+        }
+
+        return true;
     }
 
     private function ensureLaterColumns(): bool
@@ -166,17 +217,35 @@ final class SettingsTable
         }
 
         try {
-            foreach ($missing($db->getTableSchema($this->table, true)) as $name) {
-                $db->createCommand()->addColumn($this->table, $name, $this->laterColumns[$name])->execute();
-            }
+            $this->withLock(function() use ($db, $missing): void {
+                foreach ($missing($db->getTableSchema($this->table, true)) as $name) {
+                    $db->createCommand()->addColumn($this->table, $name, $this->laterColumns[$name])->execute();
+                }
 
-            $db->getSchema()->refreshTableSchema($this->table);
+                $db->getSchema()->refreshTableSchema($this->table);
+            });
 
             return true;
         } catch (\Throwable $e) {
             Craft::warning("Toolkit table {$this->rawName()} columns could not be added automatically: " . $e->getMessage(), __METHOD__);
 
             return false;
+        }
+    }
+
+    private function withLock(callable $callback): mixed
+    {
+        $mutex = Craft::$app->getMutex();
+        $name = 'toolkit-settings-' . $this->rawName();
+
+        if (!$mutex->acquire($name, 10)) {
+            throw new \RuntimeException("Could not lock Toolkit settings for {$this->rawName()}.");
+        }
+
+        try {
+            return $callback();
+        } finally {
+            $mutex->release($name);
         }
     }
 

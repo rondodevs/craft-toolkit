@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\RedirectScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -18,7 +19,7 @@ class RedirectController extends ApiController
                 'frontendUrl' => $this->body('frontendUrl'),
             ]);
 
-            return $this->asSaved('Redirect settings saved.', RedirectScreen::props());
-        }, 'Unable to save the redirect settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Redirect settings saved.'), RedirectScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the redirect settings.'));
     }
 }

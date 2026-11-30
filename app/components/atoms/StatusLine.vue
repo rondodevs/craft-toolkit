@@ -17,7 +17,7 @@ const text = computed(() => props.message.charAt(0).toUpperCase() + props.messag
 <template>
   <p class="toolkitStatusLine" :class="`tone-${current}`" role="status">
     <span class="dot" aria-hidden="true" />
-    <span class="visually-hidden">Status: </span>
+    <span class="visually-hidden">{{ t('Status:') }}</span>
     <span class="message">{{ text }}</span>
   </p>
 </template>

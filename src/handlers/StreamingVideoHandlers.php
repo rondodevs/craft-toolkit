@@ -46,21 +46,21 @@ class StreamingVideoHandlers
                 $event->fields['hlsPlaylistUrl'] = [
                     'name' => 'hlsPlaylistUrl',
                     'type' => Type::string(),
-                    'description' => 'HLS master playlist URL, null until the video is encoded: play `url` meanwhile.',
+                    'description' => 'HLS master playlist URL, null until the video is encoded: play `url` meanwhile.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset ? $service->getPlaylistUrl($source) : null,
                 ];
 
                 $event->fields['mp4ProgressiveUrl'] = [
                     'name' => 'mp4ProgressiveUrl',
                     'type' => Type::string(),
-                    'description' => 'Progressive MP4 (H.264/AAC, up to 1080p, fast start) of every video, HLS on or off: null until encoded. For players without HLS, downloads, social embeds.',
+                    'description' => 'Progressive MP4 (H.264/AAC, up to 1080p, fast start) of every video, HLS on or off: null until encoded. For players without HLS, downloads, social embeds.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset ? $service->getMp4ProgressiveUrl($source) : null,
                 ];
 
                 $event->fields['videoPoster'] = [
                     'name' => 'videoPoster',
                     'type' => AssetInterface::getType(),
-                    'description' => 'Image asset shown before the video plays: a frame of the video (up to 1920px wide), or an image uploaded or chosen instead. Null until the first frame is extracted.',
+                    'description' => 'Image asset shown before the video plays: a frame of the video (up to 1920px wide), or an image uploaded or chosen instead. Null until the first frame is extracted.', // i18n-exempt: GraphQL schema
                     'resolve' => static fn($source) => $source instanceof Asset && $service->isEnabled() ? $service->getPoster($source) : null,
                 ];
             }

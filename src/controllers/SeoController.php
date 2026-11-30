@@ -28,7 +28,7 @@ class SeoController extends ApiController
         }
 
         if (!Craft::$app->getElements()->canView($asset)) {
-            throw new \yii\web\ForbiddenHttpException('You cannot view this asset.');
+            throw new \yii\web\ForbiddenHttpException(Craft::t('toolkit', 'You cannot view this asset.'));
         }
 
         return $this->asJson(['image' => SeoField::previewImage($asset)]);
@@ -68,9 +68,11 @@ class SeoController extends ApiController
             return $this->asFailure($e->getMessage());
         }
 
-        return $this->asSaved(Craft::t('app', 'Converted {count} field(s) to Toolkit SEO{uninstalled}.', [
-            'count' => count($result['migrated']),
-            'uninstalled' => $result['uninstalled'] ? ' and uninstalled Ether SEO' : '',
-        ]), SeoScreen::props());
+        $count = count($result['migrated']);
+        $message = $result['uninstalled']
+            ? Craft::t('toolkit', 'Converted {count, plural, one{# field} other{# fields}} to Toolkit SEO and uninstalled Ether SEO.', ['count' => $count])
+            : Craft::t('toolkit', 'Converted {count, plural, one{# field} other{# fields}} to Toolkit SEO.', ['count' => $count]);
+
+        return $this->asSaved($message, SeoScreen::props());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\BlockPreviewScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -20,7 +21,7 @@ class BlockPreviewController extends ApiController
                 'cards' => (string)$this->body('cards', ''),
             ]);
 
-            return $this->asSaved('Block preview settings saved.', BlockPreviewScreen::props());
-        }, 'Unable to save the block preview settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Block preview settings saved.'), BlockPreviewScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the block preview settings.'));
     }
 }

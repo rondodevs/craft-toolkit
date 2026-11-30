@@ -16,7 +16,7 @@ interface ComboboxProps {
 
 const props = withDefaults(defineProps<ComboboxProps>(), {
   max: 100,
-  emptyText: 'No matches.',
+  emptyText: t('No matches.'),
 })
 
 const emit = defineEmits<{

@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use craft\web\Response;
@@ -81,7 +82,7 @@ class ToolkitController extends Controller
         }
 
         if (!isset($sections[$section])) {
-            throw new NotFoundHttpException('Toolkit section not found.');
+            throw new NotFoundHttpException(Craft::t('toolkit', 'Toolkit section not found.'));
         }
 
         $navId = ToolkitSections::navId($section);

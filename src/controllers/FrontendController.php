@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\FrontendScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -24,7 +25,7 @@ class FrontendController extends ApiController
                 'internalUrl' => $this->body('internalUrl'),
             ]);
 
-            return $this->asSaved('Frontend settings saved.', FrontendScreen::props());
-        }, 'Unable to save the frontend settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Frontend settings saved.'), FrontendScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the frontend settings.'));
     }
 }

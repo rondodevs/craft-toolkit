@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\streamingvideo;
 
+use Craft;
 use Exception;
 use mikehaertl\shellcommand\Command;
 
@@ -33,7 +34,7 @@ final class FFmpeg
         $format = explode(',', $output[0] ?? '')[0];
 
         if ($exitCode !== 0 || !in_array($format, self::ALLOWED_FORMATS, true)) {
-            throw new Exception('Unsupported or unsafe video container: convert the file to MP4');
+            throw new Exception(Craft::t('toolkit', 'Unsupported or unsafe video container: convert the file to MP4'));
         }
 
         return $format;
@@ -120,7 +121,7 @@ final class FFmpeg
             . ' ' . escapeshellarg($outputPath));
 
         if (!$command->execute() || !is_file($outputPath)) {
-            throw new Exception('ffmpeg could not extract the poster frame: ' . $command->getError());
+            throw new Exception('ffmpeg could not extract the poster frame: ' . $command->getError()); // i18n-exempt: FFmpeg output, technical
         }
     }
 
@@ -142,7 +143,7 @@ final class FFmpeg
             . ' -c:a aac -b:a ' . $variant->audioBitrate . 'k -ac 2 -ar 48000'
             . ' -hls_time ' . $segmentDuration . ' -hls_playlist_type vod -hls_flags independent_segments'
             . ' -hls_segment_filename ' . escapeshellarg($segmentPath)
-            . ' ' . escapeshellarg($playlistPath), $shouldStop, 'ffmpeg failed', $onProgress);
+            . ' ' . escapeshellarg($playlistPath), $shouldStop, 'ffmpeg failed', $onProgress); // i18n-exempt: FFmpeg output, technical
     }
 
     /**
@@ -160,7 +161,7 @@ final class FFmpeg
             . ' -maxrate ' . $variant->maxRate() . 'k -bufsize ' . $variant->bufSize() . 'k'
             . ' -c:a aac -b:a ' . $variant->audioBitrate . 'k -ac 2 -ar 48000'
             . ' -movflags +faststart -f mp4'
-            . ' ' . escapeshellarg($outputPath), $shouldStop, 'ffmpeg failed on the MP4', $onProgress);
+            . ' ' . escapeshellarg($outputPath), $shouldStop, 'ffmpeg failed on the MP4', $onProgress); // i18n-exempt: FFmpeg output, technical
     }
 
     /**
@@ -203,7 +204,7 @@ final class FFmpeg
                 if ($shouldStop()) {
                     proc_terminate($process, 9);
                     proc_close($process);
-                    throw new EncodingStopped('Stopped from the queue');
+                    throw new EncodingStopped('Stopped from the queue'); // i18n-exempt: technical
                 }
 
                 if ($progressFile !== null && ($seconds = self::encodedSeconds($progressFile)) !== null) {

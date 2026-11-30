@@ -186,7 +186,7 @@ class BlockPresetsService extends Component
     public function setUp(): array
     {
         if (!Craft::$app->getConfig()->getGeneral()->allowAdminChanges) {
-            return ['success' => false, 'message' => 'Admin changes are disabled here: set up the presets where allowAdminChanges is on, then deploy the project config.'];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Admin changes are disabled here: set up the presets where allowAdminChanges is on, then deploy the project config.')];
         }
 
         $settings = $this->getResolvedSettings();
@@ -199,22 +199,22 @@ class BlockPresetsService extends Component
         ));
 
         if (!$matrixFields) {
-            return ['success' => false, 'message' => 'Choose at least one Matrix field first.'];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Choose at least one Matrix field first.')];
         }
 
         $group = $fieldsService->getFieldByHandle(self::GROUP_FIELD_HANDLE) ?? new PlainText([
             'handle' => self::GROUP_FIELD_HANDLE,
-            'name' => 'Preset group',
-            'instructions' => 'Presets with the same group are shown together in the "Add preset" modal.',
+            'name' => 'Preset group', // i18n-exempt: a field the Toolkit creates
+            'instructions' => 'Presets with the same group are shown together in the "Add preset" modal.', // i18n-exempt: a field the Toolkit creates
         ]);
         if (!$group->id && !$fieldsService->saveField($group)) {
-            return ['success' => false, 'message' => 'Unable to create the preset group field.'];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Unable to create the preset group field.')];
         }
 
         $screenshot = $fieldsService->getFieldByHandle(self::SCREENSHOT_FIELD_HANDLE) ?? new Assets([
             'handle' => self::SCREENSHOT_FIELD_HANDLE,
-            'name' => 'Preset screenshot',
-            'instructions' => 'How the preset looks on the site, shown in the "Add preset" modal.',
+            'name' => 'Preset screenshot', // i18n-exempt: a field the Toolkit creates
+            'instructions' => 'How the preset looks on the site, shown in the "Add preset" modal.', // i18n-exempt: a field the Toolkit creates
             'maxRelations' => 1,
             'restrictFiles' => true,
             'allowedKinds' => ['image'],
@@ -225,22 +225,22 @@ class BlockPresetsService extends Component
             $screenshot->defaultUploadLocationSource = "volume:$volume->uid";
         }
         if (!$fieldsService->saveField($screenshot)) {
-            return ['success' => false, 'message' => 'Unable to create the preset screenshot field.'];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Unable to create the preset screenshot field.')];
         }
 
         $entryType = $this->getEntryType() ?? new EntryType([
             'handle' => self::ENTRY_TYPE_HANDLE,
-            'name' => 'Block preset',
+            'name' => 'Block preset', // i18n-exempt: an entry type the Toolkit creates
             'icon' => 'cubes',
         ]);
         $entryType->setFieldLayout($this->layout($entryType->id ? $entryType->getFieldLayout() : null, [$group, $screenshot, ...$matrixFields]));
         if (!$entriesService->saveEntryType($entryType)) {
-            return ['success' => false, 'message' => 'Unable to save the presets\' entry type: ' . implode(' ', $entryType->getFirstErrors())];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Unable to save the presets’ entry type: {error}', ['error' => implode(' ', $entryType->getFirstErrors())])];
         }
 
         $section = $this->getSection() ?? new Section([
             'handle' => self::SECTION_HANDLE,
-            'name' => 'Block presets',
+            'name' => 'Block presets', // i18n-exempt: a section the Toolkit creates
             'type' => Section::TYPE_CHANNEL,
             'enableVersioning' => true,
             'propagationMethod' => PropagationMethod::All,
@@ -259,10 +259,10 @@ class BlockPresetsService extends Component
         $section->setSiteSettings($siteSettings);
 
         if (!$entriesService->saveSection($section)) {
-            return ['success' => false, 'message' => 'Unable to save the presets\' section: ' . implode(' ', $section->getFirstErrors())];
+            return ['success' => false, 'message' => Craft::t('toolkit', 'Unable to save the presets’ section: {error}', ['error' => implode(' ', $section->getFirstErrors())])];
         }
 
-        return ['success' => true, 'message' => 'Block presets are set up: create them in Entries → Block presets.'];
+        return ['success' => true, 'message' => Craft::t('toolkit', 'Block presets are set up: create them in Entries → Block presets.')];
     }
 
     /**
@@ -284,7 +284,7 @@ class BlockPresetsService extends Component
             fn($element) => $element instanceof EntryTitleField,
         ))[0] ?? new EntryTitleField();
 
-        $tab = $layout->getTabs()[0] ?? new FieldLayoutTab(['name' => 'Preset', 'layout' => $layout]);
+        $tab = $layout->getTabs()[0] ?? new FieldLayoutTab(['name' => 'Preset', 'layout' => $layout]); // i18n-exempt: a tab the Toolkit creates
         $tab->setElements([
             $title,
             ...array_map(fn(FieldInterface $field) => $existing[$field->handle] ?? new CustomField($field), $fields),

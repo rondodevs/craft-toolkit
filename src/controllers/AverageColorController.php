@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\AverageColorScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -18,8 +19,8 @@ class AverageColorController extends ApiController
                 'volumeIds' => (array)$this->body('volumeIds', []),
             ]);
 
-            return $this->asSaved('Average color settings saved.', AverageColorScreen::props());
-        }, 'Unable to save the average color settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Average color settings saved.'), AverageColorScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the average color settings.'));
     }
 
     public function actionCreateField(): Response
@@ -29,7 +30,7 @@ class AverageColorController extends ApiController
 
         return $this->attempt(
             fn() => $this->asResult(Toolkit::getInstance()->averageColor->ensureFieldOnVolume($volumeId), ['props' => AverageColorScreen::props()]),
-            'Unable to create the averageColor field.',
+            Craft::t('toolkit', 'Unable to create the averageColor field.'),
         );
     }
 }

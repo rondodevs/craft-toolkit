@@ -70,7 +70,7 @@ final class RequestSigner
             $securityKey = Compat::appSecret();
 
             if ($securityKey === '') {
-                throw new \RuntimeException('Craft has no security key (CRAFT_SECURITY_KEY, or APP_KEY on Craft 6): requests to the frontend cannot be signed.');
+                throw new \RuntimeException(Craft::t('toolkit', 'Craft has no security key (CRAFT_SECURITY_KEY, or APP_KEY on Craft 6): requests to the frontend cannot be signed.'));
             }
 
             self::$keyPair = sodium_crypto_sign_seed_keypair(hash_hmac('sha256', self::SEED_LABEL, $securityKey, true));

@@ -17,17 +17,17 @@ interface HealthScreenProps {
 defineProps<HealthScreenProps>()
 
 const state = {
-  ok: { label: 'Passed', color: 'green' },
-  warn: { label: 'Needs attention', color: 'orange' },
-  fail: { label: 'Failed', color: 'red' },
-  skip: { label: 'Skipped', color: 'disabled' },
+  ok: { label: t('Passed'), color: 'green' },
+  warn: { label: t('Needs attention'), color: 'orange' },
+  fail: { label: t('Failed'), color: 'red' },
+  skip: { label: t('Skipped'), color: 'disabled' },
 } as const
 
 const groups = ref<Group[]>([])
 
 const check = useAsyncAction<{ groups: Group[] }>('toolkit/health/check', {
-  idle: 'not checked',
-  pending: 'checking…',
+  idle: t('not checked'),
+  pending: t('checking…'),
 })
 
 // The summary's color comes from the worst check, not from the request succeeding
@@ -56,7 +56,7 @@ onMounted(runCheck)
   <div class="healthToolbar">
     <StatusLine :message="check.status.value.message" :error="check.status.value.error" :tone="summaryTone" />
     <Btn :loading="check.pending.value" @click="runCheck">
-      Check again
+      {{ t('Check again') }}
     </Btn>
   </div>
 

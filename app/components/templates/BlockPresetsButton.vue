@@ -68,7 +68,7 @@ const groups = computed(() => {
   for (const preset of pageItems.value)
     byGroup.set(preset.group, [...(byGroup.get(preset.group) ?? []), preset])
 
-  return [...byGroup].map(([name, items]) => ({ name: name || 'Other presets', items }))
+  return [...byGroup].map(([name, items]) => ({ name: name || t('Other presets'), items }))
 })
 
 const input = () => nestedInputOf(props.inputId)
@@ -90,7 +90,7 @@ async function choose(preset: BlockPreset) {
     added[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   catch (e: any) {
-    Craft.cp?.displayError(e?.message || 'Unable to add the preset.')
+    Craft.cp?.displayError(e?.message || t('Unable to add the preset.'))
   }
   finally {
     inserting.value = null
@@ -101,26 +101,26 @@ async function choose(preset: BlockPreset) {
 <template>
   <Teleport v-if="target" :to="target">
     <Btn aria-haspopup="dialog" variant="dashed" add @click="show">
-      Add preset
+      {{ t('Add preset') }}
     </Btn>
   </Teleport>
 
-  <Modal v-model="open" :title="`Add a preset to ${fieldName}`">
+  <Modal v-model="open" :title="t('Add a preset to {field}', { field: fieldName })">
     <div class=":uno: mb-4">
-      <TextInput v-model="search" type="search" placeholder="Search presets…" aria-label="Search presets" data-modal-focus />
+      <TextInput v-model="search" type="search" :placeholder="t('Search presets…')" :aria-label="t('Search presets')" data-modal-focus />
     </div>
 
     <p v-if="loading" class="light">
-      Loading presets…
+      {{ t('Loading presets…') }}
     </p>
     <p v-else-if="error" class="error">
       {{ error }}
     </p>
     <p v-else-if="!presets.length" class="light">
-      No presets for this field yet. Presets are entries of the “Block presets” section, with blocks in this field.
+      {{ t('No presets for this field yet. Presets are entries of the “Block presets” section, with blocks in this field.') }}
     </p>
     <p v-else-if="!groups.length" class="light">
-      No presets match “{{ search }}”.
+      {{ t('No presets match “{search}”.', { search }) }}
     </p>
 
     <section v-for="group in loading || error ? [] : groups" :key="group.name" class=":uno: mb-6">
@@ -134,7 +134,7 @@ async function choose(preset: BlockPreset) {
           type="button"
           class=":uno: p-0 text-left border border-hairline rounded-2 bg-white cursor-pointer transition-shadow overflow-hidden focus-visible:(outline-2 outline-blue-500 outline) disabled:(opacity-50 cursor-not-allowed) hover:enabled:shadow-md"
           :disabled="!insertable(preset) || inserting !== null"
-          :title="insertable(preset) ? `Add “${preset.title}”` : 'This field can’t take these blocks (block types or maximum reached)'"
+          :title="insertable(preset) ? t('Add “{preset}”', { preset: preset.title }) : t('This field can’t take these blocks (block types or maximum reached)')"
           @click="choose(preset)"
         >
           <div class=":uno: bg-gray-050 flex aspect-[16/10] items-center justify-center">
@@ -144,12 +144,12 @@ async function choose(preset: BlockPreset) {
           <div class=":uno: px-3 py-2">
             <strong class=":uno: block">{{ preset.title }}</strong>
             <span class=":uno: text-xs text-gray-500">
-              {{ inserting === preset.id ? 'Adding…' : `${preset.items.length} ${preset.items.length === 1 ? 'block' : 'blocks'}` }}
+              {{ inserting === preset.id ? t('Adding…') : tc(preset.items.length, '{count} block', '{count} blocks') }}
             </span>
           </div>
         </button>
       </div>
     </section>
-    <ListPagination v-if="!loading && !error" v-model="page" :total :page-size="pageSize" label="Preset pages" />
+    <ListPagination v-if="!loading && !error" v-model="page" :total :page-size="pageSize" :label="t('Preset pages')" />
   </Modal>
 </template>

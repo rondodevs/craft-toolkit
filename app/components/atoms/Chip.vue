@@ -34,7 +34,7 @@ const emit = defineEmits<{
       v-if="removable"
       type="button"
       class="removeChip"
-      :aria-label="`Remove ${label}`"
+      :aria-label="t('Remove {name}', { name: label })"
       @click="emit('remove')"
     >×</button>
   </span>

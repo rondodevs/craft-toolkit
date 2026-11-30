@@ -15,11 +15,11 @@ const props = withDefaults(defineProps<CalloutProps>(), {
 
 // The tone is in the words too, not only in the color
 const toneLabels: Record<CalloutTone, string> = {
-  neutral: 'Note',
-  info: 'Info',
-  success: 'Done',
-  warning: 'Warning',
-  error: 'Error',
+  neutral: t('Note'),
+  info: t('Info'),
+  success: t('Done'),
+  warning: t('Warning'),
+  error: t('Error'),
 }
 
 const icons: Record<CalloutTone, string> = {

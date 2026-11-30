@@ -52,7 +52,7 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
 
         try {
             if (!FFmpeg::isAvailable()) {
-                throw new Exception('FFmpeg/FFprobe not found where the queue worker runs: on craft-php, set ' . $service::ENV_VAR . '=true and redeploy');
+                throw new Exception(Craft::t('toolkit', 'FFmpeg/FFprobe not found where the queue worker runs: on craft-php, set {variable}=true and redeploy', ['variable' => $service::ENV_VAR]));
             }
 
             $profile = $service->getEncodingProfile();
@@ -114,7 +114,7 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
 
     protected function defaultDescription(): ?string
     {
-        return 'Encoding video';
+        return Craft::t('toolkit', 'Encoding video');
     }
 
     /**
@@ -166,7 +166,7 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
     {
         $format = FFmpeg::detectFormat($inputPath);
         [, $sourceHeight] = FFmpeg::sourceResolution($inputPath, $format)
-            ?? throw new Exception('Failed to detect the video resolution');
+            ?? throw new Exception(Craft::t('toolkit', 'Failed to detect the video resolution'));
 
         $variants = $profile->variantsFor($sourceHeight);
         $shouldStop = fn() => $this->wasReleased($queue);
@@ -226,7 +226,7 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
         $masterPath = $workDir . DIRECTORY_SEPARATOR . MasterPlaylist::FILENAME;
         file_put_contents($masterPath, MasterPlaylist::render($variants, $resolutions));
         $storage->upload([$masterPath]);
-        $this->setProgress($queue, 1, 'Master playlist uploaded');
+        $this->setProgress($queue, 1, Craft::t('toolkit', 'Master playlist uploaded'));
 
         $storage->deleteStaleFiles($segmentTag, $playlists, $progressiveFile);
     }

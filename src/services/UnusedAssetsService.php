@@ -95,10 +95,10 @@ class UnusedAssetsService extends Component
     public static function usedWhen(): array
     {
         return [
-            'It is related from any element, drafts, revisions and trashed entries included.',
-            'It is cited in rich text or a Link field (<code>{asset:ID}</code> reference tags).',
-            "It is a user photo, the Org Schema logo, or a video's Streaming Video poster.",
-            'It was uploaded less than ' . self::MIN_AGE_HOURS . ' hours ago.',
+            Craft::t('toolkit', 'It is related from any element, drafts, revisions and trashed entries included.'),
+            Craft::t('toolkit', 'It is cited in rich text or a Link field (<code>{asset:ID}</code> reference tags).'),
+            Craft::t('toolkit', 'It is a user photo, the Org Schema logo, or a video’s Streaming Video poster.'),
+            Craft::t('toolkit', 'It was uploaded less than {hours} hours ago.', ['hours' => self::MIN_AGE_HOURS]),
         ];
     }
 

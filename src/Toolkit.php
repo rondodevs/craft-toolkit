@@ -147,18 +147,18 @@ class Toolkit extends Plugin
                     $kvCache = Toolkit::getInstance()->kvCache;
 
                     if ($kvCache->isEnabled() && $kvCache->isEndpointUnreachable()) {
-                        $event->alerts[] = Craft::t('app', 'Toolkit: the Nuxt frontend cache endpoint is unreachable. Cache purges are being skipped until it comes back online.') .
-                            ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/kv-cache') . '">' . Craft::t('app', 'Review settings') . '</a>';
+                        $event->alerts[] = Craft::t('toolkit', 'Toolkit: the Nuxt frontend cache endpoint is unreachable. Cache purges are being skipped until it comes back online.') .
+                            ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/kv-cache') . '">' . Craft::t('toolkit', 'Review settings') . '</a>';
                     }
 
                     if (Craft::$app->getUser()->getIsAdmin()) {
                         $seo = Toolkit::getInstance()->seo;
 
                         if (EtherLegacy::isPluginEnabled() || $seo->getEtherFields() !== []) {
-                            $event->alerts[] = Craft::t('app', 'Toolkit now has its own SEO field: Ether SEO can be uninstalled. The existing GraphQL queries keep working, but they are deprecated and will be removed soon.') .
-                                ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/seo') . '">' . Craft::t('app', 'Migrate') . '</a>';
+                            $event->alerts[] = Craft::t('toolkit', 'Toolkit now has its own SEO field: Ether SEO can be uninstalled. The existing GraphQL queries keep working, but they are deprecated and will be removed soon.') .
+                                ' <a class="go nowrap" href="' . UrlHelper::cpUrl('toolkit/seo') . '">' . Craft::t('toolkit', 'Migrate') . '</a>';
                         } elseif ($seo->isEtherInComposer() && !$seo->isEtherInstalled()) {
-                            $event->alerts[] = Craft::t('app', 'Ether SEO is uninstalled: remove ether/seo from composer.json.');
+                            $event->alerts[] = Craft::t('toolkit', 'Ether SEO is uninstalled: remove ether/seo from composer.json.');
                         }
                     }
                 }

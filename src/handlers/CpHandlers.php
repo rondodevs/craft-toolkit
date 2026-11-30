@@ -61,7 +61,7 @@ class CpHandlers
                     if ($user->checkPermission($permission)) {
                         $item = ToolkitSections::all()[$section];
                         $event->navItems[] = [
-                            'label' => Craft::t('toolkit', $item['label']),
+                            'label' => $item['label'],
                             'url' => $item['route'],
                             'icon' => $item['icon'],
                         ];
@@ -73,7 +73,7 @@ class CpHandlers
                 }
 
                 $event->navItems[] = [
-                    'label' => 'Toolkit',
+                    'label' => 'Toolkit', // i18n-exempt: the plugin's name
                     'url' => 'toolkit',
                     'subnav' => array_map(
                         static fn(array $item): array => [

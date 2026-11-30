@@ -22,7 +22,7 @@ export async function action<T = Record<string, unknown>>(
   catch (error: any) {
     const body = error?.response?.data ?? {}
 
-    return { ok: false, message: body.message || 'Request failed.', data: body }
+    return { ok: false, message: body.message || t('Request failed.'), data: body }
   }
 }
 

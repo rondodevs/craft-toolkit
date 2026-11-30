@@ -74,7 +74,7 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
     <Callout v-else tone="neutral">
       {{ labels.emptyFields }}
     </Callout>
-    <ListPagination v-model="fieldPages.page.value" :total="fieldPages.total.value" :page-size="fieldPages.pageSize" label="SEO field pages" />
+    <ListPagination v-model="fieldPages.page.value" :total="fieldPages.total.value" :page-size="fieldPages.pageSize" :label="t('SEO field pages')" />
   </ScreenSection>
 
   <ScreenSection :title="labels.rules">
@@ -119,7 +119,7 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
     <Callout v-else tone="neutral">
       {{ labels.emptyRules }}
     </Callout>
-    <ListPagination v-model="usagePages.page.value" :total="usagePages.total.value" :page-size="usagePages.pageSize" label="SEO rule pages" />
+    <ListPagination v-model="usagePages.page.value" :total="usagePages.total.value" :page-size="usagePages.pageSize" :label="t('SEO rule pages')" />
   </ScreenSection>
 
   <ScreenSection v-if="orgSchemaFields.length" :title="labels.legacySchema" :description="labels.legacySchemaInstructions">
@@ -129,7 +129,7 @@ const hasLegacyFields = computed(() => props.etherInstalled || props.etherFields
         <code class="light">{{ field.handle }}</code>
       </li>
     </ul>
-    <ListPagination v-model="legacyPages.page.value" :total="legacyPages.total.value" :page-size="legacyPages.pageSize" label="Legacy field pages" />
+    <ListPagination v-model="legacyPages.page.value" :total="legacyPages.total.value" :page-size="legacyPages.pageSize" :label="t('Legacy field pages')" />
   </ScreenSection>
 
   <Modal v-model="migrationOpen" :title="labels.migration" narrow>

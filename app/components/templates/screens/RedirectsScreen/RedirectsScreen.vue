@@ -342,7 +342,7 @@ async function readFile(event: Event) {
           </tbody>
         </table>
       </div>
-      <ListPagination v-model="page" :total :page-size="pageSize" :disabled="reordering" label="Redirect pages" />
+      <ListPagination v-model="page" :total :page-size="pageSize" :disabled="reordering" :label="t('Redirect pages')" />
     </template>
     <Callout v-else-if="redirects.length" tone="neutral">
       <p>{{ labels.noMatches }}</p>
@@ -508,7 +508,7 @@ async function readFile(event: Event) {
           </tbody>
         </table>
       </div>
-      <ListPagination v-model="reviewPage" :total="reviewTotal" :page-size="reviewPageSize" label="CSV preview pages" />
+      <ListPagination v-model="reviewPage" :total="reviewTotal" :page-size="reviewPageSize" :label="t('CSV preview pages')" />
     </div>
     <div class="buttons toolkitActionBar">
       <Btn v-if="review?.added" variant="submit" :loading="importing" @click="applyImport">

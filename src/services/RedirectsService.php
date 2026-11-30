@@ -242,7 +242,7 @@ class RedirectsService extends Component
         $rule = $this->normalizeRule($data);
 
         if (!$this->table()->isAvailable()) {
-            throw new \RuntimeException('The redirects table could not be created.');
+            throw new \RuntimeException(Craft::t('toolkit', 'The redirects table could not be created.'));
         }
 
         $db = Craft::$app->getDb();
@@ -284,15 +284,15 @@ class RedirectsService extends Component
         $siteId = isset($data['siteId']) && $data['siteId'] !== '' && $data['siteId'] !== null ? (int)$data['siteId'] : null;
 
         if ($source === '' || $destination === '') {
-            throw new \InvalidArgumentException('A redirect needs a source and a destination.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'A redirect needs a source and a destination.'));
         }
 
         if (!in_array($statusCode, [301, 302, 307, 308], true)) {
-            throw new \InvalidArgumentException('The status code must be 301, 302, 307 or 308.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'The status code must be 301, 302, 307 or 308.'));
         }
 
         if ($siteId !== null && Craft::$app->getSites()->getSiteById($siteId) === null) {
-            throw new \InvalidArgumentException('Unknown site.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Unknown site.'));
         }
 
         return ['siteId' => $siteId, 'sourceUri' => $source, 'destination' => $destination, 'statusCode' => $statusCode];
@@ -330,7 +330,7 @@ class RedirectsService extends Component
             sort($current, SORT_NUMERIC);
 
             if ($current !== $sorted) {
-                throw new \InvalidArgumentException('The redirect list has changed. Reload the page before reordering.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'The redirect list has changed. Reload the page before reordering.'));
             }
 
             foreach ($submitted as $position => $id) {
@@ -357,20 +357,20 @@ class RedirectsService extends Component
     public function importCsv(string $csv, ?string $review = null): array
     {
         if (!$this->table()->isAvailable()) {
-            throw new \RuntimeException('The redirects table could not be created.');
+            throw new \RuntimeException(Craft::t('toolkit', 'The redirects table could not be created.'));
         }
 
         $mutex = Craft::$app->getMutex();
         $lock = 'toolkit-redirect-csv-import';
         if (!$mutex->acquire($lock, 10)) {
-            throw new \InvalidArgumentException('A redirect import is already in progress.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'A redirect import is already in progress.'));
         }
 
         try {
             $result = Craft::$app->getDb()->transaction(function() use ($csv, $review): array {
                 [$rows, $rules] = $this->planCsv($csv);
                 if ($review !== null && !hash_equals(hash('sha256', serialize([$rows, $rules])), $review)) {
-                    throw new \InvalidArgumentException('The import preview changed. Review the CSV again.');
+                    throw new \InvalidArgumentException(Craft::t('toolkit', 'The import preview changed. Review the CSV again.'));
                 }
 
                 if ($rules !== []) {
@@ -397,7 +397,7 @@ class RedirectsService extends Component
     private function planCsv(string $csv): array
     {
         if (strlen($csv) > 1024 * 1024) {
-            throw new \InvalidArgumentException('The CSV must be 1 MB or smaller.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'The CSV must be 1 MB or smaller.'));
         }
 
         $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? $csv;
@@ -414,7 +414,7 @@ class RedirectsService extends Component
             }
 
             if (count($rows) >= 2000) {
-                throw new \InvalidArgumentException('The CSV can contain up to 2,000 rules.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'The CSV can contain up to 2,000 rules.'));
             }
 
             if ($separator === null) {
@@ -427,7 +427,7 @@ class RedirectsService extends Component
 
             $cells = str_getcsv($line, $separator ?? ',', escape: '\\');
             $source = trim($cells[0] ?? '');
-            if ($first && in_array(strtolower($source), ['source', 'from', 'uri', 'old url'], true)) {
+            if ($first && in_array(strtolower($source), ['source', 'from', 'uri', 'old url'], true)) { // i18n-exempt: CSV headers
                 $first = false;
                 continue;
             }
@@ -441,10 +441,10 @@ class RedirectsService extends Component
 
             try {
                 if ($handle !== '' && $site === null) {
-                    throw new \InvalidArgumentException("Unknown site: $handle.");
+                    throw new \InvalidArgumentException(Craft::t('toolkit', 'Unknown site: {handle}.', ['handle' => $handle]));
                 }
                 if ($status !== '' && !in_array($status, ['301', '302', '307', '308'], true)) {
-                    throw new \InvalidArgumentException('Invalid HTTP status code.');
+                    throw new \InvalidArgumentException(Craft::t('toolkit', 'Invalid HTTP status code.'));
                 }
 
                 $rule = $this->normalizeRule([
@@ -455,7 +455,7 @@ class RedirectsService extends Component
                 ]);
                 $key = $this->key($site?->id, $source);
                 if (isset($existing[$key])) {
-                    throw new \InvalidArgumentException('This source and site already have a rule.');
+                    throw new \InvalidArgumentException(Craft::t('toolkit', 'This source and site already have a rule.'));
                 }
 
                 $rules[] = $rule;
@@ -480,7 +480,7 @@ class RedirectsService extends Component
     public function exportCsv(): string
     {
         $out = fopen('php://temp', 'r+');
-        fputcsv($out, ['source', 'destination', 'status', 'site', 'hits', 'last hit'], escape: '\\');
+        fputcsv($out, ['source', 'destination', 'status', 'site', 'hits', 'last hit'], escape: '\\'); // i18n-exempt: CSV headers
 
         foreach ($this->all() as $redirect) {
             fputcsv($out, [
@@ -548,7 +548,7 @@ class RedirectsService extends Component
 
     public function setAutoEnabled(bool $enabled): void
     {
-        Craft::$app->getProjectConfig()->set('toolkit.redirects.auto', $enabled, 'Toolkit: automatic redirects');
+        Craft::$app->getProjectConfig()->set('toolkit.redirects.auto', $enabled, 'Toolkit: automatic redirects'); // i18n-exempt: a project config message
     }
 
     /**

@@ -175,6 +175,29 @@ Rules:
 - `src/web/dist` is not committed: CI builds it into each release tag.
 - ESLint is `@studio-fes/eslint-config` (antfu): no semicolons, single quotes, 2 spaces.
 
+## Translations
+
+The CP is in Italian, French and Spanish as well as English, in the CP language of each user.
+
+- **One source:** `src/translations/<language>/toolkit.json`, keyed by the English text. PHP reads it
+  through `Craft::t('toolkit', …)` (`toolkit.php` loads the JSON), the CP app through `t()` /
+  `tc()` / `<Translate>` (`app/utils/i18n.ts`, loaded before any island mounts).
+- **Write whole sentences** with `{placeholders}`, never pieces joined together: `t('Purge {count}
+  tags', { count })`, `Craft::t('toolkit', 'Unknown site: {handle}.', ['handle' => $handle])`. A
+  sentence with markup in it is a `<Translate>` with slots, or a `v-html` of a `t()` whose
+  translation keeps the tags (write `&amp;lt;` for a literal `<` in a template attribute).
+- **Plurals:** `tc(count, 'one form', 'other form')` in the app, ICU in PHP
+  (`{count, plural, one{# job} other{# jobs}}`).
+- **Stays in English:** what the Toolkit creates in a project (field, section, tab names: they end
+  up in project config), Cloudflare's own setting names, HTTP headers, SQL, command lines,
+  GraphQL descriptions, logs. Mark such a line `i18n-exempt: <reason>`.
+- **Terms** follow Craft's own translations (IT entry = articolo, ES asset = activo, FR/ES Matrix
+  = Matrice/Matriz) so the Toolkit reads like the rest of the CP.
+- **`pnpm lint` fails** (`scripts/check-translations.mjs`) on text not translated in a template,
+  a script or PHP, and on a key missing from a language or unused. `node
+  scripts/check-translations.mjs --write` adds new keys (empty) to every language and drops the
+  unused ones; then translate them.
+
 ## Comments and docs
 
 - Comments say **why** (the constraint, the Craft behavior being worked around), in one or two

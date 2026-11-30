@@ -221,30 +221,30 @@ onBeforeUnmount(() => {
 <template>
   <div v-show="isEmail" ref="root" class=":uno: mt-3 flex gap-2 items-center">
     <Btn small @click="edit">
-      {{ hasMessage ? 'Edit subject and body' : 'Add subject and body' }}
+      {{ hasMessage ? t('Edit subject and body') : t('Add subject and body') }}
     </Btn>
     <span v-if="hasMessage" class=":uno: text-light min-w-0 truncate">{{ summary }}</span>
   </div>
 
-  <Modal v-model="open" title="Email subject and body" narrow>
+  <Modal v-model="open" :title="t('Email subject and body')" narrow>
     <form v-bind="formProps" @submit.prevent="apply">
-      <FormTextField name="subject" label="Subject" />
+      <FormTextField name="subject" :label="t('Subject')" />
       <FormTextAreaField
         name="body"
-        label="Body"
+        :label="t('Body')"
         :rows="6"
-        :warning="length > maxLength ? `The link would be ${length} characters long, over this field's Max Length (${maxLength}). Shorten the body, or raise Max Length (or turn on URL Suffix) in the field's settings.` : undefined"
+        :warning="length > maxLength ? t('The link would be {length} characters long, over this field’s Max Length ({maxLength}). Shorten the body, or raise Max Length (or turn on URL Suffix) in the field’s settings.', { length, maxLength }) : undefined"
       />
       <div class=":uno: flex gap-3 items-center justify-between">
         <Btn variant="tertiary" :disabled="!draft.subject && !draft.body" @click="clear">
-          Reset
+          {{ t('Reset') }}
         </Btn>
         <div class="buttons">
           <Btn @click="open = false">
-            Cancel
+            {{ t('Cancel') }}
           </Btn>
           <Btn type="submit" variant="submit">
-            Apply
+            {{ t('Apply') }}
           </Btn>
         </div>
       </div>

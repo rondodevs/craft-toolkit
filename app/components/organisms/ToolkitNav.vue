@@ -15,7 +15,7 @@ defineProps<ToolkitNavProps>()
 </script>
 
 <template>
-  <nav class="toolkitNav toolkitTabs" aria-label="Toolkit sections">
+  <nav class="toolkitNav toolkitTabs" :aria-label="t('Toolkit sections')">
     <a
       v-for="item in items"
       :key="item.id"

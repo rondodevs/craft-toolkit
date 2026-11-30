@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const layers = [
-  { id: 'craft', label: 'Craft caches' },
-  { id: 'frontend', label: 'Frontend cache' },
-  { id: 'cloudflare', label: 'Cloudflare cache' },
+  { id: 'craft', label: t('Craft caches') },
+  { id: 'frontend', label: t('Frontend cache') },
+  { id: 'cloudflare', label: t('Cloudflare cache') },
 ] as const
 
 type CacheLayer = typeof layers[number]['id']
@@ -16,10 +16,10 @@ const all = computed({
 const { run, pending, status } = useAsyncAction('toolkit/purge/selected', {
   confirm: () => {
     const labels = layers.filter(layer => selected.value.includes(layer.id)).map(layer => layer.label)
-    return `Clear the selected caches? ${labels.join(', ')}.`
+    return t('Clear the selected caches? {caches}.', { caches: labels.join(', ') })
   },
   idle: '',
-  pending: 'Purging…',
+  pending: t('Purging…'),
 })
 
 function toggle(id: CacheLayer, checked: boolean) {
@@ -36,11 +36,11 @@ function purge() {
 
 <template>
   <section class="advancedScreen">
-    <h2>Toolkit caches</h2>
+    <h2>{{ t('Toolkit caches') }}</h2>
     <form @submit.prevent="purge">
-      <fieldset class="checkbox-select" aria-label="Cache layers" :disabled="pending">
+      <fieldset class="checkbox-select" :aria-label="t('Cache layers')" :disabled="pending">
         <div class="selectAll">
-          <Checkbox v-model="all" label="All" />
+          <Checkbox v-model="all" :label="t('All')" />
         </div>
         <div v-for="layer in layers" :key="layer.id" class="checkbox-select-item">
           <Checkbox
@@ -53,7 +53,7 @@ function purge() {
 
       <div class="buttons toolkitActionBar">
         <Btn class="secondary" type="submit" variant="submit" :disabled="!selected.length" :loading="pending">
-          {{ all ? 'Purge all caches' : 'Purge selected caches' }}
+          {{ all ? t('Purge all caches') : t('Purge selected caches') }}
         </Btn>
         <div class="utility-status" :class="{ error: status.error }" role="status">
           {{ status.message }}

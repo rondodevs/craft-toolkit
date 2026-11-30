@@ -135,12 +135,12 @@ final class SettingsTable
             $json = json_encode($update(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             $tempPath = tempnam(dirname($path), '.toolkit-');
             if ($tempPath === false) {
-                throw new \RuntimeException('Could not create a temporary settings file.');
+                throw new \RuntimeException('Could not create a temporary settings file.'); // i18n-exempt: internal error
             }
 
             try {
                 if (file_put_contents($tempPath, $json) !== strlen($json) || !rename($tempPath, $path)) {
-                    throw new \RuntimeException('Could not write the settings file.');
+                    throw new \RuntimeException('Could not write the settings file.'); // i18n-exempt: internal error
                 }
             } finally {
                 if (is_file($tempPath)) {

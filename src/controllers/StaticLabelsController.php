@@ -24,7 +24,7 @@ class StaticLabelsController extends ApiController
             // Labels show up on every page: no single tag covers them
             Toolkit::getInstance()->kvCache->purgeAfterSave(null);
 
-            return $this->asSaved('Static labels saved.', StaticLabelsScreen::props());
-        }, 'Unable to save the static labels.');
+            return $this->asSaved(Craft::t('toolkit', 'Static labels saved.'), StaticLabelsScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the static labels.'));
     }
 }

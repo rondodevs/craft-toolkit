@@ -82,7 +82,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             {{ title }}
           </h3>
           <Btn @click="open = false">
-            Close
+            {{ t('Close') }}
           </Btn>
         </div>
         <div class=":uno: toolkitDialogBody p-4 overflow-auto">

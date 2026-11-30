@@ -227,7 +227,7 @@ function submit() {
           </Btn>
         </template>
       </Callout>
-      <ListPagination v-model="page" :total :page-size="pageSize" label="Label pages" />
+      <ListPagination v-model="page" :total :page-size="pageSize" :label="t('Label pages')" />
     </div>
 
     <Modal :model-value="!!editing" :title="editing?.original ? labels.editLabel : labels.addLabel" narrow @update:model-value="editing = undefined">

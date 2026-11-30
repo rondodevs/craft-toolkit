@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build",
-    "lint": "eslint . && node scripts/check-spacing.mjs",
+    "lint": "eslint . && node scripts/check-spacing.mjs && node scripts/check-translations.mjs",
     "lint:fix": "eslint . --fix && node scripts/check-spacing.mjs --fix",
     "typecheck": "vue-tsc --noEmit",
     "test": "pnpm lint && pnpm typecheck"

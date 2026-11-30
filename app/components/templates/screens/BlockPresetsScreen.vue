@@ -43,14 +43,14 @@ const form = useForm(() => ({
 
 const options = computed(() => props.fields.map(field => ({ ...field, id: String(field.id) })))
 const selected = computed(() => options.value.filter(field => form.value.fieldIds.includes(field.id)))
-const viewModes = { blocks: 'Inline', cards: 'Cards', index: 'Element index' } as const
+const viewModes = { blocks: t('Inline'), cards: t('Cards'), index: t('Element index') }
 
 // Where the button shows: inline always, cards when allowed, never in the element index mode
 function offersPresets(field: Pick<MatrixField, 'viewMode'>) {
   return field.viewMode === 'blocks' || (field.viewMode === 'cards' && form.value.cards)
 }
 const volumeOptions = computed(() => [
-  { label: 'Any volume', value: '' },
+  { label: t('Any volume'), value: '' },
   ...props.volumes.map(volume => ({ label: volume.name, value: String(volume.id) })),
 ])
 
@@ -76,16 +76,16 @@ async function setUp() {
     <ToggleField
       id="tk-block-presets-enabled"
       v-model="form.enabled"
-      label="Block presets"
-      instructions="An “Add preset” button next to “New block”. Switching it off keeps the presets."
+      :label="t('Block presets')"
+      :instructions="t('An “Add preset” button next to “New block”. Switching it off keeps the presets.')"
     />
 
     <Field
-      label="Matrix fields"
-      instructions="Choose the fields that show the Add preset button."
+      :label="t('Matrix fields')"
+      :instructions="t('Choose the fields that show the Add preset button.')"
     >
       <p v-if="!fields.length" class="light">
-        No Matrix fields found.
+        {{ t('No Matrix fields found.') }}
       </p>
       <template v-else>
         <div v-if="selected.length" class=":uno: mb-2 flex flex-wrap gap-2">
@@ -96,11 +96,11 @@ async function setUp() {
             removable
             @remove="form.fieldIds = form.fieldIds.filter(id => id !== field.id)"
           >
-            <Badge :tone="offersPresets(field) ? 'neutral' : 'warning'" :title="offersPresets(field) ? '' : 'No “Add preset” button in this view mode'">
+            <Badge :tone="offersPresets(field) ? 'neutral' : 'warning'" :title="offersPresets(field) ? '' : t('No “Add preset” button in this view mode')">
               {{ viewModes[field.viewMode] }}
             </Badge>
             <Badge v-if="status.sectionExists" :tone="field.inPresets ? 'ok' : 'missing'">
-              {{ field.inPresets ? 'In presets' : 'Not in presets yet' }}
+              {{ field.inPresets ? t('In presets') : t('Not in presets yet') }}
             </Badge>
           </Chip>
         </div>
@@ -109,8 +109,8 @@ async function setUp() {
           v-model="form.fieldIds"
           :options
           :text="field => `${field.name} (${field.handle})`"
-          placeholder="Search Matrix fields…"
-          empty-text="No matching fields."
+          :placeholder="t('Search Matrix fields…')"
+          :empty-text="t('No matching fields.')"
         >
           <template #option="{ option }">
             <span>{{ option.name }} ({{ option.handle }})</span>
@@ -123,44 +123,44 @@ async function setUp() {
     <ToggleField
       id="tk-block-presets-cards"
       v-model="form.cards"
-      label="Also on fields shown as cards"
-      instructions="Shows the button next to “New” in cards mode too."
+      :label="t('Also on fields shown as cards')"
+      :instructions="t('Shows the button next to “New” in cards mode too.')"
     />
 
     <Field
       id="tk-block-presets-volume"
-      label="Screenshots volume"
-      instructions="Where the presets' screenshots are uploaded."
+      :label="t('Screenshots volume')"
+      :instructions="t('Where the presets\' screenshots are uploaded.')"
     >
       <SelectInput id="tk-block-presets-volume" v-model="form.volumeId" :options="volumeOptions" />
     </Field>
 
     <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
+        {{ t('Save settings') }}
       </Btn>
     </div>
   </form>
 
-  <ScreenSection title="Presets section">
+  <ScreenSection :title="t('Presets section')">
     <template #description>
       <template v-if="status.sectionExists">
-        {{ status.presetCount }} {{ status.presetCount === 1 ? 'preset' : 'presets' }}.
-        <a v-if="status.sectionUrl" :href="status.sectionUrl">Manage the presets</a>
+        {{ tc(status.presetCount, '{count} preset.', '{count} presets.') }}
+        <a v-if="status.sectionUrl" :href="status.sectionUrl">{{ t('Manage the presets') }}</a>
       </template>
       <template v-else>
-        The “Block presets” section doesn't exist yet: set it up after saving the fields above.
+        {{ t('The “Block presets” section doesn’t exist yet: set it up after saving the fields above.') }}
       </template>
     </template>
 
     <Callout v-if="needsSetUp && !allowAdminChanges" tone="warning">
-      Admin changes are disabled in this environment: set up the presets where they're allowed, then deploy the project config.
+      {{ t('Admin changes are disabled in this environment: set up the presets where they’re allowed, then deploy the project config.') }}
     </Callout>
-    <Callout v-else-if="needsSetUp" tone="info" :title="status.sectionExists ? 'The section is out of date' : 'Set up the section'">
-      <p>Creates (or updates) the “Block presets” section and its entry type: title, group, screenshot, and the saved Matrix fields.</p>
+    <Callout v-else-if="needsSetUp" tone="info" :title="status.sectionExists ? t('The section is out of date') : t('Set up the section')">
+      <p>{{ t('Creates (or updates) the “Block presets” section and its entry type: title, group, screenshot, and the saved Matrix fields.') }}</p>
       <template #actions>
         <Btn :loading="settingUp" @click="setUp">
-          {{ status.sectionExists ? 'Update the presets section' : 'Set up the presets section' }}
+          {{ status.sectionExists ? t('Update the presets section') : t('Set up the presets section') }}
         </Btn>
       </template>
     </Callout>

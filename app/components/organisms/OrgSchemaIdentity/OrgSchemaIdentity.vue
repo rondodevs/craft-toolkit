@@ -49,7 +49,7 @@ const hasLegacyType = entry.value.type === 'ProfessionalService'
 const typeName = (type: string) => labels.types[type] ?? type.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 const typeOptions = computed(() => {
   const term = typeSearch.value.trim().toLowerCase()
-  const common = ['Organization', 'LocalBusiness', 'Person', 'Corporation', 'EducationalOrganization', 'MedicalClinic']
+  const common = ['Organization', 'LocalBusiness', 'Person', 'Corporation', 'EducationalOrganization', 'MedicalClinic'] // i18n-exempt: schema.org types
   const types = term ? props.types : Array.from(new Set([entry.value.type, ...common])).filter(type => props.types.includes(type))
 
   return types.filter(type => (type !== 'ProfessionalService' || hasLegacyType)

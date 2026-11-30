@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\services\PurgeService;
 use rondodevs\toolkit\Toolkit;
 use yii\web\BadRequestHttpException;
@@ -25,12 +26,12 @@ class PurgeController extends ApiController
 
         $layers = $this->body('layers');
         if (!is_array($layers) || $layers === []) {
-            throw new BadRequestHttpException('Select at least one cache layer.');
+            throw new BadRequestHttpException(Craft::t('toolkit', 'Select at least one cache layer.'));
         }
 
         foreach ($layers as $layer) {
             if (!in_array($layer, PurgeService::LAYERS, true)) {
-                throw new BadRequestHttpException('Unknown cache layer.');
+                throw new BadRequestHttpException(Craft::t('toolkit', 'Unknown cache layer.'));
             }
         }
 

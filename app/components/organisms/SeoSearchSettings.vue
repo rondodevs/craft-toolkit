@@ -21,14 +21,14 @@ const placeholder = 'https://'
 
 <template>
   <div>
-    <Field label="Robots" :instructions="defaultRobots.length ? `Always applied by the field: ${defaultRobots.join(', ')}.` : undefined">
+    <Field :label="t('Robots')" :instructions="defaultRobots.length ? t('Always applied by the field: {directives}.', { directives: defaultRobots.join(', ') }) : undefined">
       <CheckboxGroup v-model="robots" :options="robotsOptions" :name="inputName(name, 'robots')" />
     </Field>
 
     <Field
       :id="`${id}-canonical`"
-      label="Canonical URL"
-      instructions="Empty: the page's own URL. Set it when the same content lives at another URL."
+      :label="t('Canonical URL')"
+      :instructions="t('Empty: the page\'s own URL. Set it when the same content lives at another URL.')"
     >
       <TextInput :id="`${id}-canonical`" v-model="canonical" :name="inputName(name, 'canonical')" type="url" :placeholder />
     </Field>

@@ -23,18 +23,18 @@ const { save, saving } = useScreenSave<SiteConfigScreenProps>('toolkit/site-conf
 <template>
   <form @submit.prevent="save(form)">
     <div class="toolkitSettingsGrid">
-      <Field id="tk-site-name" label="Site name">
+      <Field id="tk-site-name" :label="t('Site name')">
         <TextInput id="tk-site-name" v-model="form.siteName" :placeholder="defaults.siteName" />
       </Field>
 
-      <Field id="tk-site-url" label="Site URL">
+      <Field id="tk-site-url" :label="t('Site URL')">
         <TextInput id="tk-site-url" v-model="form.siteUrl" type="url" :placeholder="defaults.siteUrl" />
       </Field>
     </div>
 
     <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
+        {{ t('Save settings') }}
       </Btn>
     </div>
   </form>

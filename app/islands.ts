@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { createApp, h, nextTick } from 'vue'
+import { loadTranslations } from './utils/i18n'
 
 // The PHP side renders `<div data-tk-app="name" data-props="{…}">` (Island::render)
 const islands: Record<string, () => Promise<{ default: Component }>> = {
@@ -49,6 +50,8 @@ export async function mountIsland(el: HTMLElement): Promise<() => void> {
   if (!load)
     return () => {}
 
+  // Before the component: its module-level labels are translated when it's imported
+  await loadTranslations()
   const { default: component } = await load()
   const props = JSON.parse(el.dataset.props || '{}')
   const app = createApp({ render: () => h(component, props) })

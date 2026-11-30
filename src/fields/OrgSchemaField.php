@@ -26,7 +26,7 @@ class OrgSchemaField extends Field
 
     public static function displayName(): string
     {
-        return 'Org Schema (deprecated)';
+        return Craft::t('toolkit', 'Org Schema (deprecated)');
     }
 
     public static function icon(): string
@@ -64,7 +64,7 @@ class OrgSchemaField extends Field
     {
         $name = Craft::$app->getView()->namespaceInputName($this->handle);
 
-        return Html::tag('p', 'Deprecated: merge this field into the SEO field from Toolkit → SEO.', ['class' => 'warning'])
+        return Html::tag('p', Craft::t('toolkit', 'Deprecated: merge this field into the SEO field from Toolkit → SEO.'), ['class' => 'warning'])
             . Island::render('org-schema-field', SchemaPieces::inputProps($name, is_array($value) ? $value : []));
     }
 
@@ -74,10 +74,10 @@ class OrgSchemaField extends Field
             [
                 function(ElementInterface $element) {
                     $value = $element->getFieldValue($this->handle);
-                    $error = is_array($value) ? SchemaPieces::error($value) : null;
+                    $error = is_array($value) ? SchemaPieces::error($value, $this->getUiLabel()) : null;
 
                     if ($error !== null) {
-                        $element->addError("field:$this->handle", $this->getUiLabel() . ' ' . $error);
+                        $element->addError("field:$this->handle", $error);
                     }
                 },
             ],

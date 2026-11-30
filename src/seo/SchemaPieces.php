@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\seo;
 
+use Craft;
 use HumanMade\SchemaOrgValidator\Profiles;
 use HumanMade\SchemaOrgValidator\RuleProfile;
 use HumanMade\SchemaOrgValidator\Validator;
@@ -59,67 +60,70 @@ class SchemaPieces
     /**
      * Human-friendly labels for the basic-field property keys below.
      */
-    public const PROPERTY_LABELS = [
-        'name' => 'Name',
-        'legalName' => 'Legal name',
-        'description' => 'Description',
-        'url' => 'URL',
-        'image' => 'Image URL',
-        'logo' => 'Logo URL',
-        'email' => 'Email',
-        'telephone' => 'Telephone',
-        'jobTitle' => 'Job title',
-        'worksFor' => 'Works for (organization)',
-        'sku' => 'SKU',
-        'brand' => 'Brand',
-        'price' => 'Price',
-        'priceCurrency' => 'Price currency (ISO 4217, e.g. EUR)',
-        'priceRange' => 'Price range (e.g. $$)',
-        'availability' => 'Availability (e.g. InStock, OutOfStock)',
-        'startDate' => 'Start date',
-        'endDate' => 'End date',
-        'location' => 'Location',
-        'locationName' => 'Place name',
-        'organizer' => 'Organizer',
-        'headline' => 'Headline',
-        'datePublished' => 'Date published',
-        'dateModified' => 'Date modified',
-        'author' => 'Author name',
-        'publisher' => 'Publisher',
-        'articleSection' => 'Section',
-        'reviewBody' => 'Review body',
-        'thumbnailUrl' => 'Thumbnail URL',
-        'uploadDate' => 'Upload date',
-        'duration' => 'Duration (ISO 8601, e.g. PT1H30M)',
-        'contentUrl' => 'Content URL',
-        'embedUrl' => 'Embed URL',
-        'caption' => 'Caption',
-        'title' => 'Title',
-        'datePosted' => 'Date posted',
-        'employmentType' => 'Employment type',
-        'hiringOrganization' => 'Hiring organization',
-        'jobLocation' => 'Job location',
-        'baseSalary' => 'Base salary',
-        'provider' => 'Provider',
-        'courseCode' => 'Course code',
-        'prepTime' => 'Prep time (ISO 8601)',
-        'cookTime' => 'Cook time (ISO 8601)',
-        'totalTime' => 'Total time (ISO 8601)',
-        'recipeYield' => 'Recipe yield (e.g. 4 servings)',
-        'estimatedCost' => 'Estimated cost',
-        'foundingDate' => 'Founding date',
-        'openingHours' => 'Opening hours (e.g. Mo-Fr 09:00-18:00)',
-        'address' => 'Address (single line)',
-        'streetAddress' => 'Street address',
-        'addressLocality' => 'City',
-        'addressRegion' => 'Region / State',
-        'postalCode' => 'Postal code',
-        'addressCountry' => 'Country code (e.g. US)',
-        'latitude' => 'Latitude (e.g. 41.9028)',
-        'longitude' => 'Longitude (e.g. 12.4964)',
-        'inLanguage' => 'Language (e.g. en-US)',
-        'position' => 'Position (order in the list)',
-    ];
+    public static function propertyLabels(): array
+    {
+        return [
+            'name' => Craft::t('toolkit', 'Name'),
+            'legalName' => Craft::t('toolkit', 'Legal name'),
+            'description' => Craft::t('toolkit', 'Description'),
+            'url' => Craft::t('toolkit', 'URL'),
+            'image' => Craft::t('toolkit', 'Image URL'),
+            'logo' => Craft::t('toolkit', 'Logo URL'),
+            'email' => Craft::t('toolkit', 'Email'),
+            'telephone' => Craft::t('toolkit', 'Telephone'),
+            'jobTitle' => Craft::t('toolkit', 'Job title'),
+            'worksFor' => Craft::t('toolkit', 'Works for (organization)'),
+            'sku' => Craft::t('toolkit', 'SKU'),
+            'brand' => Craft::t('toolkit', 'Brand'),
+            'price' => Craft::t('toolkit', 'Price'),
+            'priceCurrency' => Craft::t('toolkit', 'Price currency (ISO 4217, e.g. EUR)'),
+            'priceRange' => Craft::t('toolkit', 'Price range (e.g. $$)'),
+            'availability' => Craft::t('toolkit', 'Availability (e.g. InStock, OutOfStock)'),
+            'startDate' => Craft::t('toolkit', 'Start date'),
+            'endDate' => Craft::t('toolkit', 'End date'),
+            'location' => Craft::t('toolkit', 'Location'),
+            'locationName' => Craft::t('toolkit', 'Place name'),
+            'organizer' => Craft::t('toolkit', 'Organizer'),
+            'headline' => Craft::t('toolkit', 'Headline'),
+            'datePublished' => Craft::t('toolkit', 'Date published'),
+            'dateModified' => Craft::t('toolkit', 'Date modified'),
+            'author' => Craft::t('toolkit', 'Author name'),
+            'publisher' => Craft::t('toolkit', 'Publisher'),
+            'articleSection' => Craft::t('toolkit', 'Section'),
+            'reviewBody' => Craft::t('toolkit', 'Review body'),
+            'thumbnailUrl' => Craft::t('toolkit', 'Thumbnail URL'),
+            'uploadDate' => Craft::t('toolkit', 'Upload date'),
+            'duration' => Craft::t('toolkit', 'Duration (ISO 8601, e.g. PT1H30M)'),
+            'contentUrl' => Craft::t('toolkit', 'Content URL'),
+            'embedUrl' => Craft::t('toolkit', 'Embed URL'),
+            'caption' => Craft::t('toolkit', 'Caption'),
+            'title' => Craft::t('toolkit', 'Title'),
+            'datePosted' => Craft::t('toolkit', 'Date posted'),
+            'employmentType' => Craft::t('toolkit', 'Employment type'),
+            'hiringOrganization' => Craft::t('toolkit', 'Hiring organization'),
+            'jobLocation' => Craft::t('toolkit', 'Job location'),
+            'baseSalary' => Craft::t('toolkit', 'Base salary'),
+            'provider' => Craft::t('toolkit', 'Provider'),
+            'courseCode' => Craft::t('toolkit', 'Course code'),
+            'prepTime' => Craft::t('toolkit', 'Prep time (ISO 8601)'),
+            'cookTime' => Craft::t('toolkit', 'Cook time (ISO 8601)'),
+            'totalTime' => Craft::t('toolkit', 'Total time (ISO 8601)'),
+            'recipeYield' => Craft::t('toolkit', 'Recipe yield (e.g. 4 servings)'),
+            'estimatedCost' => Craft::t('toolkit', 'Estimated cost'),
+            'foundingDate' => Craft::t('toolkit', 'Founding date'),
+            'openingHours' => Craft::t('toolkit', 'Opening hours (e.g. Mo-Fr 09:00-18:00)'),
+            'address' => Craft::t('toolkit', 'Address (single line)'),
+            'streetAddress' => Craft::t('toolkit', 'Street address'),
+            'addressLocality' => Craft::t('toolkit', 'City'),
+            'addressRegion' => Craft::t('toolkit', 'Region / State'),
+            'postalCode' => Craft::t('toolkit', 'Postal code'),
+            'addressCountry' => Craft::t('toolkit', 'Country code (e.g. US)'),
+            'latitude' => Craft::t('toolkit', 'Latitude (e.g. 41.9028)'),
+            'longitude' => Craft::t('toolkit', 'Longitude (e.g. 12.4964)'),
+            'inLanguage' => Craft::t('toolkit', 'Language (e.g. en-US)'),
+            'position' => Craft::t('toolkit', 'Position (order in the list)'),
+        ];
+    }
 
     /**
      * Input type overrides for basic-field property keys (defaults to "text").
@@ -239,7 +243,7 @@ class SchemaPieces
         foreach ($keys as $key) {
             $fields[] = [
                 'key' => $key,
-                'label' => self::PROPERTY_LABELS[$key] ?? ucfirst($key),
+                'label' => self::propertyLabels()[$key] ?? ucfirst($key),
                 'inputType' => self::PROPERTY_INPUT_TYPES[$key] ?? 'text',
             ];
         }
@@ -384,17 +388,17 @@ class SchemaPieces
     }
 
     /**
-     * The first problem that keeps the pieces from being saved, if any.
+     * The first problem that keeps the pieces from being saved, if any, naming the field.
      */
-    public static function error(array $pieces): ?string
+    public static function error(array $pieces, string $field): ?string
     {
         foreach ($pieces as $piece) {
             if (!empty($piece['hasError'])) {
-                return 'has a structured data row with invalid JSON properties.';
+                return Craft::t('toolkit', '{field} has a structured data row with invalid JSON properties.', ['field' => $field]);
             }
 
             if (empty($piece['type'])) {
-                return 'has a structured data row missing a schema.org type.';
+                return Craft::t('toolkit', '{field} has a structured data row missing a schema.org type.', ['field' => $field]);
             }
         }
 

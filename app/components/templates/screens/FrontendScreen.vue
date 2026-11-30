@@ -27,11 +27,11 @@ const form = useForm(() => props.settings)
 const { save, saving } = useScreenSave<FrontendScreenProps>('toolkit/frontend/save', p => emit('saved', p))
 
 const switches = [
-  { key: 'dataCache', label: 'Data cache', instructions: 'Caches GraphQL results.' },
-  { key: 'routeCache', label: 'Page cache', instructions: 'Caches page HTML. Requires the data cache.' },
-  { key: 'cdnCache', label: 'CDN headers', instructions: 'Requires the data cache.' },
-  { key: 'redirects', label: 'Redirects', instructions: 'Applies the rules from Redirects.' },
-  { key: 'llms', label: 'llms.txt', instructions: 'Serves /llms.txt from the SEO fields\' AI summaries.' },
+  { key: 'dataCache', label: t('Data cache'), instructions: t('Caches GraphQL results.') },
+  { key: 'routeCache', label: t('Page cache'), instructions: t('Caches page HTML. Requires the data cache.') },
+  { key: 'cdnCache', label: t('CDN headers'), instructions: t('Requires the data cache.') },
+  { key: 'redirects', label: t('Redirects'), instructions: t('Applies the rules from Redirects.') },
+  { key: 'llms', label: 'llms.txt', instructions: t('Serves /llms.txt from the SEO fields\' AI summaries.') },
 ] as const
 
 function needsDataCache(key: typeof switches[number]['key']) {
@@ -41,11 +41,11 @@ function needsDataCache(key: typeof switches[number]['key']) {
 
 <template>
   <Callout v-if="isDevMode" tone="warning">
-    Dev mode: the data cache is off unless you switch it on below.
+    {{ t('Dev mode: the data cache is off unless you switch it on below.') }}
   </Callout>
 
   <form @submit.prevent="save(form)">
-    <ScreenSection title="Features">
+    <ScreenSection :title="t('Features')">
       <ToggleField
         v-for="item in switches"
         :id="`tk-fe-${item.key}`"
@@ -54,34 +54,34 @@ function needsDataCache(key: typeof switches[number]['key']) {
         :label="item.label"
         :instructions="item.instructions"
         :disabled="needsDataCache(item.key)"
-        disabled-reason="Switch on the data cache first."
+        :disabled-reason="t('Switch on the data cache first.')"
       />
     </ScreenSection>
 
-    <ScreenSection title="Page cache">
+    <ScreenSection :title="t('Page cache')">
       <Field
         id="tk-fe-routeCacheMaxAge"
-        label="Max age (seconds)"
-        :tip="`Default: ${defaults.routeCacheMaxAge}`"
+        :label="t('Max age (seconds)')"
+        :tip="t('Default: {value}', { value: defaults.routeCacheMaxAge })"
       >
         <TextInput id="tk-fe-routeCacheMaxAge" v-model="form.routeCacheMaxAge" type="number" :min="1" :placeholder="defaults.routeCacheMaxAge" />
       </Field>
 
       <Field
         id="tk-fe-routeCacheExclude"
-        label="Never cache"
-        instructions="One path prefix per line, for example /account or /cart."
+        :label="t('Never cache')"
+        :instructions="t('One path prefix per line, for example /account or /cart.')"
       >
         <TextArea id="tk-fe-routeCacheExclude" v-model="form.routeCacheExclude" code :rows="3" placeholder="/account" />
       </Field>
     </ScreenSection>
 
-    <ScreenSection title="Connection">
+    <ScreenSection :title="t('Connection')">
       <Field
         id="tk-fe-internalUrl"
-        label="Internal URL"
-        instructions="Craft's address on the Docker network. Leave blank to use the detected address or $CRAFT_INTERNAL_URL."
-        :tip="resolvedInternalUrl ? `Now: ${resolvedInternalUrl}` : 'Now: none, the frontend uses the public URL'"
+        :label="t('Internal URL')"
+        :instructions="t('Craft\'s address on the Docker network. Leave blank to use the detected address or $CRAFT_INTERNAL_URL.')"
+        :tip="resolvedInternalUrl ? t('Now: {value}', { value: resolvedInternalUrl }) : t('Now: none, the frontend uses the public URL')"
       >
         <TextInput id="tk-fe-internalUrl" v-model="form.internalUrl" code :placeholder="defaults.internalUrl" />
       </Field>
@@ -89,7 +89,7 @@ function needsDataCache(key: typeof switches[number]['key']) {
 
     <div class="buttons toolkitActionBar">
       <Btn type="submit" variant="submit" :loading="saving">
-        Save settings
+        {{ t('Save settings') }}
       </Btn>
     </div>
   </form>

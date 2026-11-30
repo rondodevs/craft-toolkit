@@ -79,8 +79,8 @@ class RedirectsHandlers
             static function (RegisterCacheOptionsEvent $event): void {
                 $event->options[] = [
                     'key' => 'toolkit-redirects',
-                    'label' => 'Frontend redirects',
-                    'info' => 'The redirects the frontend has looked up and cached.',
+                    'label' => Craft::t('toolkit', 'Frontend redirects'),
+                    'info' => Craft::t('toolkit', 'The redirects the frontend has looked up and cached.'),
                     'action' => static fn() => Toolkit::getInstance()->redirects->purgeFrontend(),
                 ];
             }

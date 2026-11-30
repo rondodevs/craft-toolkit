@@ -13,14 +13,14 @@ const last = computed(() => Math.min(page.value * props.pageSize, props.total))
 </script>
 
 <template>
-  <nav v-if="pages > 1" class="listPagination" :aria-label="label || 'Pagination'">
+  <nav v-if="pages > 1" class="listPagination" :aria-label="label || t('Pagination')">
     <span class="light" role="status">{{ first }}–{{ last }} of {{ total }}</span>
     <div class="pageActions">
       <Btn :disabled="disabled || page <= 1" @click="page--">
-        Previous
+        {{ t('Previous') }}
       </Btn>
       <Btn :disabled="disabled || page >= pages" @click="page++">
-        Next
+        {{ t('Next') }}
       </Btn>
     </div>
   </nav>

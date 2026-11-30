@@ -27,7 +27,7 @@ const video = useTemplateRef<HTMLVideoElement>('video')
   <div v-if="transcript" class="video-transcript" tabindex="0" style="height: 30%;">
     <div class="video-transcript__inner">
       <h2 class="video-transcript__heading">
-        Transcript
+        {{ t('Transcript') }}
       </h2>
       <p class=":uno: video-transcript__text whitespace-pre-line">
         {{ transcript }}

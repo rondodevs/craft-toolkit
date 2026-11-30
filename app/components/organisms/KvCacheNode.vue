@@ -43,12 +43,12 @@ const sections = computed(() => {
 
 <template>
   <Note v-if="kind === 'empty'">
-    (empty list)
+    {{ t('(empty list)') }}
   </Note>
   <KvCacheTable v-else-if="kind === 'table'" :items="unwrapped as Json[]" />
   <div v-else-if="kind === 'list'">
     {{ scalarPages.pageItems.value.map(formatScalar).join(', ') }}
-    <ListPagination v-model="scalarPages.page.value" :total="scalarPages.total.value" :page-size="scalarPages.pageSize" label="Cache item pages" />
+    <ListPagination v-model="scalarPages.page.value" :total="scalarPages.total.value" :page-size="scalarPages.pageSize" :label="t('Cache item pages')" />
   </div>
   <dl v-else-if="kind === 'fields'" class=":uno: text-3 m-0 gap-x-3 gap-y-1 grid grid-cols-[max-content_1fr]">
     <template v-for="(item, key) in (unwrapped as Record<string, Json>)" :key>

@@ -43,7 +43,7 @@ function show(next: UnusedAssetsResult) {
 const find = useAsyncAction<UnusedAssetsResult>('toolkit/unused-assets/find')
 
 const trash = useAsyncAction<{ result: UnusedAssetsResult }>('toolkit/unused-assets/trash', {
-  confirm: () => `Move ${checked.value.length} assets to the trash?`,
+  confirm: () => tc(checked.value.length, 'Move {count} asset to the trash?', 'Move {count} assets to the trash?'),
 })
 
 const busy = computed(() => find.pending.value || trash.pending.value)
@@ -91,41 +91,51 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
 
 <template>
   <form class="assetToolbar toolkitInline" @submit.prevent="findUnused()">
-    <label for="tk-unused-volume">Volume</label>
+    <label for="tk-unused-volume">{{ t('Volume') }}</label>
     <SelectInput id="tk-unused-volume" v-model="volumeId" :options="volumes" :disabled="busy" />
     <Btn type="submit" :loading="find.pending.value" :disabled="volumeId === null || busy">
-      Find unused assets
+      {{ t('Find unused assets') }}
     </Btn>
   </form>
 
   <details class="toolkitDisclosure">
-    <summary>How the scan works</summary>
+    <summary>{{ t('How the scan works') }}</summary>
     <div class="toolkitDisclosureBody">
-      <p>An asset is never listed when:</p>
+      <p>{{ t('An asset is never listed when:') }}</p>
       <ul class="bullets light">
         <!-- Written by the service, with <code> in it -->
         <li v-for="reason in usedWhen" :key="reason" v-html="reason" />
       </ul>
       <p class="light">
-        Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren't seen: check the list before trashing.
+        {{ t('Plugins that store asset IDs in their own tables or JSON (e.g. some SEO plugins) aren’t seen: check the list before trashing.') }}
       </p>
     </div>
   </details>
 
   <template v-if="result">
     <Callout v-if="!result.assets.length" tone="success" live>
-      No unused assets in <strong>{{ result.volumeName }}</strong>.
+      <Translate text="No unused assets in {volume}.">
+        <template #volume>
+          <strong>{{ result.volumeName }}</strong>
+        </template>
+      </Translate>
     </Callout>
 
     <form v-else @submit.prevent="trashChecked">
       <p role="status">
-        <strong>{{ result.total }}</strong> unused {{ result.total === 1 ? 'asset' : 'assets' }} in <strong>{{ result.volumeName }}</strong>,
-        {{ totalSize }}{{ result.total > pageSize ? ' on this page' : '' }}.
+        <Translate :text="result.total > pageSize ? (result.total === 1 ? '{count} unused asset in {volume}, {size} on this page.' : '{count} unused assets in {volume}, {size} on this page.') : (result.total === 1 ? '{count} unused asset in {volume}, {size}.' : '{count} unused assets in {volume}, {size}.')" :params="{ size: totalSize }">
+          <template #count>
+            <strong>{{ result.total }}</strong>
+          </template>
+          <template #volume>
+            <strong>{{ result.volumeName }}</strong>
+          </template>
+        </Translate>
       </p>
       <div class="assetSelectionBar">
-        <span class="light" aria-live="polite">{{ checked.length }} selected on this page</span>
+        <span class="light" aria-live="polite">{{ t('{count} selected on this page', { count: checked.length }) }}</span>
         <Btn type="submit" :loading="trash.pending.value" :disabled="!checked.length || busy">
-          Move to trash
+          {{ t('Move to trash') }}
         </Btn>
       </div>
 
@@ -134,11 +144,11 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
           <thead>
             <tr>
               <th class="checkbox-cell">
-                <Checkbox v-model="allChecked" label="Select all assets on this page" hidden-label />
+                <Checkbox v-model="allChecked" :label="t('Select all assets on this page')" hidden-label />
               </th>
-              <th>Asset</th>
-              <th>Size</th>
-              <th>Uploaded</th>
+              <th>{{ t('Asset') }}</th>
+              <th>{{ t('Size') }}</th>
+              <th>{{ t('Uploaded') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +159,7 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
               <td>
                 <a :href="asset.cpEditUrl" class=":uno: inline-flex gap-2 items-center" target="_blank">
                   <img v-if="asset.thumbUrl" :src="asset.thumbUrl" alt="" class=":uno: rounded-sm size-7.5 object-cover">
-                  {{ asset.title }}<span class="visually-hidden"> (opens in a new tab)</span>
+                  {{ asset.title }}<span class="visually-hidden">{{ t('(opens in a new tab)') }}</span>
                 </a>
               </td>
               <td class="nowrap">
@@ -162,7 +172,7 @@ const totalSize = computed(() => filesize(result.value?.assets.reduce((sum, asse
           </tbody>
         </table>
       </div>
-      <ListPagination :model-value="result.page" :total="result.total" :page-size="pageSize" :disabled="busy" label="Unused asset pages" @update:model-value="findUnused" />
+      <ListPagination :model-value="result.page" :total="result.total" :page-size="pageSize" :disabled="busy" :label="t('Unused asset pages')" @update:model-value="findUnused" />
     </form>
   </template>
 </template>

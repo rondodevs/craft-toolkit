@@ -24,7 +24,7 @@ class StreamingVideoFormElement extends BaseNativeField
 
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        return 'Streaming';
+        return Craft::t('toolkit', 'Streaming');
     }
 
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string

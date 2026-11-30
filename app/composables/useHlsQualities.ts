@@ -47,12 +47,12 @@ export function useHlsQualities(video: Ref<HTMLVideoElement | null | undefined>,
   let hls: Hls | null = null
 
   const options = computed<QualityOption[]>(() => [
-    { key: 'original', label: 'Original', title: 'The uploaded file' },
-    { key: 'auto', label: playingHeight.value ? `Auto · ${playingHeight.value}p` : 'Auto', title: 'HLS, the quality picked by the player' },
+    { key: 'original', label: t('Original'), title: t('The uploaded file') },
+    { key: 'auto', label: playingHeight.value ? t('Auto · {height}p', { height: playingHeight.value }) : t('Auto'), title: t('HLS, the quality picked by the player') },
     ...levels.value.map((level, index) => ({
       key: String(index),
       label: level.height ? `${level.height}p` : level.name,
-      title: `HLS, ${Math.round(level.bandwidth / 1000)} kbps peak`,
+      title: t('HLS, {kbps} kbps peak', { kbps: Math.round(level.bandwidth / 1000) }),
     })),
   ])
 

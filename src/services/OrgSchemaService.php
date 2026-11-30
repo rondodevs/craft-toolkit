@@ -278,7 +278,7 @@ class OrgSchemaService extends Component
             if ($compiled !== '') {
                 $openingHours[] = $compiled;
             } elseif ($validateHours && ($days !== [] || $opens !== '' || $closes !== '' || $allDay)) {
-                throw new \InvalidArgumentException('Choose at least one day and enter different opening and closing times, or choose Open all day.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Choose at least one day and enter different opening and closing times, or choose Open all day.'));
             }
         }
 
@@ -312,7 +312,7 @@ class OrgSchemaService extends Component
 
         $type = trim((string)($raw['type'] ?? ''));
         if ($validate && $type !== '' && !OrgIdentityVocabulary::supports($type)) {
-            throw new \InvalidArgumentException('Choose a supported identity type.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Choose a supported identity type.'));
         }
 
         $entry['type'] = OrgIdentityVocabulary::supports($type) ? $type : 'Organization';
@@ -346,7 +346,7 @@ class OrgSchemaService extends Component
             if ($point['email'] !== '' || $point['telephone'] !== '') {
                 $entry['contactPoints'][] = $point;
             } elseif ($validate && $point['contactType'] !== '' && OrgIdentityVocabulary::applies('contactPoint', $entry['type'])) {
-                throw new \InvalidArgumentException('Enter an email address or telephone number for each contact.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Enter an email address or telephone number for each contact.'));
             }
         }
 
@@ -426,7 +426,7 @@ class OrgSchemaService extends Component
 
     public function getResolvedForSite(string $siteHandle): array
     {
-        $site = Sites::requireEnabled($siteHandle, 'org schema');
+        $site = Sites::requireEnabled($siteHandle, 'org schema'); // i18n-exempt: names the API in an exception
 
         return $this->resolve($site, $this->getOverrides()[$site->handle]);
     }
@@ -461,7 +461,7 @@ class OrgSchemaService extends Component
         $sites = Sites::enabled();
         foreach (array_intersect_key($entriesBySite, $sites) as $handle => $raw) {
             if (!is_array($raw)) {
-                throw new \InvalidArgumentException('Invalid identity for this site.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Invalid identity for this site.'));
             }
 
             $entry = $this->normalizeEntry($raw, true);

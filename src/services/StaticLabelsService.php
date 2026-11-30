@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\services;
 
+use Craft;
 use rondodevs\toolkit\support\SettingsTable;
 use rondodevs\toolkit\support\Sites;
 use yii\base\Component;
@@ -131,7 +132,7 @@ class StaticLabelsService extends Component
 
     public function getResolvedLabelsForSite(string $siteHandle): array
     {
-        $site = Sites::requireEnabled($siteHandle, 'static labels');
+        $site = Sites::requireEnabled($siteHandle, 'static labels'); // i18n-exempt: names the API in an exception
 
         return [
             'siteHandle' => $site->handle,
@@ -148,7 +149,7 @@ class StaticLabelsService extends Component
         $sites = Sites::enabled();
         foreach ($sites as $handle => $site) {
             if (!is_array($labelsBySite[$handle] ?? null)) {
-                throw new \InvalidArgumentException('Provide the labels for every enabled site.');
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Provide the labels for every enabled site.'));
             }
         }
 

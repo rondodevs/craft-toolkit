@@ -25,8 +25,8 @@ class BlockPresetsController extends ApiController
                 'cards' => (bool)$this->body('cards', true),
             ]);
 
-            return $this->asSaved('Block preset settings saved.', BlockPresetsScreen::props());
-        }, 'Unable to save the block preset settings.');
+            return $this->asSaved(Craft::t('toolkit', 'Block preset settings saved.'), BlockPresetsScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the block preset settings.'));
     }
 
     /** Creates or updates the presets' section from the saved settings */
@@ -36,7 +36,7 @@ class BlockPresetsController extends ApiController
 
         return $this->attempt(
             fn() => $this->asResult(Toolkit::getInstance()->blockPresets->setUp(), ['props' => BlockPresetsScreen::props()]),
-            'Unable to set up the block presets.',
+            Craft::t('toolkit', 'Unable to set up the block presets.'),
         );
     }
 
@@ -46,11 +46,11 @@ class BlockPresetsController extends ApiController
         $siteId = (int)$this->request->getRequiredParam('siteId');
 
         if (!$field instanceof Matrix || !Craft::$app->getSites()->getSiteById($siteId)) {
-            return $this->asFailure('Unknown field or site.');
+            return $this->asFailure(Craft::t('toolkit', 'Unknown field or site.'));
         }
 
         return $this->attempt(fn() => $this->asSuccess('', [
             'presets' => Toolkit::getInstance()->blockPresets->getPresetsForField($field, $siteId, Craft::$app->getUser()->getIdentity()),
-        ]), 'Unable to load the block presets.');
+        ]), Craft::t('toolkit', 'Unable to load the block presets.'));
     }
 }

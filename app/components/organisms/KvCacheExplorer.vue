@@ -18,29 +18,29 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 
 <template>
   <ScreenSection
-    title="Cache Explorer"
-    description="The entries the frontend has in its cache right now, loaded with this page."
+    :title="t('Cache Explorer')"
+    :description="t('The entries the frontend has in its cache right now, loaded with this page.')"
   >
     <template #actions>
       <Btn :loading="explorer.loading.value" @click="explorer.refresh()">
-        Refresh
+        {{ t('Refresh') }}
       </Btn>
     </template>
 
     <div class=":uno: mb-3 flex flex-wrap gap-2 items-center">
-      <label for="tk-kv-filter" class="visually-hidden">Filter the entries</label>
+      <label for="tk-kv-filter" class="visually-hidden">{{ t('Filter the entries') }}</label>
       <input
         id="tk-kv-filter"
         v-model="explorer.filter.value"
         type="search"
         class=":uno: text flex-[1_1_auto] max-w-80"
-        placeholder="Filter keys, titles, URLs, tags…"
+        :placeholder="t('Filter keys, titles, URLs, tags…')"
       >
       <Btn aria-haspopup="dialog" small :disabled="!explorer.details.value" @click="showRaw = true">
-        View raw JSON
+        {{ t('View raw JSON') }}
       </Btn>
       <Btn small :disabled="!explorer.details.value" @click="copy(JSON.stringify(explorer.details.value, null, 2))">
-        {{ copied ? 'Copied!' : 'Copy JSON' }}
+        {{ copied ? t('Copied!') : t('Copy JSON') }}
       </Btn>
     </div>
 
@@ -49,10 +49,10 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
         <Skeleton />
       </Disclosure>
       <Callout v-else-if="!explorer.details.value" :tone="explorer.status.value.error ? 'error' : 'neutral'">
-        {{ explorer.status.value.error ? `${explorer.status.value.message} Check the Frontend URL and token in Settings.` : 'The frontend returned no cache data.' }}
+        {{ explorer.status.value.error ? `${explorer.status.value.message} ${t('Check the Frontend URL and token in Settings.')}` : t('The frontend returned no cache data.') }}
       </Callout>
       <Callout v-else-if="!sections.length" tone="neutral">
-        The frontend returned no cache data.
+        {{ t('The frontend returned no cache data.') }}
       </Callout>
       <template v-else>
         <KvCacheSection
@@ -66,5 +66,5 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
     </div>
   </ScreenSection>
 
-  <JsonModal v-model="showRaw" title="Raw JSON" :value="explorer.details.value" />
+  <JsonModal v-model="showRaw" :title="t('Raw JSON')" :value="explorer.details.value" />
 </template>

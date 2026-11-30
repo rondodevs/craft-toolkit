@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\services;
 
+use Craft;
 use craft\helpers\App;
 use rondodevs\toolkit\support\Normalize;
 use rondodevs\toolkit\support\SettingsTable;
@@ -64,7 +65,7 @@ class RedirectService extends Component
     {
         $payload = [
             'enabled' => (bool)($settings['enabled'] ?? false),
-            'frontendUrl' => Normalize::url($settings['frontendUrl'] ?? null, 'Frontend URL'),
+            'frontendUrl' => Normalize::url($settings['frontendUrl'] ?? null, Craft::t('toolkit', 'Frontend URL')),
             'latestSettingsUpdate' => SettingsTable::now(),
         ];
 

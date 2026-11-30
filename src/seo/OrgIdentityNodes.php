@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\seo;
 
+use Craft;
 use HumanMade\SchemaOrgValidator\Validator;
 use rondodevs\toolkit\services\OrgSchemaService;
 
@@ -20,17 +21,17 @@ final class OrgIdentityNodes
         try {
             $object = json_decode($json, false, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new \InvalidArgumentException('Additional properties must be a JSON object.', previous: $e);
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Additional properties must be a JSON object.'), previous: $e);
         }
 
         if (!$object instanceof \stdClass || self::hasContext($object)) {
-            throw new \InvalidArgumentException('Additional properties must be a JSON object without @context.');
+            throw new \InvalidArgumentException(Craft::t('toolkit', 'Additional properties must be a JSON object without @context.'));
         }
 
         $values = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
         foreach (array_keys($values) as $property) {
             if (in_array($property, self::MANAGED_FIELDS, true) || !OrgIdentityVocabulary::applies((string)$property, $type)) {
-                throw new \InvalidArgumentException("Additional property \"$property\" is unavailable for this identity. Use the regular fields for properties already in the form.");
+                throw new \InvalidArgumentException(Craft::t('toolkit', 'Additional property “{property}” is unavailable for this identity. Use the regular fields for properties already in the form.', ['property' => $property]));
             }
         }
 

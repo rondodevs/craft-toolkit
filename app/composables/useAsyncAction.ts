@@ -20,7 +20,7 @@ export function useAsyncAction<T = Record<string, unknown>>(
   options: AsyncActionOptions = {},
 ) {
   const pending = ref(false)
-  const status = ref<ActionStatus>({ message: options.idle ?? 'ready', error: false })
+  const status = ref<ActionStatus>({ message: options.idle ?? t('ready'), error: false })
   const result = shallowRef<ActionResult<T>>()
 
   async function run(data?: unknown): Promise<ActionResult<T> | undefined> {
@@ -35,9 +35,9 @@ export function useAsyncAction<T = Record<string, unknown>>(
       return
 
     pending.value = true
-    status.value = { message: options.pending ?? 'working…', error: false, tone: 'pending' }
+    status.value = { message: options.pending ?? t('working…'), error: false, tone: 'pending' }
     result.value = await action<T>(toValue(name), data)
-    status.value = { message: result.value.message || (result.value.ok ? 'done' : 'failed'), error: !result.value.ok, tone: result.value.ok ? 'success' : 'error' }
+    status.value = { message: result.value.message || (result.value.ok ? t('done') : t('failed')), error: !result.value.ok, tone: result.value.ok ? 'success' : 'error' }
     pending.value = false
 
     return result.value

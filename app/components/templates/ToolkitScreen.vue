@@ -159,7 +159,7 @@ onBeforeUnmount(() => request?.abort())
         </div>
         <ToolkitHelp class="helpButton" :section="page.section" :title="page.title" />
       </div>
-      <nav v-if="page.tabs.length" data-toolkit-navigation class="toolkitTabs sectionTabs" :aria-label="`${page.title} sections`">
+      <nav v-if="page.tabs.length" data-toolkit-navigation class="toolkitTabs sectionTabs" :aria-label="t('{section} sections', { section: page.title })">
         <a
           v-for="tab in page.tabs"
           :key="tab.id"

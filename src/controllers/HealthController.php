@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
 
@@ -18,6 +19,6 @@ class HealthController extends ApiController
             $report = Toolkit::getInstance()->health->run();
 
             return $this->asSuccess($report['message'], ['groups' => $report['groups']]);
-        }, 'Health check failed.');
+        }, Craft::t('toolkit', 'Health check failed.'));
     }
 }

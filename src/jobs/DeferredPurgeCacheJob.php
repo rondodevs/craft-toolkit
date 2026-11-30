@@ -16,7 +16,7 @@ class DeferredPurgeCacheJob extends BaseJob
 
     protected function defaultDescription(): string
     {
-        return 'Deferred Nuxt cache purge';
+        return Craft::t('toolkit', 'Deferred Nuxt cache purge');
     }
 
     public function execute($queue): void

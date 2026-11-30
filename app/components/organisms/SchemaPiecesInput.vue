@@ -72,7 +72,7 @@ watchDebounced(rows, async () => {
 const testLink = computed(() => props.testUrl ? `https://search.google.com/test/rich-results?url=${encodeURIComponent(props.testUrl)}` : null)
 
 const modes = [
-  { id: 'ui', label: 'Simple' },
+  { id: 'ui', label: t('Simple') },
   { id: 'json', label: 'JSON' },
 ]
 </script>
@@ -98,13 +98,13 @@ const modes = [
             type="text"
             class=":uno: text flex-1 min-w-50"
             :list="listId"
-            placeholder="Select or type a schema.org type"
-            aria-label="schema.org type"
+            :placeholder="t('Select or type a schema.org type')"
+            :aria-label="t('schema.org type')"
           >
-          <TabGroup :model-value="row.mode" :tabs="modes" label="Mode" @update:model-value="setMode(row, $event as SchemaPiece['mode'])" />
+          <TabGroup :model-value="row.mode" :tabs="modes" :label="t('Mode')" @update:model-value="setMode(row, $event as SchemaPiece['mode'])" />
           <HiddenInput :name="inputName(name, 'rows', index, 'mode')" :value="row.mode" />
           <Btn @click="rows.splice(index, 1)">
-            Remove
+            {{ t('Remove') }}
           </Btn>
         </div>
 
@@ -139,10 +139,14 @@ const modes = [
             placeholder="{ &quot;name&quot;: &quot;…&quot;, &quot;url&quot;: &quot;…&quot; }"
           />
           <p class="light">
-            Additional or overriding schema.org properties for this type, as a JSON object. The type above is added automatically as "@type".
+            <Translate text="Additional or overriding schema.org properties for this type, as a JSON object. The type above is added automatically as {type}.">
+              <template #type>
+                <code>@type</code>
+              </template>
+            </Translate>
           </p>
           <p v-if="row.hasError" class="error">
-            Invalid JSON: this row is not saved until it is fixed.
+            {{ t('Invalid JSON: this row is not saved until it is fixed.') }}
           </p>
         </div>
 
@@ -156,13 +160,13 @@ const modes = [
             </li>
           </ul>
           <p v-else class=":uno: text-success m-0">
-            ✓ Valid schema.org{{ validations[index].profiles.length ? `, with what ${validations[index].profiles.join(' and ')} requires` : '' }}.
+            ✓ {{ validations[index].profiles.length ? t('Valid schema.org, with what {profiles} requires.', { profiles: validations[index].profiles.join(', ') }) : t('Valid schema.org.') }}
           </p>
           <p v-if="validations[index].recommended.length" class=":uno: light m-0 mt-1">
-            Google also recommends: {{ validations[index].recommended.join(', ') }}.
+            {{ t('Google also recommends: {properties}.', { properties: validations[index].recommended.join(', ') }) }}
           </p>
           <p v-if="!validations[index].profiles.length" class=":uno: light m-0 mt-1">
-            Google has no rich result for this type: it still reads it, as context about the page.
+            {{ t('Google has no rich result for this type: it still reads it, as context about the page.') }}
           </p>
         </div>
       </div>
@@ -173,10 +177,10 @@ const modes = [
 
     <div class="buttons">
       <Btn add @click="add">
-        Add schema
+        {{ t('Add schema') }}
       </Btn>
       <a v-if="testLink && rows.length" :href="testLink" target="_blank" rel="noopener" class="btn">
-        Test the published page with Google
+        {{ t('Test the published page with Google') }}
       </a>
     </div>
   </div>

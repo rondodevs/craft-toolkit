@@ -92,6 +92,7 @@ declare module 'vue' {
     ToolkitHelp: typeof import('./../components/organisms/ToolkitHelp/ToolkitHelp.vue')['default']
     ToolkitNav: typeof import('./../components/organisms/ToolkitNav.vue')['default']
     ToolkitScreen: typeof import('./../components/templates/ToolkitScreen.vue')['default']
+    Translate: typeof import('./../components/atoms/Translate.vue')['default']
     UnusedAssetsScreen: typeof import('./../components/templates/screens/UnusedAssetsScreen.vue')['default']
     VideoFrame: typeof import('./../components/molecules/VideoFrame.vue')['default']
   }

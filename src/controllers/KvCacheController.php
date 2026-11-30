@@ -2,6 +2,7 @@
 
 namespace rondodevs\toolkit\controllers;
 
+use Craft;
 use rondodevs\toolkit\cp\screens\KvCacheScreen;
 use rondodevs\toolkit\Toolkit;
 use yii\web\Response;
@@ -22,15 +23,15 @@ class KvCacheController extends ApiController
                 'connectTimeout' => $this->body('connectTimeout'),
             ]);
 
-            return $this->asSaved('KV cache settings saved.', KvCacheScreen::props());
-        }, 'Unable to save the KV cache settings.');
+            return $this->asSaved(Craft::t('toolkit', 'KV cache settings saved.'), KvCacheScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the KV cache settings.'));
     }
 
     public function actionFlush(): Response
     {
         $this->requirePostRequest();
 
-        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->flushAll()), 'KV cache flush failed.');
+        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->flushAll()), Craft::t('toolkit', 'KV cache flush failed.'));
     }
 
     /**
@@ -40,7 +41,7 @@ class KvCacheController extends ApiController
     {
         $this->requirePostRequest();
 
-        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->flushKv()), 'KV cache flush failed.');
+        return $this->attempt(fn() => $this->asResult(Toolkit::getInstance()->kvCache->flushKv()), Craft::t('toolkit', 'KV cache flush failed.'));
     }
 
     public function actionPurgeTags(): Response
@@ -49,7 +50,7 @@ class KvCacheController extends ApiController
 
         return $this->attempt(
             fn() => $this->asResult(Toolkit::getInstance()->kvCache->purgeTags($this->list('tags'))),
-            'KV cache tag purge failed.',
+            Craft::t('toolkit', 'KV cache tag purge failed.'),
         );
     }
 
@@ -59,7 +60,7 @@ class KvCacheController extends ApiController
 
         return $this->attempt(
             fn() => $this->asResult(Toolkit::getInstance()->kvCache->purgeKeys((string)$this->body('cacheType', 'data'), $this->list('keys'))),
-            'KV cache key purge failed.',
+            Craft::t('toolkit', 'KV cache key purge failed.'),
         );
     }
 
@@ -71,7 +72,7 @@ class KvCacheController extends ApiController
             $result = Toolkit::getInstance()->kvCache->checkStats();
 
             return $this->asResult($result, ['details' => $result['details'] ?? null]);
-        }, 'KV cache stats check failed.');
+        }, Craft::t('toolkit', 'KV cache stats check failed.'));
     }
 
     /**

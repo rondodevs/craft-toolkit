@@ -39,7 +39,7 @@ class RedirectsApiController extends Controller
         $url = $this->request->getRequiredQueryParam('url');
 
         if (!is_string($url) || strlen($url) > self::MAX_URL_LENGTH || !isset(parse_url($url)['host'])) {
-            throw new BadRequestHttpException('Invalid url.');
+            throw new BadRequestHttpException(Craft::t('toolkit', 'Invalid url.'));
         }
 
         $sites = Craft::$app->getSites();
@@ -65,7 +65,7 @@ class RedirectsApiController extends Controller
 
         $id = filter_var($this->request->getBodyParam('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) {
-            throw new BadRequestHttpException('Invalid redirect ID.');
+            throw new BadRequestHttpException(Craft::t('toolkit', 'Invalid redirect ID.'));
         }
 
         Toolkit::getInstance()->redirects->recordHit($id);

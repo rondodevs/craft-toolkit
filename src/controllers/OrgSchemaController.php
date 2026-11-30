@@ -43,7 +43,7 @@ class OrgSchemaController extends ApiController
             }
 
             if (!is_numeric($id) || ((int)$id !== (int)$existingId && OrgSchemaScreen::asset((int)$id) === null)) {
-                throw new ForbiddenHttpException('You cannot use this image.');
+                throw new ForbiddenHttpException(Craft::t('toolkit', 'You cannot use this image.'));
             }
         }
 
@@ -52,8 +52,8 @@ class OrgSchemaController extends ApiController
             Craft::$app->getGql()->flushCaches();
             Toolkit::getInstance()->kvCache->purgeAfterSave(['OrgSchema']);
 
-            return $this->asSaved('Org schema saved.', OrgSchemaScreen::props());
-        }, 'Unable to save the org schema.');
+            return $this->asSaved(Craft::t('toolkit', 'Org schema saved.'), OrgSchemaScreen::props());
+        }, Craft::t('toolkit', 'Unable to save the org schema.'));
     }
 
     public function actionPreview(): Response
@@ -65,7 +65,7 @@ class OrgSchemaController extends ApiController
 
         return $this->attempt(
             fn() => $this->asJson(['nodes' => Toolkit::getInstance()->orgSchema->preview($draft)]),
-            'Unable to preview this identity.',
+            Craft::t('toolkit', 'Unable to preview this identity.'),
         );
     }
 
@@ -77,6 +77,6 @@ class OrgSchemaController extends ApiController
         $this->requirePostRequest();
         $logo = OrgSchemaScreen::asset((int)$this->request->getRequiredBodyParam('id'));
 
-        return $logo ? $this->asJson($logo) : $this->asFailure('Choose an image.');
+        return $logo ? $this->asJson($logo) : $this->asFailure(Craft::t('toolkit', 'Choose an image.'));
     }
 }

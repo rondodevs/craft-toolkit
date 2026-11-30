@@ -219,7 +219,8 @@ async function select(preview: CraftPreview, message: BlockSelectMessage) {
   }
 
   // A block added on the frontend side only, or the editor not reloaded since the block was created
-  Craft.cp?.displayNotice?.('This block isn’t in the editor. Reload the page to see it.')
+  // Not in an island: the translations may not be loaded yet
+  void loadTranslations().then(() => Craft.cp?.displayNotice?.(t('This block isn’t in the editor. Reload the page to see it.')))
 }
 
 export function initBlockPreview() {

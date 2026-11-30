@@ -62,15 +62,15 @@ const kind = computed(() => {
   const change = staged.value
 
   if (change?.type === 'frame')
-    return `Frame at ${change.time.toFixed(1)}s`
+    return t('Frame at {seconds}s', { seconds: change.time.toFixed(1) })
   if (change?.type === 'image')
-    return 'Custom image'
+    return t('Custom image')
   if (change?.type === 'reset')
-    return automaticTime.value === null ? 'Automatic' : `Automatic · Frame at ${automaticTime.value.toFixed(1)}s`
+    return automaticTime.value === null ? t('Automatic') : t('Automatic · Frame at {seconds}s', { seconds: automaticTime.value.toFixed(1) })
   if (saved.value.custom)
-    return 'Custom image'
+    return t('Custom image')
 
-  return saved.value.time !== null ? `Frame at ${saved.value.time.toFixed(1)}s` : ''
+  return saved.value.time !== null ? t('Frame at {seconds}s', { seconds: saved.value.time.toFixed(1) }) : ''
 })
 
 const currentTime = computed(() => {
@@ -105,7 +105,7 @@ async function choose() {
   if (result.ok)
     stage({ type: 'image', ...result.data })
   else
-    message.value = result.message || 'Could not use that image.'
+    message.value = result.message || t('Could not use that image.')
 }
 
 // The uploaded image is stored at once (it has to go somewhere), but only becomes the poster
@@ -121,14 +121,14 @@ async function upload(event: Event) {
   data.append('assetId', String(props.assetId))
   data.append('poster', file)
   input.value = ''
-  message.value = 'Uploading…'
+  message.value = t('Uploading…')
 
   const result = await action<{ imageId: number, thumbUrl: string | null }>('toolkit/streaming-video/upload-poster', data)
 
   if (result.ok)
     stage({ type: 'image', ...result.data })
   else
-    message.value = result.message || 'Could not upload the image.'
+    message.value = result.message || t('Could not upload the image.')
 }
 
 const reprocess = useAsyncAction('toolkit/streaming-video/reprocess')
@@ -136,7 +136,7 @@ const reprocess = useAsyncAction('toolkit/streaming-video/reprocess')
 async function reencode(target: 'all' | 'mp4' | 'hls' = 'all') {
   const result = await reprocess.run({ assetId: props.assetId, target })
 
-  message.value = result?.message || 'Could not queue the video.'
+  message.value = result?.message || t('Could not queue the video.')
   if (result?.ok)
     runQueue()
 }
@@ -154,19 +154,19 @@ async function waitForPoster() {
     if (!result.ok || result.data.pending)
       continue
 
-    saved.value = { thumbUrl: result.data.thumbUrl ?? saved.value.thumbUrl, custom: result.data.kind === 'Custom image', time: result.data.time, pending: false }
-    message.value = 'Poster updated.'
+    saved.value = { thumbUrl: result.data.thumbUrl ?? saved.value.thumbUrl, custom: result.data.kind === 'Custom image', time: result.data.time, pending: false } // i18n-exempt: the kind the server sends, not shown
+    message.value = t('Poster updated.')
     return
   }
 
-  message.value = 'The poster is still in the queue: it changes once the worker gets to it.'
+  message.value = t('The poster is still in the queue: it changes once the worker gets to it.')
 }
 
 // Jobs pushed by a save from a slideout don't start the queue on their own (no worker in DDEV,
 // for one): start it like Craft does after an upload
 onMounted(() => {
   if (saved.value.pending) {
-    message.value = 'The poster is being updated in the queue.'
+    message.value = t('The poster is being updated in the queue.')
     runQueue()
     waitForPoster()
   }
@@ -178,7 +178,11 @@ const toggleId = useId()
 <template>
   <div class=":uno: gap-3 grid">
     <Callout v-if="!envEnabled" class=":uno: m-0" tone="warning">
-      Streaming is switched off on this environment (<code>{{ envVar }}</code>): nothing is encoded and the frontend plays the original file.
+      <Translate text="Streaming is switched off on this environment ({variable}): nothing is encoded and the frontend plays the original file.">
+        <template #variable>
+          <code>{{ envVar }}</code>
+        </template>
+      </Translate>
     </Callout>
 
     <ToggleField
@@ -186,36 +190,36 @@ const toggleId = useId()
       v-model="enabled"
       class=":uno: m-0"
       :name="inputName(name, 'enabled')"
-      label="Convert to HLS"
-      instructions="Adaptive streaming in several qualities, encoded in the queue after saving. A progressive MP4 is encoded either way: off, the frontend plays it, and switching HLS off deletes the streams."
+      :label="t('Convert to HLS')"
+      :instructions="t('Adaptive streaming in several qualities, encoded in the queue after saving. A progressive MP4 is encoded either way: off, the frontend plays it, and switching HLS off deletes the streams.')"
     />
 
     <div v-if="assetId && status" class=":uno: flex flex-wrap gap-2 items-center">
       <span><StatusDot :color="status.color" /> {{ status.label }}</span>
       <template v-if="canSplit">
-        <Btn :disabled="reprocess.pending.value" title="Only the progressive MP4: the streams stay as they are" @click="reencode('mp4')">
-          Re-encode MP4
+        <Btn :disabled="reprocess.pending.value" :title="t('Only the progressive MP4: the streams stay as they are')" @click="reencode('mp4')">
+          {{ t('Re-encode MP4') }}
         </Btn>
-        <Btn :disabled="reprocess.pending.value" title="Only the HLS streams: the MP4 stays as it is" @click="reencode('hls')">
-          Re-encode HLS
+        <Btn :disabled="reprocess.pending.value" :title="t('Only the HLS streams: the MP4 stays as it is')" @click="reencode('hls')">
+          {{ t('Re-encode HLS') }}
         </Btn>
       </template>
       <Btn v-else :loading="reprocess.pending.value" @click="() => reencode()">
-        Re-encode
+        {{ t('Re-encode') }}
       </Btn>
     </div>
 
     <div class=":uno: gap-3 grid max-w-160">
-      <span class=":uno: font-600">Poster</span>
+      <span class=":uno: font-600">{{ t('Poster') }}</span>
 
       <div class=":uno: p-3 border border-hairline rounded-md flex flex-wrap gap-4">
         <div class=":uno: rounded-sm bg-gray-050 flex-none w-50 aspect-video overflow-hidden">
           <FrameSnapshot v-if="staged?.type === 'frame' && staged.video" :key="staged.time" :video="staged.video" class=":uno: size-full block object-cover" />
           <VideoFrame v-else-if="staged?.type === 'reset' && url && automaticTime !== null" :src="url" :time="automaticTime" class=":uno: size-full block object-cover" />
-          <img v-else-if="staged?.type === 'image' && staged.thumbUrl" :src="staged.thumbUrl" alt="Poster" class=":uno: size-full block object-cover">
-          <img v-else-if="!staged && saved.thumbUrl" :src="saved.thumbUrl" alt="Current poster" class=":uno: size-full block object-cover">
+          <img v-else-if="staged?.type === 'image' && staged.thumbUrl" :src="staged.thumbUrl" :alt="t('Poster')" class=":uno: size-full block object-cover">
+          <img v-else-if="!staged && saved.thumbUrl" :src="saved.thumbUrl" :alt="t('Current poster')" class=":uno: size-full block object-cover">
           <span v-else class=":uno: light text-3 p-3 text-center flex size-full items-center justify-center">
-            {{ staged?.type === 'reset' ? 'The best moment, extracted after saving.' : 'Extracted in the queue after saving.' }}
+            {{ staged?.type === 'reset' ? t('The best moment, extracted after saving.') : t('Extracted in the queue after saving.') }}
           </span>
         </div>
 
@@ -224,7 +228,7 @@ const toggleId = useId()
           <div>
             <p class=":uno: font-600 m-0 flex gap-2 items-center">
               {{ kind }}
-              <span v-if="staged" title="Applied when you save the asset"><Badge tone="warning">Unsaved</Badge></span>
+              <span v-if="staged" :title="t('Applied when you save the asset')"><Badge tone="warning">{{ t('Unsaved') }}</Badge></span>
             </p>
             <p v-if="message" class=":uno: light text-3 m-0 mt-1" aria-live="polite">
               {{ message }}
@@ -234,21 +238,21 @@ const toggleId = useId()
           <div v-if="assetId" class=":uno: flex flex-col gap-2 items-start">
             <div class=":uno: flex gap-2">
               <label class="btn">
-                Upload image
+                {{ t('Upload image') }}
                 <input type="file" class="visually-hidden" :accept="extensions.map(e => `.${e}`).join(',')" @change="upload">
               </label>
               <Btn @click="choose">
-                Choose from assets
+                {{ t('Choose from assets') }}
               </Btn>
             </div>
             <div v-if="!isAutomatic || staged" class=":uno: text-3 flex gap-2 items-center">
-              <Btn v-if="!isAutomatic" variant="tertiary" title="Back to the best moment of the video" @click="stage({ type: 'reset' })">
-                Restore automatic
+              <Btn v-if="!isAutomatic" variant="tertiary" :title="t('Back to the best moment of the video')" @click="stage({ type: 'reset' })">
+                {{ t('Restore automatic') }}
               </Btn>
               <template v-if="staged">
                 <span v-if="!isAutomatic" class="light" aria-hidden="true">·</span>
-                <Btn variant="tertiary" title="Back to the poster as saved" @click="undo">
-                  Restore last
+                <Btn variant="tertiary" :title="t('Back to the poster as saved')" @click="undo">
+                  {{ t('Restore last') }}
                 </Btn>
               </template>
             </div>
@@ -268,10 +272,14 @@ const toggleId = useId()
         :current-time
         :can-use="!!assetId"
         @use="(time, video) => stage({ type: 'frame', time, video })"
-        @invalid="message = 'Type the timestamp as 83.4 or 1:23.4.'"
+        @invalid="message = t('Type the timestamp as 83.4 or 1:23.4.')"
       />
       <p class=":uno: light m-0">
-        Drag along the strip, use the arrow keys or jump to a suggested moment{{ candidates === null ? ' (found with the first poster)' : '' }}, then <strong>Use this frame</strong>. Poster changes are applied when you save the asset.
+        <Translate :text="candidates === null ? 'Drag along the strip, use the arrow keys or jump to a suggested moment (found with the first poster), then {use}. Poster changes are applied when you save the asset.' : 'Drag along the strip, use the arrow keys or jump to a suggested moment, then {use}. Poster changes are applied when you save the asset.'">
+          <template #use>
+            <strong>{{ t('Use this frame') }}</strong>
+          </template>
+        </Translate>
       </p>
     </div>
   </div>

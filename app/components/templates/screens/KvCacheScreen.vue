@@ -23,9 +23,9 @@ const emit = defineEmits<{
 }>()
 
 const tabs = [
-  { id: 'options', label: 'Settings' },
-  { id: 'check', label: 'Cache Explorer' },
-  { id: 'purge', label: 'Purge Cache' },
+  { id: 'options', label: t('Settings') },
+  { id: 'check', label: t('Cache Explorer') },
+  { id: 'purge', label: t('Purge Cache') },
 ]
 const tab = ref('options')
 
@@ -43,19 +43,19 @@ const explorerTone = computed(() => {
 
 const connectionGroups = [
   {
-    label: 'Token authentication',
-    instructions: 'Only if the frontend requires one. Blank uses $CACHE_API_TOKEN.',
+    label: t('Token authentication'),
+    instructions: t('Only if the frontend requires one. Blank uses $CACHE_API_TOKEN.'),
     fields: [
-      { key: 'authToken', label: 'Auth token', type: 'password' },
-      { key: 'authHeaderName', label: 'Auth header name', type: 'text' },
+      { key: 'authToken', label: t('Auth token'), type: 'password' },
+      { key: 'authHeaderName', label: t('Auth header name'), type: 'text' },
     ],
   },
   {
-    label: 'Timeouts',
-    instructions: 'Request: the whole purge request. Connect: opening the connection.',
+    label: t('Timeouts'),
+    instructions: t('Request: the whole purge request. Connect: opening the connection.'),
     fields: [
-      { key: 'requestTimeout', label: 'Request timeout (seconds)', type: 'number' },
-      { key: 'connectTimeout', label: 'Connect timeout (seconds)', type: 'number' },
+      { key: 'requestTimeout', label: t('Request timeout (seconds)'), type: 'number' },
+      { key: 'connectTimeout', label: t('Connect timeout (seconds)'), type: 'number' },
     ],
   },
 ] as const
@@ -63,15 +63,15 @@ const connectionGroups = [
 
 <template>
   <Callout v-if="isDevMode" tone="warning">
-    Dev mode: automatic invalidation is off unless you switch it on below.
+    {{ t('Dev mode: automatic invalidation is off unless you switch it on below.') }}
   </Callout>
 
-  <Callout :tone="explorerTone" title="Frontend connection" live>
+  <Callout :tone="explorerTone" :title="t('Frontend connection')" live>
     <p>{{ explorer.status.value.message }}</p>
   </Callout>
 
   <div class="field">
-    <TabGroup v-model="tab" :tabs label="KV Cache sections" panels="tk-kv" />
+    <TabGroup v-model="tab" :tabs :label="t('KV Cache sections')" panels="tk-kv" />
   </div>
 
   <TabPanel id="options" panels="tk-kv" :active="tab">
@@ -79,16 +79,16 @@ const connectionGroups = [
       <ToggleField
         id="tk-kv-enabled"
         v-model="form.enabled"
-        label="Purge automatically on save"
-        instructions="When an entry or asset is saved, purge its cache tags on the frontend. Checking, flushing and purging by tag stay available either way."
+        :label="t('Purge automatically on save')"
+        :instructions="t('When an entry or asset is saved, purge its cache tags on the frontend. Checking, flushing and purging by tag stay available either way.')"
       />
 
-      <Field id="tk-kv-frontendUrl" label="Frontend URL" instructions="Base URL of the frontend that receives the purge requests.">
+      <Field id="tk-kv-frontendUrl" :label="t('Frontend URL')" :instructions="t('Base URL of the frontend that receives the purge requests.')">
         <TextInput id="tk-kv-frontendUrl" v-model="form.frontendUrl" type="url" :placeholder="defaults.frontendUrl" />
       </Field>
 
       <details class="toolkitDisclosure" @invalid.capture="($event.currentTarget as HTMLDetailsElement).open = true">
-        <summary>Advanced connection settings</summary>
+        <summary>{{ t('Advanced connection settings') }}</summary>
         <div class="toolkitDisclosureBody">
           <fieldset v-for="(group, index) in connectionGroups" :key="group.label" class="connectionGroup" :aria-describedby="`tk-kv-connection-help-${index}`">
             <legend>{{ group.label }}</legend>
@@ -112,7 +112,7 @@ const connectionGroups = [
 
       <div class="buttons toolkitActionBar">
         <Btn type="submit" variant="submit" :loading="saving">
-          Save settings
+          {{ t('Save settings') }}
         </Btn>
       </div>
     </form>

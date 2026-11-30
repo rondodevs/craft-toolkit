@@ -47,7 +47,7 @@ class PurgeService extends Component
         if ($failed !== []) {
             return [
                 'success' => false,
-                'message' => 'Craft caches cleared, except: ' . implode(', ', $failed) . '.',
+                'message' => Craft::t('toolkit', 'Craft caches cleared, except: {caches}.', ['caches' => implode(', ', $failed)]),
             ];
         }
 
@@ -55,7 +55,7 @@ class PurgeService extends Component
 
         return [
             'success' => true,
-            'message' => 'Craft caches cleared.',
+            'message' => Craft::t('toolkit', 'Craft caches cleared.'),
         ];
     }
 
@@ -93,7 +93,7 @@ class PurgeService extends Component
             Craft::error('PurgeService: frontend cache purge failed - ' . $e->getMessage(), __METHOD__);
             $results[] = [
                 'success' => false,
-                'message' => $cloudflare && $kv ? 'KV cache flush failed, Cloudflare not purged.' : 'Cache purge failed.',
+                'message' => $cloudflare && $kv ? Craft::t('toolkit', 'KV cache flush failed, Cloudflare not purged.') : Craft::t('toolkit', 'Cache purge failed.'),
             ];
         }
 
@@ -102,7 +102,7 @@ class PurgeService extends Component
         return [
             'success' => $success,
             'message' => $success && array_diff(self::LAYERS, $layers) === []
-                ? 'Craft, KV and Cloudflare caches purged.'
+                ? Craft::t('toolkit', 'Craft, KV and Cloudflare caches purged.')
                 : implode(' ', array_column($results, 'message')),
         ];
     }

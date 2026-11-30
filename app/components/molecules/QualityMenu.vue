@@ -22,7 +22,7 @@ watch(() => props.video, (video) => {
 
 <template>
   <div class=":uno: flex gap-2 items-center">
-    <label :for="id" class="light">Quality</label>
+    <label :for="id" class="light">{{ t('Quality') }}</label>
     <div class="select small">
       <select :id :value="selected" @change="select(($event.target as HTMLSelectElement).value)">
         <option v-for="option in options" :key="option.key" :value="option.key" :title="option.title">

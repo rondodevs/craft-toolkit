@@ -178,7 +178,7 @@ class KvCacheService extends Component
         $this->table()->put([
             // Unset switches stay null, so they keep following their defaults
             'enabled' => Normalize::bool($settings['enabled'] ?? null),
-            'frontendUrl' => Normalize::url($settings['frontendUrl'] ?? null, 'Frontend URL'),
+            'frontendUrl' => Normalize::url($settings['frontendUrl'] ?? null, Craft::t('toolkit', 'Frontend URL')),
             'authToken' => Normalize::string($settings['authToken'] ?? null),
             'authHeaderName' => Normalize::string($settings['authHeaderName'] ?? null),
             'purgeTagsPath' => Normalize::path($settings['purgeTagsPath'] ?? null),
@@ -218,7 +218,7 @@ class KvCacheService extends Component
         if ($tags === []) {
             return [
                 'success' => true,
-                'message' => 'No cache tags to purge.',
+                'message' => Craft::t('toolkit', 'No cache tags to purge.'),
             ];
         }
 
@@ -231,7 +231,7 @@ class KvCacheService extends Component
 
         return [
             'success' => true,
-            'message' => 'Tag purge completed.',
+            'message' => Craft::t('toolkit', 'Tag purge completed.'),
         ];
     }
 
@@ -308,7 +308,7 @@ class KvCacheService extends Component
         if ($keys === []) {
             return [
                 'success' => true,
-                'message' => 'No cache keys to purge.',
+                'message' => Craft::t('toolkit', 'No cache keys to purge.'),
             ];
         }
 
@@ -320,7 +320,7 @@ class KvCacheService extends Component
 
         return [
             'success' => true,
-            'message' => 'Key purge completed.',
+            'message' => Craft::t('toolkit', 'Key purge completed.'),
         ];
     }
 
@@ -345,7 +345,7 @@ class KvCacheService extends Component
 
         return [
             'success' => true,
-            'message' => 'Full cache flush completed.',
+            'message' => Craft::t('toolkit', 'Full cache flush completed.'),
         ];
     }
 
@@ -361,7 +361,7 @@ class KvCacheService extends Component
         if ($zoneId === null || $apiToken === null) {
             return [
                 'success' => false,
-                'message' => 'Cloudflare Zone ID or API token is missing.',
+                'message' => Craft::t('toolkit', 'Cloudflare Zone ID or API token is missing.'),
             ];
         }
 
@@ -380,7 +380,7 @@ class KvCacheService extends Component
 
         return [
             'success' => true,
-            'message' => 'Cloudflare cache purged.',
+            'message' => Craft::t('toolkit', 'Cloudflare cache purged.'),
         ];
     }
 
@@ -396,8 +396,8 @@ class KvCacheService extends Component
         return [
             'success' => $result['success'],
             'message' => $result['success']
-                ? 'KV cache and Cloudflare cache purged.'
-                : 'KV cache flushed, but Cloudflare failed: ' . $result['message'],
+                ? Craft::t('toolkit', 'KV cache and Cloudflare cache purged.')
+                : Craft::t('toolkit', 'KV cache flushed, but Cloudflare failed: {error}', ['error' => $result['message']]),
         ];
     }
 
@@ -418,19 +418,19 @@ class KvCacheService extends Component
             if (!is_array($payload)) {
                 return [
                     'success' => true,
-                    'message' => 'Stats endpoint reachable.',
+                    'message' => Craft::t('toolkit', 'Stats endpoint reachable.'),
                     'details' => null,
                 ];
             }
 
             return [
                 'success' => true,
-                'message' => 'Stats endpoint reachable.',
+                'message' => Craft::t('toolkit', 'Stats endpoint reachable.'),
                 'details' => $payload,
             ];
         } catch (RequestException $e) {
             $statusCode = $e->getResponse()?->getStatusCode();
-            $message = $statusCode ? 'Stats endpoint returned HTTP ' . $statusCode . '.' : 'Stats endpoint is unreachable.';
+            $message = $statusCode ? Craft::t('toolkit', 'Stats endpoint returned HTTP {status}.', ['status' => $statusCode]) : Craft::t('toolkit', 'Stats endpoint is unreachable.');
             Craft::warning('KvCacheService stats check failed: ' . $e->getMessage(), __METHOD__);
 
             return [
@@ -442,7 +442,7 @@ class KvCacheService extends Component
 
             return [
                 'success' => false,
-                'message' => 'Stats endpoint is unreachable.',
+                'message' => Craft::t('toolkit', 'Stats endpoint is unreachable.'),
             ];
         }
     }
@@ -482,7 +482,7 @@ class KvCacheService extends Component
         if ($zoneId === null || $apiToken === null) {
             return [
                 'success' => false,
-                'message' => 'Zone ID or API token is missing.',
+                'message' => Craft::t('toolkit', 'Zone ID or API token is missing.'),
             ];
         }
 
@@ -501,7 +501,7 @@ class KvCacheService extends Component
 
         return [
             'success' => true,
-            'message' => 'Zone ID and token can purge the cache.',
+            'message' => Craft::t('toolkit', 'Zone ID and token can purge the cache.'),
         ];
     }
 
@@ -635,7 +635,7 @@ class KvCacheService extends Component
         $mutex = Craft::$app->getMutex();
 
         if (!$mutex->acquire($name, 10)) {
-            throw new \RuntimeException("Could not lock the purge buffer ($name).");
+            throw new \RuntimeException("Could not lock the purge buffer ($name)."); // i18n-exempt: internal error
         }
 
         try {
@@ -648,14 +648,19 @@ class KvCacheService extends Component
     public function describeCloudflareError(\Throwable $e): string
     {
         if (!$e instanceof RequestException) {
-            return 'Cloudflare API is unreachable.';
+            return Craft::t('toolkit', 'Cloudflare API is unreachable.');
         }
 
         $payload = json_decode((string)$e->getResponse()?->getBody(), true);
         $error = $payload['errors'][0]['message'] ?? null;
         $statusCode = $e->getResponse()?->getStatusCode();
 
-        return 'Cloudflare rejected the request' . ($statusCode ? ' (HTTP ' . $statusCode . ')' : '') . ($error ? ': ' . $error : '.');
+        return match (true) {
+            $statusCode && $error => Craft::t('toolkit', 'Cloudflare rejected the request (HTTP {status}): {error}', ['status' => $statusCode, 'error' => $error]),
+            (bool)$statusCode => Craft::t('toolkit', 'Cloudflare rejected the request (HTTP {status}).', ['status' => $statusCode]),
+            (bool)$error => Craft::t('toolkit', 'Cloudflare rejected the request: {error}', ['error' => $error]),
+            default => Craft::t('toolkit', 'Cloudflare rejected the request.'),
+        };
     }
 
     private function sendCloudflarePurge(string $zoneId, string $apiToken, array $body): void
@@ -674,11 +679,11 @@ class KvCacheService extends Component
     private function buildEndpointUrl(?string $frontendUrl, ?string $path): string
     {
         if (!$frontendUrl) {
-            throw new \RuntimeException('Frontend URL is missing.');
+            throw new \RuntimeException(Craft::t('toolkit', 'Frontend URL is missing.'));
         }
 
         if (!$path) {
-            throw new \RuntimeException('Endpoint path is missing.');
+            throw new \RuntimeException(Craft::t('toolkit', 'Endpoint path is missing.'));
         }
 
         return rtrim($frontendUrl, '/') . '/' . ltrim($path, '/');

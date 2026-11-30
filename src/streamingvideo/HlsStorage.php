@@ -67,7 +67,7 @@ final class HlsStorage
                 $stream = fopen($path, 'rb');
 
                 if (!$stream) {
-                    throw new Exception('Failed to open file for reading: ' . basename($path));
+                    throw new Exception('Failed to open file for reading: ' . basename($path)); // i18n-exempt: internal error
                 }
 
                 try {

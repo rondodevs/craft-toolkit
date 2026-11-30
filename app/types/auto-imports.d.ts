@@ -24,6 +24,7 @@ declare global {
   const controlledRef: typeof import('@vueuse/core').controlledRef
   const countLabel: typeof import('../utils/kvCache').countLabel
   const countedList: typeof import('../utils/kvCache').countedList
+  const cpLanguage: typeof import('../utils/i18n').cpLanguage
   const createApp: typeof import('vue').createApp
   const createDisposableDirective: typeof import('@vueuse/core').createDisposableDirective
   const createEventHook: typeof import('@vueuse/core').createEventHook
@@ -48,6 +49,7 @@ declare global {
   const escapeHtml: typeof import('../utils/text').escapeHtml
   const extendRef: typeof import('@vueuse/core').extendRef
   const filesize: typeof import('../utils/text').filesize
+  const formatDate: typeof import('../utils/i18n').formatDate
   const formatScalar: typeof import('../utils/kvCache').formatScalar
   const formatSuffix: typeof import('../utils/mailto').formatSuffix
   const formatTime: typeof import('../utils/time').formatTime
@@ -72,6 +74,7 @@ declare global {
   const isRef: typeof import('vue').isRef
   const isShallow: typeof import('vue').isShallow
   const kvCacheExplorerKey: typeof import('../composables/useKvCacheExplorer').kvCacheExplorerKey
+  const loadTranslations: typeof import('../utils/i18n').loadTranslations
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const markRaw: typeof import('vue').markRaw
   const matrixInputOf: typeof import('../utils/blockPresets').matrixInputOf
@@ -129,6 +132,8 @@ declare global {
   const shallowRef: typeof import('vue').shallowRef
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
+  const t: typeof import('../utils/i18n').t
+  const tc: typeof import('../utils/i18n').tc
   const throttledRef: typeof import('@vueuse/core').throttledRef
   const throttledWatch: typeof import('@vueuse/core').throttledWatch
   const toRaw: typeof import('vue').toRaw
@@ -396,6 +401,7 @@ declare module 'vue' {
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
     readonly countLabel: UnwrapRef<typeof import('../utils/kvCache')['countLabel']>
     readonly countedList: UnwrapRef<typeof import('../utils/kvCache')['countedList']>
+    readonly cpLanguage: UnwrapRef<typeof import('../utils/i18n')['cpLanguage']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createDisposableDirective: UnwrapRef<typeof import('@vueuse/core')['createDisposableDirective']>
     readonly createEventHook: UnwrapRef<typeof import('@vueuse/core')['createEventHook']>
@@ -420,6 +426,7 @@ declare module 'vue' {
     readonly escapeHtml: UnwrapRef<typeof import('../utils/text')['escapeHtml']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
     readonly filesize: UnwrapRef<typeof import('../utils/text')['filesize']>
+    readonly formatDate: UnwrapRef<typeof import('../utils/i18n')['formatDate']>
     readonly formatScalar: UnwrapRef<typeof import('../utils/kvCache')['formatScalar']>
     readonly formatSuffix: UnwrapRef<typeof import('../utils/mailto')['formatSuffix']>
     readonly formatTime: UnwrapRef<typeof import('../utils/time')['formatTime']>
@@ -444,6 +451,7 @@ declare module 'vue' {
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
     readonly kvCacheExplorerKey: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['kvCacheExplorerKey']>
+    readonly loadTranslations: UnwrapRef<typeof import('../utils/i18n')['loadTranslations']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly nestedInputOf: UnwrapRef<typeof import('../utils/blockPresets')['nestedInputOf']>
@@ -499,6 +507,8 @@ declare module 'vue' {
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly t: UnwrapRef<typeof import('../utils/i18n')['t']>
+    readonly tc: UnwrapRef<typeof import('../utils/i18n')['tc']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>

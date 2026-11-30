@@ -28,7 +28,7 @@ class UnusedAssetsController extends ApiController
         $trashed = Toolkit::getInstance()->unusedAssets->trash($volumeId, array_map('intval', (array)$this->body('assetIds', [])));
 
         return $this->asSuccess($trashed === 0
-            ? 'No assets moved to the trash.'
+            ? Craft::t('toolkit', 'No assets moved to the trash.')
             : "$trashed assets moved to the trash. They can be restored from the trash in the Assets index.", [
             'result' => UnusedAssetsScreen::result($volumeId, (int)$this->body('page', 1)),
         ]);
@@ -39,7 +39,7 @@ class UnusedAssetsController extends ApiController
         $id = (int)$this->request->getRequiredBodyParam('volumeId');
 
         if (!Craft::$app->getVolumes()->getVolumeById($id)) {
-            throw new NotFoundHttpException('Volume not found.');
+            throw new NotFoundHttpException(Craft::t('toolkit', 'Volume not found.'));
         }
 
         return $id;

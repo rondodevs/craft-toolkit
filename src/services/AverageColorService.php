@@ -147,7 +147,7 @@ class AverageColorService extends Component
         if (!Craft::$app->getConfig()->getGeneral()->allowAdminChanges) {
             return [
                 'success' => false,
-                'message' => 'Admin changes are disabled in this environment (allowAdminChanges is false), so the field cannot be created here.',
+                'message' => Craft::t('toolkit', 'Admin changes are disabled in this environment (allowAdminChanges is false), so the field cannot be created here.'),
             ];
         }
 
@@ -156,14 +156,14 @@ class AverageColorService extends Component
         if ($volume === null) {
             return [
                 'success' => false,
-                'message' => 'Volume not found.',
+                'message' => Craft::t('toolkit', 'Volume not found.'),
             ];
         }
 
         if ($this->volumeHasAverageColorField($volume)) {
             return [
                 'success' => true,
-                'message' => 'The averageColor field already exists on this volume.',
+                'message' => Craft::t('toolkit', 'The averageColor field already exists on this volume.'),
             ];
         }
 
@@ -173,7 +173,7 @@ class AverageColorService extends Component
 
             if ($field === null) {
                 $field = new Color([
-                    'name' => 'Average Color',
+                    'name' => 'Average Color', // i18n-exempt: a field the Toolkit creates
                     'handle' => 'averageColor',
                     'allowCustomColors' => true,
                 ]);
@@ -181,7 +181,7 @@ class AverageColorService extends Component
                 if (!$fieldsService->saveField($field)) {
                     return [
                         'success' => false,
-                        'message' => 'Unable to create the averageColor field: ' . implode(' ', $field->getErrorSummary(true)),
+                        'message' => Craft::t('toolkit', 'Unable to create the averageColor field: {error}', ['error' => implode(' ', $field->getErrorSummary(true))]),
                     ];
                 }
             }
@@ -190,7 +190,7 @@ class AverageColorService extends Component
             $tabs = $fieldLayout->getTabs();
 
             if (empty($tabs)) {
-                $tab = new FieldLayoutTab(['name' => 'Content']);
+                $tab = new FieldLayoutTab(['name' => 'Content']); // i18n-exempt: a tab the Toolkit creates
                 $tab->setLayout($fieldLayout);
                 $tabs = [$tab];
             }
@@ -205,7 +205,7 @@ class AverageColorService extends Component
             if (!Craft::$app->getVolumes()->saveVolume($volume)) {
                 return [
                     'success' => false,
-                    'message' => 'Unable to save the volume: ' . implode(' ', $volume->getErrorSummary(true)),
+                    'message' => Craft::t('toolkit', 'Unable to save the volume: {error}', ['error' => implode(' ', $volume->getErrorSummary(true))]),
                 ];
             }
         } catch (\Throwable $e) {
@@ -213,13 +213,13 @@ class AverageColorService extends Component
 
             return [
                 'success' => false,
-                'message' => 'Unable to create the averageColor field: ' . $e->getMessage(),
+                'message' => Craft::t('toolkit', 'Unable to create the averageColor field: {error}', ['error' => $e->getMessage()]),
             ];
         }
 
         return [
             'success' => true,
-            'message' => 'The averageColor field was added to this volume.',
+            'message' => Craft::t('toolkit', 'The averageColor field was added to this volume.'),
         ];
     }
 

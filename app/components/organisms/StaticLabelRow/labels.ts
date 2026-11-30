@@ -1,10 +1,10 @@
 export const labels = {
-  single: 'Single',
-  plural: 'Plural',
-  key: 'Key',
-  type: 'Type',
-  text: 'Text',
-  zero: 'Zero',
-  one: 'One',
-  many: 'Many',
+  single: t('Single'),
+  plural: t('Plural'),
+  key: t('Key'),
+  type: t('Type'),
+  text: t('Text'),
+  zero: t('Zero'),
+  one: t('One'),
+  many: t('Many'),
 }

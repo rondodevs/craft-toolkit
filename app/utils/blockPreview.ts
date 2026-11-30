@@ -170,6 +170,39 @@ function openCard(card: HTMLElement): boolean {
   return true
 }
 
+/** The cards open in slideouts, newest last */
+function openCards(): CraftElementEditorSlideout[] {
+  return [...document.querySelectorAll<HTMLElement>('.slideout-container:not(.hidden) .slideout')]
+    .map(el => jQuery(el).data('slideout'))
+    .filter((slideout): slideout is CraftElementEditorSlideout => !!slideout?.elementEditor)
+}
+
+/** Whether the slideout edits the element of this card */
+function isCardOf(slideout: CraftElementEditorSlideout, card: HTMLElement): boolean {
+  const { elementId, canonicalId } = slideout.elementEditor!.settings
+  return [elementId, canonicalId].map(String).includes(card.dataset.id ?? '')
+}
+
+/**
+ * Closes the open cards and drops their changes: another block was clicked. As Craft's own
+ * "Discard changes", without asking: what the editor autosaved is a provisional draft, deleted.
+ */
+async function closeCards(): Promise<void> {
+  for (const slideout of openCards().reverse()) {
+    const { canonicalId, draftId, isProvisionalDraft, fieldId, ownerId, siteId } = slideout.elementEditor!.settings
+    slideout.close()
+
+    if (isProvisionalDraft && draftId) {
+      await Craft.sendActionRequest('POST', 'elements/delete-draft', {
+        data: { elementId: canonicalId, draftId, fieldId, ownerId, siteId, provisional: 1 },
+      }).catch(() => {})
+    }
+
+    // The card was re-rendered while the editor autosaved ("Edited"): drawn again, as after Craft's discard
+    Craft.refreshElementInstances?.(canonicalId)
+  }
+}
+
 /** Waits for `find` to return an element in the newest open slideout */
 function inSlideout(find: (root: HTMLElement) => HTMLElement | null): Promise<HTMLElement | null> {
   const started = Date.now()
@@ -190,34 +223,47 @@ function inSlideout(find: (root: HTMLElement) => HTMLElement | null): Promise<HT
   })
 }
 
+/**
+ * Cards mode: the outermost card around the block (or the block itself) opens in its slideout,
+ * where the block is an inline block (a grid's columns, say) or the slideout's own entry
+ */
+async function selectInCard(card: HTMLElement, isCard: boolean, message: BlockSelectMessage, options: BlockPreviewSettings) {
+  const current = openCards()
+
+  // The same card, already open: the block is looked for in it, nothing reopens
+  if (current.length === 1 && isCardOf(current[0]!, card)) {
+    const nested = isCard ? null : findBlock(current[0]!.$container[0], message.block)
+    if (nested)
+      show(nested, options)
+    return
+  }
+
+  await closeCards()
+  if (options.cards === 'none' || !openCard(card) || isCard) {
+    return // with the clicked block as the card, its slideout is it
+  }
+
+  const nested = await inSlideout(slideout => findBlock(slideout, message.block))
+  if (nested) {
+    // After Craft's own focus on the slideout's first field, or it takes ours back
+    setTimeout(show, 50, nested, options)
+  }
+}
+
 async function select(preview: CraftPreview, message: BlockSelectMessage) {
   const options = settings()
   const root = preview.$editorContainer?.[0] ?? document.body
 
   const block = findBlock(root, message.block)
   if (block) {
+    await closeCards()
     return show(block, options)
   }
 
-  // Cards mode: the outermost card around the block (or the block itself) opens in its slideout,
-  // where the block is an inline block (a grid's columns, say) or the slideout's own entry
   const chain = [...message.ancestors, message.block]
   const cardIndex = chain.findIndex(item => findCard(root, item))
-
   if (cardIndex >= 0) {
-    if (options.cards === 'none' || !openCard(findCard(root, chain[cardIndex]!)!)) {
-      return
-    }
-    if (cardIndex === chain.length - 1) {
-      return // the clicked block is the card: its slideout is it
-    }
-
-    const nested = await inSlideout(slideout => findBlock(slideout, message.block))
-    if (nested) {
-      // After Craft's own focus on the slideout's first field, or it takes ours back
-      setTimeout(show, 50, nested, options)
-    }
-    return
+    return selectInCard(findCard(root, chain[cardIndex]!)!, cardIndex === chain.length - 1, message, options)
   }
 
   // A block added on the frontend side only, or the editor not reloaded since the block was created

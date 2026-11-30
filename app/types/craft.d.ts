@@ -26,6 +26,8 @@ interface CraftGlobal {
   ) => Promise<CraftActionResponse<T>>
   createElementSelectorModal: (elementType: string, settings: CraftElementSelectorSettings) => unknown
   getLocalStorage: <T = any>(key: string) => T | undefined
+  /** Renders the element's cards and chips on the page again */
+  refreshElementInstances?: (id: number) => void
   setLocalStorage: (key: string, value: unknown) => void
   removeLocalStorage: (key: string) => void
   cp?: {
@@ -78,12 +80,31 @@ interface CraftJQuery {
   data: ((key: 'entry') => { expand?: () => void } | undefined)
     & ((key: 'matrix') => CraftMatrixInput | undefined)
     & ((key: 'nestedElementManager') => CraftNestedElementManager | undefined)
+    & ((key: 'slideout') => CraftElementEditorSlideout | undefined)
 }
 
 declare function jQuery(el: Element): CraftJQuery
 
 interface GarnishGlobal {
   on: (target: unknown, event: string, handler: (event: any) => void) => void
+}
+
+/** An element editor in a slideout (`jQuery(el).data('slideout')`): a card opened from Live Preview */
+interface CraftElementEditorSlideout {
+  /** The `.slideout` element */
+  $container: { 0: HTMLElement }
+  close: () => void
+  elementEditor?: {
+    settings: {
+      elementId: number
+      canonicalId: number
+      draftId: number | null
+      isProvisionalDraft: boolean
+      fieldId: number | null
+      ownerId: number | null
+      siteId: number
+    }
+  }
 }
 
 declare const Craft: CraftGlobal

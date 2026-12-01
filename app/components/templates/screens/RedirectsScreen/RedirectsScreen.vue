@@ -9,8 +9,6 @@ interface Redirect {
   statusCode: number
   sortOrder: number
   origin: string
-  hits: number
-  lastHit: string | null
   dateCreated: string
   pattern: boolean
 }
@@ -276,9 +274,6 @@ async function readFile(event: Event) {
               <th role="columnheader" scope="col">
                 {{ labels.site }}
               </th>
-              <th role="columnheader" scope="col">
-                {{ labels.hits }}
-              </th>
               <th role="columnheader" scope="col" class="ruleActions">
                 {{ labels.actions }}
               </th>
@@ -315,13 +310,6 @@ async function readFile(event: Event) {
               <td role="cell" class="ruleDetail">
                 <span class="ruleDetailLabel" aria-hidden="true">{{ labels.site }}</span>
                 {{ siteName(redirect.siteId) }}
-              </td>
-              <td role="cell" class="ruleDetail">
-                <span class="ruleDetailLabel" aria-hidden="true">{{ labels.hits }}</span>
-                {{ redirect.hits }}
-                <div v-if="redirect.lastHit" class="light">
-                  {{ labels.lastHit(redirect.lastHit) }}
-                </div>
               </td>
               <td role="cell" class="ruleActions">
                 <div class="listButtons">

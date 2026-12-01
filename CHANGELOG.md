@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1
+
+- Redirects answer the frontend faster: with a recent `@studio-fes/layer-craft`, a chain of redirects is followed in Craft and sent in one answer, instead of one request from the frontend per redirect. Older frontends work as before.
+
 ## 1.10.0
 
 - Unused Assets keeps the social images picked in SEO fields, on entries and as a field's default: they were listed as unused, since the field keeps them without a relation. Images that Ether SEO keeps in its old field values count as used too.

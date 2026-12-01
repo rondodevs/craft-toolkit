@@ -91,6 +91,34 @@ class RedirectsService extends Component
         return $this->match($url, $site, $this->all());
     }
 
+    /**
+     * resolve() with the chain followed here, as the URL tester does: one request from the frontend
+     * instead of one per redirect. `to` is the end of the chain, `hits` every redirect used, and the
+     * type is temporary when any redirect in the chain is (the frontend's own rule for chains).
+     *
+     * @return array{id: int, to: string, type: int, hits: int[]}|null
+     */
+    public function resolveChain(string $url, Site $site): ?array
+    {
+        $steps = $this->trace($url, $site)['steps'];
+
+        if ($steps === []) {
+            return null;
+        }
+
+        $type = null;
+        foreach ($steps as $step) {
+            $type = $type !== null && !in_array($type, [301, 308], true) ? $type : $step['type'];
+        }
+
+        return [
+            'id' => $steps[0]['id'],
+            'to' => end($steps)['to'],
+            'type' => $type,
+            'hits' => array_column($steps, 'id'),
+        ];
+    }
+
     private function match(string $url, Site $site, array $rules): ?array
     {
         $parts = parse_url($url);

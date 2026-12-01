@@ -1,4 +1,4 @@
-dateModified: 1795791750
+dateModified: 1796143571
 email:
   fromEmail: polaccodaniele@gmail.com
   fromName: 'Toolkit Playground'
@@ -67,7 +67,7 @@ plugins:
   toolkit:
     edition: standard
     enabled: true
-    schemaVersion: 1.1.0
+    schemaVersion: 1.2.0
 system:
   edition: solo
   live: true

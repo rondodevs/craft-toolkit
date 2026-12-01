@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.10.2
+## 1.11.0
 
-- Redirects answer the frontend without reading the whole redirects table each time: the rules stay in Craft's data cache until a redirect is added, edited, deleted, reordered or imported, or an entry's URI changes. Counting a visit doesn't clear it. "Clear Caches → Data caches" clears it too.
+- Redirects answer the frontend without reading the whole redirects table each time: the rules stay in Craft's data cache until a redirect is added, edited, deleted, reordered or imported, or an entry's URI changes. "Clear Caches → Data caches" clears it too.
+- Redirects no longer count visits: the Hits and Last hit columns are gone from the list and from the CSV export, and their data is dropped from the database. Visits are better read from the CDN's or the frontend's analytics. `TOOLKIT_REDIRECT_HIT_TOKEN` can be removed from Craft and the sites; frontends on an older `@studio-fes/layer-craft` that still send hits get a 404, which they ignore.
 
 ## 1.10.1
 

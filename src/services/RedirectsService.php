@@ -54,13 +54,11 @@ class RedirectsService extends Component
             'statusCode' => Schema::TYPE_SMALLINT . ' NOT NULL DEFAULT 301',
             'sortOrder' => Schema::TYPE_INTEGER . ' NOT NULL DEFAULT 0',
             'origin' => Schema::TYPE_STRING . '(16) NOT NULL DEFAULT \'manual\'',
-            'hits' => Schema::TYPE_INTEGER . ' NOT NULL DEFAULT 0',
-            'lastHit' => Schema::TYPE_DATETIME . ' DEFAULT NULL',
         ], 'redirects.json');
     }
 
     /**
-     * @return array<int, array{id: int, siteId: int|null, sourceUri: string, destination: string, statusCode: int, sortOrder: int, origin: string, hits: int, lastHit: string|null, dateCreated: string}>
+     * @return array<int, array{id: int, siteId: int|null, sourceUri: string, destination: string, statusCode: int, sortOrder: int, origin: string, dateCreated: string}>
      */
     public function all(): array
     {
@@ -76,17 +74,14 @@ class RedirectsService extends Component
             'statusCode' => (int)$row['statusCode'],
             'sortOrder' => (int)$row['sortOrder'],
             'origin' => (string)$row['origin'],
-            'hits' => (int)$row['hits'],
-            'lastHit' => $row['lastHit'],
             'dateCreated' => (string)$row['dateCreated'],
         ], (new Query())->from('{{%toolkit_redirects}}')->orderBy(['sortOrder' => SORT_ASC, 'id' => SORT_ASC])->all());
     }
 
     /**
      * The rules that match URLs, in order, from Craft's data cache: the frontend asks for every
-     * path it hasn't cached yet, and reading the whole table each time is what that costs. Hits
-     * aren't in it, so counting a visit doesn't clear it; every change to the rules does
-     * (forgetRules()). Craft's cacheDuration bounds it, as for GraphQL, for a database changed
+     * path it hasn't cached yet, and reading the whole table each time is what that costs. Every
+     * change to the rules clears it (forgetRules()). Craft's cacheDuration bounds it, as for GraphQL, for a database changed
      * from outside, say a dump imported from another environment.
      *
      * @return array<int, array{id: int, siteId: int|null, sourceUri: string, destination: string, statusCode: int}>
@@ -124,7 +119,7 @@ class RedirectsService extends Component
     }
 
     /**
-     * After any change to the rules: the next lookup reads them again. Hits don't call it.
+     * After any change to the rules: the next lookup reads them again.
      */
     private function forgetRules(): void
     {
@@ -152,7 +147,8 @@ class RedirectsService extends Component
 
     /**
      * resolve() with the chain followed here, as the URL tester does: one request from the frontend
-     * instead of one per redirect. `to` is the end of the chain, `hits` every redirect used, and the
+     * instead of one per redirect. `to` is the end of the chain, `hits` the ids of the redirects used (layer-craft reads it as
+     * "followed here", so it stays), and the
      * type is temporary when any redirect in the chain is (the frontend's own rule for chains).
      *
      * @return array{id: int, to: string, type: int, hits: int[]}|null
@@ -321,18 +317,6 @@ class RedirectsService extends Component
         return str_contains($source, '://')
             ? $source
             : rtrim($site->getBaseUrl() ?? 'https://example.com', '/') . '/' . ltrim($source, '/');
-    }
-
-    public function recordHit(int $id): void
-    {
-        if (!$this->table()->isAvailable()) {
-            return;
-        }
-
-        Craft::$app->getDb()->createCommand()->update('{{%toolkit_redirects}}', [
-            'hits' => new \yii\db\Expression('[[hits]] + 1'),
-            'lastHit' => SettingsTable::now(),
-        ], ['id' => $id], [], false)->execute();
     }
 
     /**
@@ -586,7 +570,7 @@ class RedirectsService extends Component
     public function exportCsv(): string
     {
         $out = fopen('php://temp', 'r+');
-        fputcsv($out, ['source', 'destination', 'status', 'site', 'hits', 'last hit'], escape: '\\'); // i18n-exempt: CSV headers
+        fputcsv($out, ['source', 'destination', 'status', 'site'], escape: '\\'); // i18n-exempt: CSV headers
 
         foreach ($this->all() as $redirect) {
             fputcsv($out, [
@@ -594,8 +578,6 @@ class RedirectsService extends Component
                 $redirect['destination'],
                 $redirect['statusCode'],
                 $redirect['siteId'] !== null ? Craft::$app->getSites()->getSiteById($redirect['siteId'])?->handle : '',
-                $redirect['hits'],
-                $redirect['lastHit'] ?? '',
             ], escape: '\\');
         }
 

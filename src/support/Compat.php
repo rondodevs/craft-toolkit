@@ -61,18 +61,11 @@ final class Compat
      * Yii URL rule does on Craft 5. Same middleware as Craft's own action
      * routes, and exempt from CSRF like `actions/graphql/api`: the frontend
      * calls it with a token, not a session.
-     *
-     * Also exempts the anonymous POST actions the frontend calls server side:
-     * on Craft 6 every request goes through Laravel's CSRF middleware, so the
-     * controllers' `enableCsrfValidation = false` alone no longer does it.
      */
     public static function registerCraft6Routes(): void
     {
-        $actions = trim((string)\CraftCms\Cms\Cms::config()->actionTrigger, '/');
-
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::except([
             'graphql',
-            "$actions/toolkit/redirects-api/hit",
         ]);
 
         app('router')

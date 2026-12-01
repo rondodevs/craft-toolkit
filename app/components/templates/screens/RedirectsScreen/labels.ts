@@ -15,7 +15,6 @@ export const labels = {
   route: t('Source → Destination'),
   status: t('Status'),
   site: t('Site'),
-  hits: t('Hits'),
   actions: t('Actions'),
   redirectsTo: t('Redirects to'),
   pattern: t('Pattern'),
@@ -65,6 +64,5 @@ export const labels = {
   moveUp: (source: string) => t('Move {source} up', { source }),
   moveDown: (source: string) => t('Move {source} down', { source }),
   editRule: (source: string) => t('Edit {source}', { source }),
-  lastHit: (date: string) => t('Last hit {date}', { date }),
   noRedirect: (url: string) => t('{url} isn’t redirected.', { url }),
 }

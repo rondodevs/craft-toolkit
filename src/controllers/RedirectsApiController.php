@@ -16,6 +16,7 @@ use yii\web\Response;
  *
  * GET actions/toolkit/redirects-api/resolve?url=https://site.com/old/&site=en
  * → `{"id": 3, "to": "https://site.com/new", "type": 301}` or `null`
+ * With `&follow=1` the chain is followed here: `to` is its end, plus `"hits": [3, 5]`
  * POST actions/toolkit/redirects-api/hit {id} after the frontend redirected
  */
 class RedirectsApiController extends Controller
@@ -45,8 +46,14 @@ class RedirectsApiController extends Controller
         $sites = Craft::$app->getSites();
         $site = $sites->getSiteByHandle((string)$this->request->getQueryParam('site', '')) ?? $sites->getPrimarySite();
 
+        // `follow`: newer layer-craft versions ask for the whole chain at once; older ones follow it themselves
+        $redirects = Toolkit::getInstance()->redirects;
+        $redirect = $this->request->getQueryParam('follow')
+            ? $redirects->resolveChain($url, $site)
+            : $redirects->resolve($url, $site);
+
         // Not cached over HTTP: the frontend caches answers until Craft clears them
-        $response = $this->asJson(Toolkit::getInstance()->redirects->resolve($url, $site));
+        $response = $this->asJson($redirect);
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;

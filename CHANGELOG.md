@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.2
+
+- Redirects answer the frontend without reading the whole redirects table each time: the rules stay in Craft's data cache until a redirect is added, edited, deleted, reordered or imported, or an entry's URI changes. Counting a visit doesn't clear it. "Clear Caches → Data caches" clears it too.
+
 ## 1.10.1
 
 - Redirects answer the frontend faster: with a recent `@studio-fes/layer-craft`, a chain of redirects is followed in Craft and sent in one answer, instead of one request from the frontend per redirect. Older frontends work as before.

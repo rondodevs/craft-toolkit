@@ -36,6 +36,8 @@ class RedirectsService extends Component
     public const SOURCE_IMPORT = 'import';
 
     private const MAX_TRACE_HOPS = 10;
+    private const RULES_CACHE_KEY = 'toolkit:redirects:rules';
+    private const RULES_VERSION_KEY = 'toolkit:redirects:rules-version';
     private const ETHER_TABLE = '{{%seo_redirects}}';
 
     private ?SettingsTable $table = null;
@@ -81,6 +83,63 @@ class RedirectsService extends Component
     }
 
     /**
+     * The rules that match URLs, in order, from Craft's data cache: the frontend asks for every
+     * path it hasn't cached yet, and reading the whole table each time is what that costs. Hits
+     * aren't in it, so counting a visit doesn't clear it; every change to the rules does
+     * (forgetRules()). Craft's cacheDuration bounds it, as for GraphQL, for a database changed
+     * from outside, say a dump imported from another environment.
+     *
+     * @return array<int, array{id: int, siteId: int|null, sourceUri: string, destination: string, statusCode: int}>
+     */
+    private function rules(): array
+    {
+        $cache = Craft::$app->getCache();
+
+        // The version is read before the table: rules read while they change are stored under a version already replaced
+        $version = $cache->get(self::RULES_VERSION_KEY);
+        if (!is_string($version)) {
+            $version = $this->newRulesVersion();
+        }
+
+        $key = self::RULES_CACHE_KEY . ':' . $version;
+        $rules = $cache->get($key);
+        if (is_array($rules)) {
+            return $rules;
+        }
+
+        $rules = array_map(static fn(array $redirect): array => [
+            'id' => $redirect['id'],
+            'siteId' => $redirect['siteId'],
+            'sourceUri' => $redirect['sourceUri'],
+            'destination' => $redirect['destination'],
+            'statusCode' => $redirect['statusCode'],
+        ], $this->all());
+
+        // Not cached while the table can't be read: all() is empty then, which isn't the answer
+        if ($this->table()->isAvailable()) {
+            $cache->set($key, $rules, Craft::$app->getConfig()->getGeneral()->cacheDuration);
+        }
+
+        return $rules;
+    }
+
+    /**
+     * After any change to the rules: the next lookup reads them again. Hits don't call it.
+     */
+    private function forgetRules(): void
+    {
+        $this->newRulesVersion();
+    }
+
+    private function newRulesVersion(): string
+    {
+        $version = \craft\helpers\StringHelper::randomString(12);
+        Craft::$app->getCache()->set(self::RULES_VERSION_KEY, $version, 0);
+
+        return $version;
+    }
+
+    /**
      * The first redirect, in order, matching a URL on a site: its id, the
      * absolute destination and the status code.
      *
@@ -88,7 +147,7 @@ class RedirectsService extends Component
      */
     public function resolve(string $url, Site $site): ?array
     {
-        return $this->match($url, $site, $this->all());
+        return $this->match($url, $site, $this->rules());
     }
 
     /**
@@ -164,9 +223,9 @@ class RedirectsService extends Component
             . (isset($siteUrl['fragment']) ? '#' . $siteUrl['fragment'] : '');
     }
 
-        public function trace(string $url, Site $site): array
+    public function trace(string $url, Site $site): array
     {
-        $rules = $this->all();
+        $rules = $this->rules();
         $current = $url;
         $seen = [$this->traceKey($url) => true];
         $steps = [];
@@ -297,6 +356,8 @@ class RedirectsService extends Component
             $id = $this->insertRule($rule, $origin, $this->nextSortOrder(), $now);
         }
 
+        $this->forgetRules();
+
         if ($purge) {
             $this->purgeFrontend();
         }
@@ -350,6 +411,7 @@ class RedirectsService extends Component
         }
 
         $count = Craft::$app->getDb()->createCommand()->delete('{{%toolkit_redirects}}', ['id' => array_map('intval', $ids)])->execute();
+        $this->forgetRules();
         $this->purgeFrontend();
 
         return $count;
@@ -380,6 +442,7 @@ class RedirectsService extends Component
             }
         });
 
+        $this->forgetRules();
         $this->purgeFrontend();
     }
 
@@ -430,6 +493,7 @@ class RedirectsService extends Component
         }
 
         if ($result['added'] > 0) {
+            $this->forgetRules();
             $this->purgeFrontend();
         }
 
@@ -644,6 +708,7 @@ class RedirectsService extends Component
             $this->save(['sourceUri' => $old, 'destination' => $new === '' ? '/' : $new, 'statusCode' => 301, 'siteId' => $siteId], null, self::SOURCE_AUTO, false);
         }
 
+        $this->forgetRules();
         $this->queuePurge();
     }
 

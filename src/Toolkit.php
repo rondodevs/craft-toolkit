@@ -132,7 +132,10 @@ class Toolkit extends Plugin
                 UrlManager::class,
                 UrlManager::EVENT_REGISTER_SITE_URL_RULES,
                 static function (RegisterUrlRulesEvent $event): void {
-                    $event->rules[''] = 'toolkit/site-redirect/index';
+                    // Headless: the root leads to the frontend. Otherwise Craft renders the site itself (Twig)
+                    if (Craft::$app->getConfig()->getGeneral()->headlessMode) {
+                        $event->rules[''] = 'toolkit/site-redirect/index';
+                    }
 
                     if (!Compat::isCraft6()) {
                         $event->rules['graphql'] = 'graphql/api';

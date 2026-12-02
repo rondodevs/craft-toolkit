@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Sites that Craft renders itself, with Twig (`headlessMode` off), work with the Toolkit: the site root is no longer sent to the frontend URL, and a page not found follows the Toolkit's redirects, as `@studio-fes/nuxt-craft-toolkit` does for a Nuxt frontend. Headless sites work as before.
+
 ## 1.11.0
 
 - Redirects answer the frontend without reading the whole redirects table each time: the rules stay in Craft's data cache until a redirect is added, edited, deleted, reordered or imported, or an entry's URI changes. "Clear Caches → Data caches" clears it too.

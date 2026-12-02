@@ -13,6 +13,9 @@ use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\services\Plugins;
 use craft\utilities\ClearCaches;
+use craft\web\ErrorHandler;
+use craft\events\ExceptionEvent;
+use yii\web\NotFoundHttpException;
 use rondodevs\toolkit\seo\EtherLegacy;
 use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\Toolkit;
@@ -28,6 +31,8 @@ class RedirectsHandlers
 {
     public static function register(): void
     {
+        self::registerSiteNotFound();
+
         if (Craft::$app->getRequest()->getIsCpRequest()) {
             Event::on(
                 Compat::eventClass(Entry::class),
@@ -123,5 +128,49 @@ class RedirectsHandlers
         $event->html = Html::tag('section', Html::tag('h2', $message) . $destination . $link, [
             'class' => ['meta', 'warning', 'toolkitEntryRedirect'],
         ]) . $event->html;
+    }
+
+    /**
+     * When Craft renders the site itself (not headless), a 404 follows the Toolkit's redirects,
+     * as `@studio-fes/nuxt-craft-toolkit` does for a Nuxt frontend.
+     */
+    private static function registerSiteNotFound(): void
+    {
+        Event::on(
+            ErrorHandler::class,
+            ErrorHandler::EVENT_BEFORE_HANDLE_EXCEPTION,
+            static function (ExceptionEvent $event): void {
+                $request = Craft::$app->getRequest();
+
+                if (
+                    $request->getIsConsoleRequest()
+                    || !$request->getIsSiteRequest()
+                    || Craft::$app->getConfig()->getGeneral()->headlessMode
+                ) {
+                    return;
+                }
+
+                $exception = $event->exception;
+                while (!$exception instanceof NotFoundHttpException && $exception?->getPrevious()) {
+                    $exception = $exception->getPrevious();
+                }
+
+                if (!$exception instanceof NotFoundHttpException) {
+                    return;
+                }
+
+                $match = Toolkit::getInstance()->redirects->resolveChain(
+                    $request->getAbsoluteUrl(),
+                    Craft::$app->getSites()->getCurrentSite(),
+                );
+
+                if ($match === null) {
+                    return;
+                }
+
+                Craft::$app->getResponse()->redirect($match['to'], $match['type'])->send();
+                Craft::$app->end();
+            }
+        );
     }
 }

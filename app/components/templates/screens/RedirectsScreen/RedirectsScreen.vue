@@ -617,6 +617,12 @@ async function readFile(event: Event) {
   gap: var(--tk-space-3);
 }
 
+/* Craft's margin on a field after another pushed Site below Status */
+.settingsFields > .field {
+  margin: 0;
+  min-width: 0;
+}
+
 @container redirectList (max-width: 42rem) {
   .redirectRules,
   .redirectRules tbody {

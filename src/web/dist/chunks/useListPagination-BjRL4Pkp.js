@@ -1,0 +1,1 @@
+import{H as e,J as t,P as n,i as r}from"./runtime-core.esm-bundler-zg90DjNK.js";function i(i,a=25){let o=e(1),s=r(()=>t(i).length),c=r(()=>Math.max(1,Math.ceil(s.value/a)));n(c,e=>{o.value=Math.min(o.value,e)},{flush:`sync`});let l=r(()=>(o.value-1)*a);return{page:o,total:s,start:l,pageItems:r(()=>t(i).slice(l.value,l.value+a)),pageSize:a}}export{i as t};

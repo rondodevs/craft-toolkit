@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+- The block presets dialog names the field when its label is hidden in the field layout: it said "Add a preset to __blank__".
+- The redirect dialog lines up Site with Status: the Site select sat lower, pushed down by Craft's margin between fields.
+
 ## 1.11.0
 
 - Redirects answer the frontend without reading the whole redirects table each time: the rules stay in Craft's data cache until a redirect is added, edited, deleted, reordered or imported, or an entry's URI changes. "Clear Caches → Data caches" clears it too.

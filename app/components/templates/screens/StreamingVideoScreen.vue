@@ -2,12 +2,24 @@
 import type { SelectOption } from '~/components/atoms/SelectInput.vue'
 import type { StatusColor } from '~/components/atoms/StatusDot.vue'
 
+type ProviderHandle = 'cloudflare' | 'mux'
+type CredentialKey = 'cloudflareAccountId' | 'cloudflareStreamToken' | 'muxTokenId' | 'muxTokenSecret' | 'muxWebhookSecret'
+
 interface StreamingVideoScreenProps {
   enabled: boolean
   envVar: string
+  // The streaming service of the saved setting, null for FFmpeg on this server
+  provider: { handle: ProviderHandle, label: string, configured: boolean } | null
+  providerOptions: SelectOption[]
+  // Why this server can't encode, when nothing does
+  localProblem: string | null
+  webhookUrls: Record<ProviderHandle, string>
+  cloudflareWebhook: boolean
+  credentialDefaults: Record<CredentialKey, string>
+  envVars: string[]
   statuses: { value: string, label: string, color: StatusColor, count: number }[]
   failures: { assetId: number, title: string | null, cpEditUrl: string | null, error: string | null, dateUpdated: string }[]
-  settings: { qualities: number[], aboveHd: boolean }
+  settings: { qualities: number[], aboveHd: boolean, provider: 'local' | ProviderHandle } & Record<CredentialKey, string>
   qualityOptions: SelectOption[]
   segmentDuration: number
   defaultPosterTime: number
@@ -30,6 +42,8 @@ const guideOpen = ref(false)
 const form = useForm(() => props.settings)
 const { save, saving } = useScreenSave<StreamingVideoScreenProps>('toolkit/streaming-video/save', p => emit('saved', p))
 const queue = useScreenSave<StreamingVideoScreenProps>('toolkit/streaming-video/queue', p => emit('saved', p))
+const test = useAsyncAction('toolkit/streaming-video/test')
+const webhook = useScreenSave<StreamingVideoScreenProps>('toolkit/streaming-video/register-webhook', p => emit('saved', p))
 
 async function queueVideos() {
   const result = await queue.save({})
@@ -50,7 +64,22 @@ const aboveHdInstructions = computed(() => t('A 1440p source also gets 1440p ({b
   </div>
 
   <TabPanel id="overview" panels="tk-sv" :active="tab">
-    <Callout v-if="!enabled" tone="neutral" :title="t('Switched off')">
+    <Callout v-if="localProblem" tone="warning" :title="t('This server can’t encode videos')">
+      <p>{{ localProblem }}</p>
+      <p>{{ t('That’s usual on shared hosting. Choose Cloudflare Stream or Mux in Settings: the service encodes and streams the videos, and Craft only sends it each file’s URL. Nothing runs on this server.') }}</p>
+      <template #actions>
+        <Btn small @click="tab = 'settings'">
+          {{ t('Choose a streaming service') }}
+        </Btn>
+      </template>
+    </Callout>
+    <Callout v-if="provider && !provider.configured" tone="neutral" :title="t('Switched off')">
+      <p>{{ t('Add the {service} credentials in Settings: until then nothing is sent and the frontend plays the original files.', { service: provider.label }) }}</p>
+    </Callout>
+    <Callout v-else-if="provider" tone="success" :title="t('On')">
+      <p>{{ t('New and replaced videos are sent to {service} after saving: it fetches each file from its URL, encodes it and streams it. Craft checks in the queue when it’s ready.', { service: provider.label }) }}</p>
+    </Callout>
+    <Callout v-else-if="!enabled" tone="neutral" :title="t('Switched off')">
       <p>
         <Translate text="Set {variable} on the app and redeploy: on the craft-php image the same variable installs FFmpeg in the worker. Until then nothing is encoded and {field} is always {null}, so the frontend plays the original files.">
           <template #variable>
@@ -89,7 +118,9 @@ const aboveHdInstructions = computed(() => t('A 1440p source also gets 1440p ({b
 
       <ScreenSection
         :title="t('Encode')"
-        :description="t('Queues only the videos switched on that need it: never encoded, replaced, failed, or encoded with other settings. Each video is encoded once per quality, so many or long videos keep the worker busy for a long time and use a lot of disk.')"
+        :description="provider
+          ? t('Queues only the videos that need it: never sent, replaced, failed, or sent to another service. The service fetches the files from their public URL, so this server does no encoding.')
+          : t('Queues only the videos switched on that need it: never encoded, replaced, failed, or encoded with other settings. Each video is encoded once per quality, so many or long videos keep the worker busy for a long time and use a lot of disk.')"
       >
         <Btn variant="submit" :loading="queue.saving.value" @click="queueVideos">
           {{ t('Queue videos') }}
@@ -134,33 +165,93 @@ const aboveHdInstructions = computed(() => t('A 1440p source also gets 1440p ({b
 
   <TabPanel id="settings" panels="tk-sv" :active="tab">
     <form @submit.prevent="save(form)">
-      <Field
-        :label="t('Qualities')"
-        :instructions="t('Only qualities up to the source height are encoded, never upscaled. Fewer qualities take less disk and less encoding time; dropping 1080p also caps the traffic of desktop viewers. A source smaller than every selected quality gets one stream at its own size.')"
-      >
-        <CheckboxGroup v-model="form.qualities" :options="qualityOptions as { label: string, value: number }[]" />
+      <Field id="tk-sv-provider" :label="t('Encoding')" :instructions="t('Who encodes and streams the videos. FFmpeg needs a server that can run it in the queue worker (craft-php); on shared hosting, choose a streaming service.')">
+        <SelectInput id="tk-sv-provider" v-model="form.provider" :options="providerOptions" />
       </Field>
 
-      <ToggleField id="tk-sv-above-hd" v-model="form.aboveHd" :label="t('Above 1080p, up to the source')" :instructions="aboveHdInstructions" />
+      <template v-if="form.provider === 'cloudflare'">
+        <div class="toolkitSettingsGrid">
+          <Field id="tk-sv-cf-account" :label="t('Account ID')" :instructions="t('In Cloudflare: Stream → API, or the account’s Overview.')" :tip="t('Default: {value}', { value: credentialDefaults.cloudflareAccountId })">
+            <EnvInput id="tk-sv-cf-account" v-model="form.cloudflareAccountId" :env-vars :placeholder="credentialDefaults.cloudflareAccountId" />
+          </Field>
+          <Field id="tk-sv-cf-token" :label="t('API token')" :instructions="t('A token with Account → Stream → Edit, better in an environment variable.')" :tip="t('Default: {value}', { value: credentialDefaults.cloudflareStreamToken })">
+            <EnvInput id="tk-sv-cf-token" v-model="form.cloudflareStreamToken" :env-vars :placeholder="credentialDefaults.cloudflareStreamToken" />
+          </Field>
+        </div>
 
-      <Callout tone="info">
-        <p>
-          <Translate text="Changing the qualities doesn’t touch the videos already encoded: save, then {queue} on the Overview tab to re-encode them.">
-            <template #queue>
-              <strong>{{ t('Queue videos') }}</strong>
-            </template>
-          </Translate>
+        <Callout :tone="cloudflareWebhook ? 'success' : 'neutral'" :title="cloudflareWebhook ? t('Webhook registered') : t('Webhook (optional)')" live>
+          <p>{{ t('Without it Craft checks each video in the queue, every few minutes until it’s ready. With it Cloudflare tells this site at once. Cloudflare keeps one webhook per account: registering it here replaces another site’s on the same account.') }}</p>
+          <CodeBlock :code="webhookUrls.cloudflare" wrap />
+          <template #actions>
+            <Btn small :loading="webhook.saving.value" :disabled="provider?.handle !== 'cloudflare'" :title="provider?.handle !== 'cloudflare' ? t('Save the settings first') : undefined" @click="webhook.save({})">
+              {{ cloudflareWebhook ? t('Register again') : t('Register webhook') }}
+            </Btn>
+          </template>
+        </Callout>
+      </template>
+
+      <template v-else-if="form.provider === 'mux'">
+        <div class="toolkitSettingsGrid">
+          <Field id="tk-sv-mux-id" :label="t('Access token ID')" :instructions="t('In Mux: Settings → Access Tokens, with Mux Video read and write.')" :tip="t('Default: {value}', { value: credentialDefaults.muxTokenId })">
+            <EnvInput id="tk-sv-mux-id" v-model="form.muxTokenId" :env-vars :placeholder="credentialDefaults.muxTokenId" />
+          </Field>
+          <Field id="tk-sv-mux-secret" :label="t('Secret key')" :instructions="t('Better in an environment variable.')" :tip="t('Default: {value}', { value: credentialDefaults.muxTokenSecret })">
+            <EnvInput id="tk-sv-mux-secret" v-model="form.muxTokenSecret" :env-vars :placeholder="credentialDefaults.muxTokenSecret" />
+          </Field>
+        </div>
+
+        <Field id="tk-sv-mux-webhook" :label="t('Webhook signing secret (optional)')" :instructions="t('Without a webhook Craft checks each video in the queue, every few minutes until it’s ready. To be told at once, add a webhook in Mux (Settings → Webhooks) with the URL below, then paste its signing secret here.')" :tip="t('Default: {value}', { value: credentialDefaults.muxWebhookSecret })">
+          <EnvInput id="tk-sv-mux-webhook" v-model="form.muxWebhookSecret" :env-vars :placeholder="credentialDefaults.muxWebhookSecret" />
+        </Field>
+        <CodeBlock :code="webhookUrls.mux" wrap />
+      </template>
+
+      <template v-if="form.provider !== 'local'">
+        <Callout tone="info">
+          <p>{{ t('The service fetches each video from its public URL: the volume needs public URLs that the internet can reach, so it doesn’t work from a local install or a site behind a password. The original stays in Craft. The service bills for storage and minutes watched: see Frontend, help and costs.') }}</p>
+        </Callout>
+      </template>
+
+      <template v-else>
+        <Field
+          :label="t('Qualities')"
+          :instructions="t('Only qualities up to the source height are encoded, never upscaled. Fewer qualities take less disk and less encoding time; dropping 1080p also caps the traffic of desktop viewers. A source smaller than every selected quality gets one stream at its own size.')"
+        >
+          <CheckboxGroup v-model="form.qualities" :options="qualityOptions as { label: string, value: number }[]" />
+        </Field>
+
+        <ToggleField id="tk-sv-above-hd" v-model="form.aboveHd" :label="t('Above 1080p, up to the source')" :instructions="aboveHdInstructions" />
+
+        <Callout tone="info">
+          <p>
+            <Translate text="Changing the qualities doesn’t touch the videos already encoded: save, then {queue} on the Overview tab to re-encode them.">
+              <template #queue>
+                <strong>{{ t('Queue videos') }}</strong>
+              </template>
+            </Translate>
+          </p>
+        </Callout>
+
+        <p class="light">
+          {{ t('H.264 video, stereo AAC 48 kHz audio, {seconds}-second segments with keyframes aligned across qualities. Each quality’s peak bitrate is 7% above its target. All default qualities of a 1080p video take about 80 MB per minute, on top of the original.', { seconds: segmentDuration }) }}
         </p>
-      </Callout>
-
-      <p class="light">
-        {{ t('H.264 video, stereo AAC 48 kHz audio, {seconds}-second segments with keyframes aligned across qualities. Each quality’s peak bitrate is 7% above its target. All default qualities of a 1080p video take about 80 MB per minute, on top of the original.', { seconds: segmentDuration }) }}
-      </p>
+      </template>
 
       <div class="buttons toolkitActionBar">
-        <Btn type="submit" variant="submit" :loading="saving">
+        <Btn type="submit" variant="submit" :loading="saving" :disabled="test.pending.value">
           {{ t('Save settings') }}
         </Btn>
+        <template v-if="provider && form.provider === provider.handle">
+          <Btn :loading="test.pending.value" :disabled="saving" @click="test.run()">
+            {{ t('Test connection') }}
+          </Btn>
+          <StatusLine
+            v-if="test.pending.value || test.result.value"
+            :message="test.status.value.message"
+            :error="test.status.value.error"
+            :tone="test.status.value.tone"
+          />
+        </template>
       </div>
     </form>
   </TabPanel>

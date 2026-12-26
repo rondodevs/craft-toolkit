@@ -66,6 +66,8 @@ final class Compat
     {
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::except([
             'graphql',
+            // Posted by Cloudflare Stream and Mux, checked by their signature
+            'actions/toolkit/streaming-video-webhook',
         ]);
 
         app('router')

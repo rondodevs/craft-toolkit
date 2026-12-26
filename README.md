@@ -415,6 +415,17 @@ args:
 
 Without it nothing is encoded and `hlsPlaylistUrl` is always `null`, but the field stays in the GraphQL schema, so the same frontend query works everywhere. HLS files are deleted with their asset either way. In DDEV, add `ffmpeg` to `webimage_extra_packages` and the variable to `web_environment` (the playground already does).
 
+### On shared hosting: Cloudflare Stream or Mux
+
+Shared hosting has no FFmpeg (often PHP can't run programs at all) and no queue worker. There, **Settings → Encoding** hands every video to a streaming service, which encodes it and streams it; nothing runs on the server and `CRAFT_STREAMING_VIDEO` isn't needed. The Overview says when the server can't encode and no service is chosen.
+
+- **Credentials**, plain or `$ENV_VAR` (defaults in brackets): Cloudflare Stream needs the Account ID (`$CLOUDFLARE_ACCOUNT_ID`) and an API token with Account → Stream → Edit (`$CLOUDFLARE_STREAM_API_TOKEN`); Mux an access token with Mux Video read and write (`$MUX_TOKEN_ID`, `$MUX_TOKEN_SECRET`). **Test connection** checks the saved ones.
+- **Saving a video** queues `UploadVideoJob`: the service fetches the file from the asset's URL (seconds of work for Craft, fine in the web-triggered queue). The volume needs public URLs reachable from the internet, so it doesn't work from a local install or behind a password. The original stays in Craft.
+- **`SyncVideoJob`** asks the service where the video is, again and again further apart (30 s up to 30 min, about a day in all), until it's ready: then `hlsPlaylistUrl` returns the service's playlist, `mp4ProgressiveUrl` its MP4 (Cloudflare's default download, Mux's `highest` rendition) once made, and `videoPoster` the service's frame at the chosen time, saved as the poster asset as with FFmpeg. Suggested moments are a quarter, half and three quarters of the way through.
+- **Webhooks** (optional) make it instant: `actions/toolkit/streaming-video-webhook?provider=cloudflare|mux`, checked by the service's HMAC signature, then the state is read back from the API. For Cloudflare, **Register webhook** sets it and keeps the secret (Cloudflare keeps one webhook per account: it replaces another site's on the same account); for Mux, add the URL in Settings → Webhooks and paste the signing secret (`$MUX_WEBHOOK_SECRET`).
+- The per-video **Convert to HLS** switch is for FFmpeg only: a service streams every video. Changing service re-sends the videos on the next **Queue videos**; the copy on the previous service, and on the service when the asset is deleted, is deleted.
+- Signed or private playback isn't supported: the streams are public, like the files of a public volume.
+
 ### Setting it up in a project
 
 Nothing to add: with `CRAFT_STREAMING_VIDEO=true`, every video's edit form, in every volume, gets a **Streaming** block at the end of its first tab. No field and nothing in the layouts or the project config: the block is added when the form is built, and its values are kept in the toolkit's table.
@@ -452,6 +463,9 @@ Nothing to add: with `CRAFT_STREAMING_VIDEO=true`, every video's edit form, in e
 | `streamingvideo/FFmpeg.php` | ffmpeg/ffprobe calls, restricted to safe containers |
 | `streamingvideo/HlsStorage.php` | Paths, URLs, uploads and deletion of the streams and the MP4 on the volume's filesystem |
 | `streamingvideo/ConversionStatuses.php` | Status table (`toolkit_streaming_video_status`), created on first use |
+| `streamingvideo/providers/` | `StreamProvider` and its Cloudflare Stream and Mux clients: upload by URL, status, thumbnail, delete, webhook signature |
+| `jobs/UploadVideoJob.php`, `jobs/SyncVideoJob.php` | Hands a video to the streaming service, then follows it until it's ready |
+| `controllers/StreamingVideoWebhookController.php` | The services' webhook |
 
 ### Security
 

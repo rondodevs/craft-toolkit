@@ -5,6 +5,7 @@ namespace rondodevs\toolkit\streamingvideo;
 use Craft;
 use craft\helpers\Assets as AssetsHelper;
 use Exception;
+use GuzzleHttp\Client;
 use rondodevs\toolkit\compat\Asset;
 
 /**
@@ -65,6 +66,28 @@ final class Poster
         }
 
         return array_map(static fn($time) => round($time, 1), $times);
+    }
+
+    /**
+     * The moments to suggest without FFmpeg (a streaming service): a quarter, half and three
+     * quarters of the way through.
+     *
+     * @return float[] Seconds
+     */
+    public static function spread(float $duration): array
+    {
+        return array_map(static fn($fraction) => round($duration * $fraction, 1), [0.25, 0.5, 0.75]);
+    }
+
+    /**
+     * Downloads a streaming service's frame and saves it as the video's poster.
+     */
+    public static function download(Asset $video, ?Asset $current, string $url, string $workDir): Asset
+    {
+        $path = $workDir . DIRECTORY_SEPARATOR . 'poster.jpg';
+        (new Client(['timeout' => 30, 'connect_timeout' => 5]))->get($url, ['sink' => $path]);
+
+        return self::save($video, $current, $path, 'jpg');
     }
 
     /**

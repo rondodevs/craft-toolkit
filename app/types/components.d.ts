@@ -94,6 +94,7 @@ declare module 'vue' {
     ToolkitScreen: typeof import('./../components/templates/ToolkitScreen.vue')['default']
     Translate: typeof import('./../components/atoms/Translate.vue')['default']
     UnusedAssetsScreen: typeof import('./../components/templates/screens/UnusedAssetsScreen.vue')['default']
+    UploadsScreen: typeof import('./../components/templates/screens/UploadsScreen.vue')['default']
     VideoFrame: typeof import('./../components/molecules/VideoFrame.vue')['default']
   }
 }

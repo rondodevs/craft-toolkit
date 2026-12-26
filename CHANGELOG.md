@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0
+
+- Sites that Craft renders itself, with Twig (`headlessMode` off), work with the Toolkit: the site root is no longer sent to the frontend URL, and a page not found follows the Toolkit's redirects, as `@studio-fes/nuxt-craft-toolkit` does for a Nuxt frontend. Headless sites work as before.
+
 ## 1.12.0
 
 - Uploads (Toolkit → Assets → Uploads): images are optimized for the web when they are uploaded, at most 3840 px on the longest side and JPEG quality 92, with their color profile. **On by default, and the original file isn't kept**: a notice says so on Assets fields, in the Assets index and on an asset's page. It can be switched off, and "Optimize existing images" does the same to the images already uploaded, with the same names and URLs.

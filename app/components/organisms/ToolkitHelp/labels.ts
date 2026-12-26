@@ -10,6 +10,7 @@ export const helpBySection: Record<string, string[]> = {
   'kv-cache': [t('Use the explorer to inspect cached items and purge specific entries or tags. Use Utilities → Caches to clear entire cache layers.')],
   'cloudflare': [t('Verification uses the saved zone and token. The token needs Cache Purge and, to manage cache rules, Cache Rules Edit.')],
   'static-labels': [t('Each key is shared across sites. Switch sites to edit a translation. Choose Plural to enter the wording for zero, one, and many.')],
+  'uploads': [t('Set the largest file editors can upload, and whether large images are made lighter for the web. A changed limit applies to new uploads only.')],
   'average-color': [t('Enable the volumes that have an average color field. Craft fills it when an image is saved.')],
   'block-presets': [t('Create an entry in Block Presets, add the blocks you want to reuse, and optionally upload a screenshot to help editors recognize it.')],
   'block-preview': [t('Click a block in Live Preview to open it in the editor. Hold Alt or Option to follow a link.')],

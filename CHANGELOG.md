@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Uploads (Toolkit → Assets → Uploads): images are optimized for the web when they are uploaded, at most 3840 px on the longest side and JPEG quality 92, with their color profile. **On by default, and the original file isn't kept**: a notice says so on Assets fields, in the Assets index and on an asset's page. It can be switched off, and "Optimize existing images" does the same to the images already uploaded, with the same names and URLs.
+- Uploads have a size limit per type of file: 30 MB for images, 150 MB for videos, 50 MB for other files, on top of Craft's `maxUploadFileSize`. A site whose editors upload larger files (ZIPs, long videos) needs its limits raised after the update.
+
 ## 1.11.1
 
 - The block presets dialog names the field when its label is hidden in the field layout: it said "Add a preset to __blank__".

@@ -12,8 +12,8 @@ delivery instead, and Craft only talks to its API.
 
 ## Goals
 
-1. **Encoding setting** in Toolkit → Streaming Video → Settings: *This server (FFmpeg)*, as today
-   and the default, *Cloudflare Stream* or *Mux*, with their credentials (plain or `$ENV_VAR`, like
+1. **Encoding setting** in Toolkit → Streaming Video → Settings: _This server (FFmpeg)_, as today
+   and the default, _Cloudflare Stream_ or _Mux_, with their credentials (plain or `$ENV_VAR`, like
    the Cloudflare cache settings) and a **Test connection** button.
 2. **Detection.** When this server can't encode (no `exec`, no FFmpeg) and no service is chosen,
    the Overview says so and points to the services.

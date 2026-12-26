@@ -41,7 +41,7 @@ class UploadVideoJob extends BaseJob
 
             $previous = ConversionStatuses::get($this->assetId);
             ConversionStatuses::set($this->assetId, ConversionStatus::Processing);
-            $remoteId = $provider->upload($asset, UrlHelper::isAbsoluteUrl($url) ? $url : UrlHelper::siteUrl($url));
+            $remoteId = $provider->upload($asset, $this->absoluteUrl($url));
             ConversionStatuses::setRemote($this->assetId, $provider::handle(), $remoteId);
 
             // The copy of the replaced file, or the one on the service used before
@@ -56,6 +56,21 @@ class UploadVideoJob extends BaseJob
 
             throw $e;
         }
+    }
+
+    /**
+     * A volume URL like `/uploads/video` is on Craft's own host, which on a headless site isn't
+     * the site URL's: `@web` is, once a site sets it to the backend's URL.
+     */
+    private function absoluteUrl(string $url): string
+    {
+        $web = (string)Craft::getAlias('@web', false);
+
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//') && UrlHelper::isAbsoluteUrl($web)) {
+            return UrlHelper::hostInfo($web) . $url;
+        }
+
+        return UrlHelper::siteUrl($url);
     }
 
     protected function defaultDescription(): ?string

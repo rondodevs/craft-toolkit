@@ -52,7 +52,7 @@ window.tkAudit = (scope = document) => {
 }
 
 window.tkAuditAll = async (pages = [
-  ...['health', 'site-config', 'frontend', 'kv-cache', 'cloudflare', 'average-color', 'streaming-video', 'unused-assets', 'block-presets', 'block-preview', 'seo', 'redirect'].map(id => `/admin/toolkit/${id}`),
+  ...['health', 'site-config', 'frontend', 'kv-cache', 'cloudflare', 'uploads', 'average-color', 'streaming-video', 'unused-assets', 'block-presets', 'block-preview', 'seo', 'redirect'].map(id => `/admin/toolkit/${id}`),
   '/admin/toolkit-redirects',
   '/admin/toolkit-static-labels',
   '/admin/toolkit-org-schema',

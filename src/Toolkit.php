@@ -17,6 +17,7 @@ use rondodevs\toolkit\handlers\KVCacheHandlers;
 use rondodevs\toolkit\handlers\RedirectsHandlers;
 use rondodevs\toolkit\handlers\SeoHandlers;
 use rondodevs\toolkit\handlers\StreamingVideoHandlers;
+use rondodevs\toolkit\handlers\UploadHandlers;
 use rondodevs\toolkit\seo\EtherLegacy;
 use rondodevs\toolkit\support\Compat;
 use rondodevs\toolkit\services\AverageColorService;
@@ -35,6 +36,7 @@ use rondodevs\toolkit\services\SiteConfigService;
 use rondodevs\toolkit\services\StaticLabelsService;
 use rondodevs\toolkit\services\StreamingVideoService;
 use rondodevs\toolkit\services\UnusedAssetsService;
+use rondodevs\toolkit\services\UploadsService;
 use rondodevs\toolkit\services\VideoDimensionsService;
 use rondodevs\toolkit\web\ToolkitAsset;
 use yii\base\Event;
@@ -45,6 +47,7 @@ use yii\base\Event;
  * @method static Toolkit getInstance()
  * @property-read BlockPresetsService $blockPresets
  * @property-read BlockPreviewService $blockPreview
+ * @property-read UploadsService $uploads
  * @property-read VideoDimensionsService $videoDimensions
  */
 class Toolkit extends Plugin
@@ -84,6 +87,7 @@ class Toolkit extends Plugin
             'staticLabels' => StaticLabelsService::class,
             'streamingVideo' => StreamingVideoService::class,
             'unusedAssets' => UnusedAssetsService::class,
+            'uploads' => UploadsService::class,
             'videoDimensions' => VideoDimensionsService::class,
         ]);
 
@@ -173,6 +177,7 @@ class Toolkit extends Plugin
         }
 
         // Register event handlers
+        UploadHandlers::register();
         AssetHandlers::register();
         KVCacheHandlers::register();
         CpHandlers::init();

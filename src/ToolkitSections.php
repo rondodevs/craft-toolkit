@@ -21,6 +21,7 @@ use rondodevs\toolkit\cp\screens\SiteConfigScreen;
 use rondodevs\toolkit\cp\screens\StaticLabelsScreen;
 use rondodevs\toolkit\cp\screens\StreamingVideoScreen;
 use rondodevs\toolkit\cp\screens\UnusedAssetsScreen;
+use rondodevs\toolkit\cp\screens\UploadsScreen;
 use rondodevs\toolkit\support\Compat;
 
 /**
@@ -90,6 +91,14 @@ class ToolkitSections
                 'screen' => StaticLabelsScreen::class,
                 'icon' => 'tags',
                 'description' => 'CP-editable label overrides per site, exposed via GraphQL.', // i18n-exempt: developer note, not shown in the CP
+            ],
+            'uploads' => [
+                'group' => 'assets',
+                'label' => Craft::t('toolkit', 'Uploads'),
+                'route' => 'toolkit/uploads',
+                'screen' => UploadsScreen::class,
+                'icon' => 'upload',
+                'description' => 'Size limits per type of file, and images optimized for the web when they are uploaded.', // i18n-exempt: developer note, not shown in the CP
             ],
             'average-color' => [
                 'group' => 'assets',

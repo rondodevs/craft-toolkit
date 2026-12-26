@@ -83,10 +83,16 @@ class FieldHandlers
                         return;
                     }
 
+                    // In a field layout the name is the layout's label, "__blank__" when the label is
+                    // hidden: then the field's own name
+                    $fieldName = $field->name === '__blank__'
+                        ? (Craft::$app->getFields()->getFieldById((int)$field->id)?->name ?? $field->name)
+                        : $field->name;
+
                     $event->html .= Island::render('block-presets', [
                         'inputId' => Craft::$app->getView()->namespaceInputId($field->getInputId()),
                         'fieldId' => (int)$field->id,
-                        'fieldName' => $field->name,
+                        'fieldName' => $fieldName,
                         'siteId' => (int)$element->siteId,
                     ]);
                 }

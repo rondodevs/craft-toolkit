@@ -34,6 +34,7 @@ const screens: Record<string, () => Promise<{ default: Component }>> = {
   'kv-cache': () => import('./screens/KvCacheScreen.vue'),
   'cloudflare': () => import('./screens/CloudflareScreen.vue'),
   'static-labels': () => import('./screens/StaticLabelsScreen/StaticLabelsScreen.vue'),
+  'uploads': () => import('./screens/UploadsScreen.vue'),
   'average-color': () => import('./screens/AverageColorScreen.vue'),
   'block-presets': () => import('./screens/BlockPresetsScreen.vue'),
   'block-preview': () => import('./screens/BlockPreviewScreen.vue'),

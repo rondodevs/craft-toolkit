@@ -12,6 +12,7 @@ use craft\events\RegisterCacheOptionsEvent;
 use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\services\Plugins;
+use craft\services\ProjectConfig;
 use craft\utilities\ClearCaches;
 use craft\web\ErrorHandler;
 use craft\events\ExceptionEvent;
@@ -76,6 +77,14 @@ class RedirectsHandlers
                     Toolkit::getInstance()->redirects->importFromEther();
                 }
             }
+        );
+
+        // With `ether/seo` already gone from Composer, as in a deploy, Craft has no plugin to send that
+        // event for, and leaves its tables: imported when the project config drops it. When the event
+        // was sent its table is gone by now, or its redirects are already here
+        Craft::$app->getProjectConfig()->onRemove(
+            ProjectConfig::PATH_PLUGINS . '.' . EtherLegacy::PLUGIN_HANDLE,
+            static fn() => Toolkit::getInstance()->redirects->importFromEther(),
         );
 
         Event::on(

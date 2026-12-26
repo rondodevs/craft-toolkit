@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- Ether SEO's redirects are imported on deploy too. When `ether/seo` was already removed from Composer, as in the deploy after the migration, they stayed in Ether's table and stopped working.
+
 ## 1.13.0
 
 - Sites that Craft renders itself, with Twig (`headlessMode` off), work with the Toolkit: the site root is no longer sent to the frontend URL, and a page not found follows the Toolkit's redirects, as `@studio-fes/nuxt-craft-toolkit` does for a Nuxt frontend. Headless sites work as before.

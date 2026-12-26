@@ -151,7 +151,8 @@ class SeoField extends Field
 
         $data = new SeoData($this, $element, $values);
 
-        if ($values['ogTitle'] === $data->getTitle() || $values['ogTitle'] === $auto->getAutoBaseTitle()) {
+        // With a custom title, a social title equal to the automatic one is a different text: kept
+        if ($values['ogTitle'] === $data->getTitle() || ($values['title'] === '' && $values['ogTitle'] === $auto->getAutoBaseTitle())) {
             $data->ogTitle = '';
         }
 

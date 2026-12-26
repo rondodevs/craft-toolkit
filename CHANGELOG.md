@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2
+
+- Coming from Ether SEO, a social title equal to the automatic title is kept when the entry has a custom SEO title. It was dropped, and the custom title was shared in its place. Entries not saved since the migration get theirs back.
+
 ## 1.13.1
 
 - Ether SEO's redirects are imported on deploy too. When `ether/seo` was already removed from Composer, as in the deploy after the migration, they stayed in Ether's table and stopped working.

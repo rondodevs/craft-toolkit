@@ -18,14 +18,14 @@ final class ConversionStatuses
     private static bool $tableReady = false;
 
     /**
-     * @return array{status: ConversionStatus, fingerprint: ?string, error: ?string, posterTime: ?float, posterAssetId: ?int, posterSource: ?string, posterCandidates: ?array, hlsEnabled: bool, pickedTime: ?float, progressiveFile: ?string}|null
+     * @return array{status: ConversionStatus, fingerprint: ?string, error: ?string, posterTime: ?float, posterAssetId: ?int, posterSource: ?string, posterCandidates: ?array, hlsEnabled: bool, pickedTime: ?float, progressiveFile: ?string, provider: ?string, remoteId: ?string, remoteData: ?array}|null
      */
     public static function get(int $assetId): ?array
     {
         self::ensureTable();
 
         $row = (new Query())
-            ->select(['status', 'fingerprint', 'error', 'posterTime', 'posterAssetId', 'posterSource', 'posterCandidates', 'hlsEnabled', 'pickedTime', 'progressiveFile'])
+            ->select(['status', 'fingerprint', 'error', 'posterTime', 'posterAssetId', 'posterSource', 'posterCandidates', 'hlsEnabled', 'pickedTime', 'progressiveFile', 'provider', 'remoteId', 'remoteData'])
             ->from(self::TABLE)
             ->where(['assetId' => $assetId])
             ->one();
@@ -45,6 +45,9 @@ final class ConversionStatuses
             'hlsEnabled' => (bool)$row['hlsEnabled'],
             'pickedTime' => $row['pickedTime'] !== null ? (float)$row['pickedTime'] : null,
             'progressiveFile' => $row['progressiveFile'],
+            'provider' => $row['provider'],
+            'remoteId' => $row['remoteId'],
+            'remoteData' => $row['remoteData'] ? json_decode($row['remoteData'], true) : null,
         ];
     }
 
@@ -75,6 +78,42 @@ final class ConversionStatuses
         self::ensureTable();
 
         Db::update(self::TABLE, ['progressiveFile' => $filename], ['assetId' => $assetId]);
+    }
+
+    /**
+     * The video's copy on a streaming service, just uploaded: what it reported before is forgotten.
+     */
+    public static function setRemote(int $assetId, string $provider, string $remoteId): void
+    {
+        self::ensureTable();
+
+        Db::update(self::TABLE, ['provider' => $provider, 'remoteId' => $remoteId, 'remoteData' => null], ['assetId' => $assetId]);
+    }
+
+    /**
+     * What the streaming service reported once the video was ready (RemoteVideo::toArray()).
+     */
+    public static function setRemoteData(int $assetId, array $data): void
+    {
+        self::ensureTable();
+
+        Db::update(self::TABLE, ['remoteData' => json_encode($data, JSON_UNESCAPED_SLASHES)], ['assetId' => $assetId]);
+    }
+
+    /**
+     * The asset whose copy on $provider is $remoteId: what a webhook names.
+     */
+    public static function findByRemoteId(string $provider, string $remoteId): ?int
+    {
+        self::ensureTable();
+
+        $assetId = (new Query())
+            ->select(['assetId'])
+            ->from(self::TABLE)
+            ->where(['provider' => $provider, 'remoteId' => $remoteId])
+            ->scalar();
+
+        return $assetId !== false && $assetId !== null ? (int)$assetId : null;
     }
 
     /**
@@ -209,7 +248,7 @@ final class ConversionStatuses
             $db->getSchema()->refreshTableSchema(self::TABLE);
         }
 
-        // Poster, per-video and MP4 columns, added after the first release of the table
+        // Poster, per-video, MP4 and streaming service columns, added after the first release of the table
         $missing = array_filter([
             'posterTime' => Schema::TYPE_FLOAT . ' DEFAULT NULL',
             'posterAssetId' => Schema::TYPE_INTEGER . ' DEFAULT NULL',
@@ -218,6 +257,9 @@ final class ConversionStatuses
             'hlsEnabled' => Schema::TYPE_BOOLEAN . ' NOT NULL DEFAULT 0',
             'pickedTime' => Schema::TYPE_FLOAT . ' DEFAULT NULL',
             'progressiveFile' => Schema::TYPE_STRING . '(64) DEFAULT NULL',
+            'provider' => Schema::TYPE_STRING . '(16) DEFAULT NULL',
+            'remoteId' => Schema::TYPE_STRING . '(64) DEFAULT NULL',
+            'remoteData' => Schema::TYPE_TEXT,
         ], static fn($type, $column) => $db->getTableSchema(self::TABLE)?->getColumn($column) === null, ARRAY_FILTER_USE_BOTH);
 
         foreach ($missing as $column => $type) {

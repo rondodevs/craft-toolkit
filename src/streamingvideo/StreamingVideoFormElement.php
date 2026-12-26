@@ -43,6 +43,8 @@ class StreamingVideoFormElement extends BaseNativeField
             'enabled' => $saved && $service->isHlsEnabled($element),
             'envEnabled' => $service->isEnabled(),
             'envVar' => $service::ENV_VAR,
+            // The streaming service that encodes it, null for FFmpeg on this server
+            'provider' => $service->getProvider()?->label(),
             'status' => $saved && $service->shouldEncode($element) ? self::status($service->getStatus($element) ?? ConversionStatus::Pending) : null,
             'canSplit' => $saved && $service->hasCurrentStreams($element),
             'url' => $element->getUrl(),

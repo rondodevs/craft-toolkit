@@ -15,6 +15,8 @@ interface StreamingVideoBlockProps {
   enabled: boolean
   envEnabled: boolean
   envVar: string
+  // The streaming service that encodes it, null for FFmpeg on this server
+  provider: string | null
   status: { label: string, color: StatusColor } | null
   // HLS on and its streams up to date: the MP4 and the streams re-encode apart
   canSplit: boolean
@@ -185,7 +187,15 @@ const toggleId = useId()
       </Translate>
     </Callout>
 
+    <template v-if="provider">
+      <p class=":uno: m-0">
+        {{ t('Sent to {service} after saving: it encodes the video and streams it in several qualities, with an MP4 too.', { service: provider }) }}
+      </p>
+      <!-- The switch is for FFmpeg: kept as it is, for a switch back to this server -->
+      <HiddenInput :name="inputName(name, 'enabled')" :value="enabled ? '1' : ''" />
+    </template>
     <ToggleField
+      v-else
       :id="toggleId"
       v-model="enabled"
       class=":uno: m-0"
@@ -275,7 +285,7 @@ const toggleId = useId()
         @invalid="message = t('Type the timestamp as 83.4 or 1:23.4.')"
       />
       <p class=":uno: light m-0">
-        <Translate :text="candidates === null ? 'Drag along the strip, use the arrow keys or jump to a suggested moment (found with the first poster), then {use}. Poster changes are applied when you save the asset.' : 'Drag along the strip, use the arrow keys or jump to a suggested moment, then {use}. Poster changes are applied when you save the asset.'">
+        <Translate :text="candidates === null && !provider ? 'Drag along the strip, use the arrow keys or jump to a suggested moment (found with the first poster), then {use}. Poster changes are applied when you save the asset.' : 'Drag along the strip, use the arrow keys or jump to a suggested moment, then {use}. Poster changes are applied when you save the asset.'">
           <template #use>
             <strong>{{ t('Use this frame') }}</strong>
           </template>

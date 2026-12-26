@@ -42,8 +42,9 @@ class PrepareHlsJob extends BaseJob implements RetryableJobInterface
         $service = Toolkit::getInstance()->streamingVideo;
         $asset = Asset::find()->id($this->assetId)->one();
 
-        // Deleted, moved to another volume or streaming switched off since it was queued
-        if (!$asset || !$service->shouldEncode($asset)) {
+        // Deleted, moved to another volume, streaming switched off or handed to a streaming
+        // service since it was queued
+        if (!$asset || !$service->shouldEncode($asset) || $service->usesProvider()) {
             return;
         }
 

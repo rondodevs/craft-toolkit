@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0
+
+- Streaming Video works on shared hosting: Settings → Encoding sends the videos to Cloudflare Stream or Mux instead of encoding them with FFmpeg on the server. Craft only gives the service each file's public URL (the volume needs public URLs), a short queue job follows it until it's ready, and `hlsPlaylistUrl`, `mp4ProgressiveUrl` and `videoPoster` return the service's stream, MP4 and frame, so frontends don't change. Credentials can be `$ENV_VARS`, with a Test connection button. An optional webhook (registered from the CP for Cloudflare, pasted in Mux's dashboard) tells Craft at once. The service's copy is deleted with the asset.
+- Streaming Video's Overview says when the server can't encode at all (no FFmpeg, or PHP not allowed to run programs) and points to the streaming services.
+
 ## 1.13.0
 
 - Sites that Craft renders itself, with Twig (`headlessMode` off), work with the Toolkit: the site root is no longer sent to the frontend URL, and a page not found follows the Toolkit's redirects, as `@studio-fes/nuxt-craft-toolkit` does for a Nuxt frontend. Headless sites work as before.

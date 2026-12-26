@@ -77,7 +77,15 @@ class StreamingVideoHandlers
             }
         );
 
-        // HLS files go with their asset, even if streaming was switched off since
+        // A hard delete removes the status row before EVENT_AFTER_DELETE: the streaming
+        // service's copy is read here
+        Event::on(
+            Compat::eventClass(Asset::class),
+            Element::EVENT_BEFORE_DELETE,
+            static fn(ModelEvent $event) => $service->rememberRemote($event->sender)
+        );
+
+        // HLS files (and the streaming service's copy) go with their asset, even if streaming was switched off since
         Event::on(
             Compat::eventClass(Asset::class),
             Element::EVENT_AFTER_DELETE,

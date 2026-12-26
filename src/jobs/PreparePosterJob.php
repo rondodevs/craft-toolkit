@@ -27,7 +27,8 @@ class PreparePosterJob extends BaseJob
             return;
         }
 
-        if (!FFmpeg::isAvailable()) {
+        // A streaming service's poster is its frame, downloaded: no FFmpeg
+        if (!$service->usesProvider() && !FFmpeg::isAvailable()) {
             throw new Exception(Craft::t('toolkit', 'FFmpeg/FFprobe not found where the queue worker runs: on craft-php, set {variable}=true and redeploy', ['variable' => $service::ENV_VAR]));
         }
 

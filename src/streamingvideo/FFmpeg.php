@@ -17,10 +17,25 @@ final class FFmpeg
 
     public static function isAvailable(): bool
     {
+        if (!self::canExec()) {
+            return false;
+        }
+
         exec('ffmpeg -version 2>&1', $output, $ffmpegExitCode);
         exec('ffprobe -version 2>&1', $output, $ffprobeExitCode);
 
         return $ffmpegExitCode === 0 && $ffprobeExitCode === 0;
+    }
+
+    /**
+     * Whether PHP may run programs at all: shared hosting often disables `exec`, which is then
+     * not even defined.
+     */
+    public static function canExec(): bool
+    {
+        $disabled = array_map('trim', explode(',', (string)ini_get('disable_functions')));
+
+        return function_exists('exec') && !in_array('exec', $disabled, true);
     }
 
     /**

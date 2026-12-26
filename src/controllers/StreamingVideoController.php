@@ -7,6 +7,7 @@ use craft\web\UploadedFile;
 use rondodevs\toolkit\compat\Asset;
 use rondodevs\toolkit\cp\screens\StreamingVideoScreen;
 use rondodevs\toolkit\streamingvideo\Poster;
+use rondodevs\toolkit\streamingvideo\providers\CloudflareStream;
 use rondodevs\toolkit\Toolkit;
 use Throwable;
 use yii\web\BadRequestHttpException;
@@ -25,13 +26,64 @@ class StreamingVideoController extends ApiController
         $service = Toolkit::getInstance()->streamingVideo;
 
         return $this->attempt(function() use ($service) {
-            $service->saveSettings([
-                'qualities' => $this->body('qualities') ?: [],
-                'aboveHd' => (bool)$this->body('aboveHd', false),
-            ] + $service->getSettings());
+            $values = ['qualities' => $this->body('qualities') ?: [], 'aboveHd' => (bool)$this->body('aboveHd', false)];
 
-            return $this->asSaved(Craft::t('toolkit', 'Streaming video settings saved. Queue the videos to apply them to existing ones.'), StreamingVideoScreen::props());
+            foreach (['provider', 'cloudflareAccountId', 'cloudflareStreamToken', 'muxTokenId', 'muxTokenSecret', 'muxWebhookSecret'] as $key) {
+                $values[$key] = (string)$this->body($key, '');
+            }
+
+            $service->saveSettings($values + $service->getSettings());
+            $provider = $service->getProvider();
+
+            return $this->asSaved($provider
+                ? Craft::t('toolkit', 'Streaming video settings saved. Queue the videos to send the existing ones to {service}.', ['service' => $provider::label()])
+                : Craft::t('toolkit', 'Streaming video settings saved. Queue the videos to apply them to existing ones.'), StreamingVideoScreen::props());
         }, Craft::t('toolkit', 'Unable to save the streaming video settings.'));
+    }
+
+    /**
+     * Checks the saved credentials of the streaming service.
+     */
+    public function actionTest(): Response
+    {
+        $this->requirePostRequest();
+        $provider = Toolkit::getInstance()->streamingVideo->getProvider();
+
+        if (!$provider?->isConfigured()) {
+            return $this->asFailure(Craft::t('toolkit', 'Choose a streaming service and save its credentials first.'));
+        }
+
+        try {
+            $provider->test();
+        } catch (Throwable $e) {
+            return $this->asFailure(Craft::t('toolkit', 'Could not connect to {service}: {error}', ['service' => $provider::label(), 'error' => $e->getMessage()]));
+        }
+
+        return $this->asSuccess(Craft::t('toolkit', 'Connected to {service}.', ['service' => $provider::label()]));
+    }
+
+    /**
+     * Points the Cloudflare account's Stream webhook at this site and keeps its signing secret.
+     */
+    public function actionRegisterWebhook(): Response
+    {
+        $this->requirePostRequest();
+        $service = Toolkit::getInstance()->streamingVideo;
+        $provider = $service->getProvider(CloudflareStream::handle());
+
+        if (!$provider instanceof CloudflareStream || !$provider->isConfigured()) {
+            return $this->asFailure(Craft::t('toolkit', 'Save the Cloudflare Stream credentials first.'));
+        }
+
+        try {
+            $secret = $provider->registerWebhook($service->webhookUrl(CloudflareStream::handle()));
+        } catch (Throwable $e) {
+            return $this->asFailure(Craft::t('toolkit', 'Could not register the webhook: {error}', ['error' => $e->getMessage()]));
+        }
+
+        $service->saveSettings(['cloudflareWebhookSecret' => $secret] + $service->getSettings());
+
+        return $this->asSaved(Craft::t('toolkit', 'Webhook registered: Cloudflare now tells this site when a video is ready.'), StreamingVideoScreen::props());
     }
 
     public function actionQueue(): Response
@@ -47,7 +99,7 @@ class StreamingVideoController extends ApiController
 
         return $this->asSaved($queued === 0
             ? Craft::t('toolkit', 'Every video is already encoded with the current settings.')
-            : "$queued videos queued for encoding.", StreamingVideoScreen::props());
+            : Craft::t('toolkit', '{count, plural, one{# video queued} other{# videos queued}}.', ['count' => $queued]), StreamingVideoScreen::props());
     }
 
     /**

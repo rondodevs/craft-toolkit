@@ -50,4 +50,6 @@ delivery instead, and Craft only talks to its API.
 
 - [x] Plan
 - [ ] PR 1: providers (Cloudflare Stream, Mux), settings, detection, jobs, webhook, CP, docs:
-      written on `feat/streaming-providers`, not yet tried against real Cloudflare and Mux accounts
+      written on `feat/streaming-providers`. Tried on a real Cloudflare account (2026-12-26): test
+      connection, upload by URL, HLS, MP4, poster, replace and delete. Still to try: the screen in
+      the CP, the webhook, Mux

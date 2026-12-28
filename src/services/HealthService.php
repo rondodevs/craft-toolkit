@@ -296,6 +296,17 @@ class HealthService extends Component
         return is_int($delay) ? $delay : null;
     }
 
+    /**
+     * The build the frontend is running, asked now: null when it doesn't answer or doesn't report it
+     * (layer-craft before 1.2).
+     */
+    public function frontendBuildId(): ?string
+    {
+        $buildId = $this->fetchFrontendHealth()['data']['routeCache']['buildId'] ?? null;
+
+        return is_string($buildId) && $buildId !== '' ? $buildId : null;
+    }
+
     private function rememberReport(array $frontend): array
     {
         // only what the purge jobs need, and a failed fetch is kept too: it's retried after the TTL

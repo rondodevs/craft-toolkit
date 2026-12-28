@@ -24,6 +24,7 @@ use rondodevs\toolkit\services\AverageColorService;
 use rondodevs\toolkit\services\BlockPresetsService;
 use rondodevs\toolkit\services\BlockPreviewService;
 use rondodevs\toolkit\services\CloudflareCacheRuleService;
+use rondodevs\toolkit\services\FrontendBuildService;
 use rondodevs\toolkit\services\FrontendConfigService;
 use rondodevs\toolkit\services\HealthService;
 use rondodevs\toolkit\services\KvCacheService;
@@ -75,6 +76,7 @@ class Toolkit extends Plugin
             'blockPresets' => BlockPresetsService::class,
             'blockPreview' => BlockPreviewService::class,
             'cloudflareCacheRule' => CloudflareCacheRuleService::class,
+            'frontendBuild' => FrontendBuildService::class,
             'frontendConfig' => FrontendConfigService::class,
             'health' => HealthService::class,
             'kvCache' => KvCacheService::class,

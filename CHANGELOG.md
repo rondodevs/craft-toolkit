@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- Cloudflare is purged after a deploy of the frontend, within about two minutes. It kept pages of the previous build, and opening one of them from a link reloaded the whole site. Only where Cloudflare purging is on, with nothing to set up. After a deploy the first visit to each page is slower, as after "Purge Cloudflare cache".
+
 ## 1.13.3
 
 - Saving from Live Preview reloads the page again. On entries with an SEO field, opening the preview renamed the inputs of the SEO box in the page's sidebar: the browser asked to leave the page after a save, and by staying every following save failed ("No draft was identified by the request") and put the content back.

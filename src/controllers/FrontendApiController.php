@@ -23,6 +23,9 @@ class FrontendApiController extends Controller
         $response = $this->asJson(Toolkit::getInstance()->frontendConfig->publicConfig());
         $response->headers->set('Cache-Control', 'no-store');
 
+        // a frontend just deployed asks for its settings at startup
+        Toolkit::getInstance()->frontendBuild->queueCheck();
+
         return $response;
     }
 }

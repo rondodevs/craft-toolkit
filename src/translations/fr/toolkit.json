@@ -460,6 +460,7 @@
   "From {domain}": "De {domain}",
   "Frontend": "Frontend",
   "Frontend base URL": "URL de base du frontend",
+  "Frontend build check": "Vérification du build du frontend",
   "Frontend cache": "Cache du frontend",
   "Frontend CDN cache": "Cache CDN du frontend",
   "Frontend connection": "Connexion au frontend",

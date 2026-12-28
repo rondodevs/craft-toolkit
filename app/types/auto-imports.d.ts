@@ -73,6 +73,7 @@ declare global {
   const isReadonly: typeof import('vue').isReadonly
   const isRef: typeof import('vue').isRef
   const isShallow: typeof import('vue').isShallow
+  const islandFormKey: typeof import('../composables/useSeoField').islandFormKey
   const kvCacheExplorerKey: typeof import('../composables/useKvCacheExplorer').kvCacheExplorerKey
   const loadTranslations: typeof import('../utils/i18n').loadTranslations
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
@@ -450,6 +451,7 @@ declare module 'vue' {
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
+    readonly islandFormKey: UnwrapRef<typeof import('../composables/useSeoField')['islandFormKey']>
     readonly kvCacheExplorerKey: UnwrapRef<typeof import('../composables/useKvCacheExplorer')['kvCacheExplorerKey']>
     readonly loadTranslations: UnwrapRef<typeof import('../utils/i18n')['loadTranslations']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>

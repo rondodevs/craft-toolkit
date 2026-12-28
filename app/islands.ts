@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { createApp, h, nextTick } from 'vue'
+import { islandFormKey } from './composables/useSeoField'
 import { loadTranslations } from './utils/i18n'
 
 // The PHP side renders `<div data-tk-app="name" data-props="{…}">` (Island::render)
@@ -59,6 +60,7 @@ export async function mountIsland(el: HTMLElement): Promise<() => void> {
 
   // Ids stay unique with many islands on one page (a field in a slideout, say)
   app.config.idPrefix = `tk${++count}`
+  app.provide(islandFormKey, el.closest('form'))
   await keepFormsClean(el, () => app.mount(el))
 
   return () => app.unmount()

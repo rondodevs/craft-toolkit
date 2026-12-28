@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.3
+
+- Saving from Live Preview reloads the page again. On entries with an SEO field, opening the preview renamed the inputs of the SEO box in the page's sidebar: the browser asked to leave the page after a save, and by staying every following save failed ("No draft was identified by the request") and put the content back.
+
 ## 1.13.2
 
 - Coming from Ether SEO, a social title equal to the automatic title is kept when the entry has a custom SEO title. It was dropped, and the custom title was shared in its place. Entries not saved since the migration get theirs back.

@@ -1,0 +1,1 @@
+import{O as e,T as t,c as n,m as r,pt as i}from"./runtime-core.esm-bundler-zg90DjNK.js";import{t as a}from"./_plugin-vue_export-helper-BDNMzG2s.js";var o=a(r({__name:`Badge`,props:{tone:{default:`neutral`}},setup(r){return(a,o)=>(t(),n(`span`,{class:i([`toolkitBadge`,`tone-${r.tone}`])},[e(a.$slots,`default`,{},void 0,!0)],2))}}),[[`__scopeId`,`data-v-7479b5b5`]]);export{o as t};
